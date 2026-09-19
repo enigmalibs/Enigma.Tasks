@@ -121,7 +121,7 @@ Acceptance criteria:
 
 ## PHASE02 — Core model, validation & JSON compatibility
 
-**Status:** TODO
+**Status:** DONE
 
 The DOM-free heart, ported from `js/core.js`, plus the byte-exact serializer.
 
