@@ -8,11 +8,43 @@ same files**, byte for byte. A list written here opens there; a list exported th
 and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
+> **What's new in 1.0** — the first release: the application, and a Linux installer that puts it
+> in your application launcher. See [RELEASENOTES.md](RELEASENOTES.md).
+
 What the desktop gives you that a browser cannot: the system's own open and save dialogs, a
 folder of plain files you can back up or sync, files you can drop on the window, and a list that
 is saved as you tick it.
 
-## Running it
+## Installing it on Linux
+
+One command, and "Lists" is in your application launcher with its icon — KDE Plasma, GNOME, or
+anything else that reads the XDG directories:
+
+```bash
+packaging/linux/install.sh          # --help lists the options
+```
+
+It writes only under your home directory, never uses `sudo`, and run again it upgrades in place:
+
+| What | Where |
+|---|---|
+| the application | `~/.local/share/enigma-tasks` |
+| the `enigma-tasks` command | `~/.local/bin/enigma-tasks` (a symlink) |
+| the launcher entry | `~/.local/share/applications/enigma-tasks.desktop` |
+| the icon, six sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
+
+By default it bundles the .NET runtime, so the application starts whatever the machine has
+installed — about 115 MB. That is deliberate: a desktop launcher starts a program from a bare
+environment, and a build that expects to find .NET through your shell's `PATH` is a launcher entry
+that does nothing when clicked. If you would rather use a runtime you already have,
+`--framework-dependent` gives you a 35 MB install instead, and the launcher entry then carries the
+runtime's location with it.
+
+```bash
+packaging/linux/uninstall.sh        # removes all four; your lists are not touched
+```
+
+## Running it from the source tree
 
 ```bash
 dotnet run --project src/Enigma.Tasks.App
@@ -21,11 +53,14 @@ dotnet run --project src/Enigma.Tasks.App
 Or build a copy you can keep:
 
 ```bash
-dotnet publish src/Enigma.Tasks.App -c Release -o out
-./out/Enigma.Tasks.App          # out\Enigma.Tasks.App.exe on Windows
+dotnet publish src/Enigma.Tasks.App -c Release -r linux-x64 --self-contained true -o out
+./out/Enigma.Tasks.App          # out\Enigma.Tasks.App.exe on Windows, with -r win-x64
 ```
 
-It needs the .NET 10 runtime (the SDK is pinned in `global.json`). Windows, Linux and macOS.
+Pass `-r`: without a runtime identifier the publish carries the Skia and HarfBuzz natives for every
+platform, which is 575 MB instead of 114. Without `--self-contained` you get 35 MB and need the
+.NET 10 runtime (the SDK is pinned in `global.json`) where the application can find it. Windows,
+Linux and macOS.
 
 ## Where your lists live
 
@@ -64,7 +99,7 @@ is reported and **left exactly where it is** — never overwritten.
 | Shortcut | What it does |
 |---|---|
 | `Ctrl+N` | New list |
-| `Ctrl+O` | Open a file and add it to your lists |
+| `Ctrl+O` | Import a file into your lists |
 | `Ctrl+S` | Export the open list as JSON |
 | `Ctrl+Shift+S` | Export the open list as Markdown |
 | `Ctrl+E` | Edit mode on or off |
@@ -126,14 +161,15 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 219 tests
+dotnet test --solution Enigma.Tasks.slnx       # 221 tests
 ```
 
 ```
 src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the workspace
 src/Enigma.Tasks.App      the Avalonia application: services, ViewModels, views, theme
 tests/                    xUnit v3 suites for both, including headless Avalonia render tests
-docs/                     the roadmap, the plans, and a record per completed piece of work
+packaging/linux/          the installer, the desktop entry and the icons
+docs/                     the roadmap, the plans, a record per completed piece of work, RELEASE.md
 ```
 
 The model layer knows nothing about the UI, and the UI layer decides nothing about what a move or

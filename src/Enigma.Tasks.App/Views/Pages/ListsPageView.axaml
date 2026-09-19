@@ -25,9 +25,9 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
           <Button Classes="toolbar"
                   Command="{Binding ImportFileCommand}"
-                  ToolTip.Tip="{x:Static res:Strings.OpenFile}"
-                  AutomationProperties.Name="{x:Static res:Strings.OpenFile}">
-            <ei:Icon Kind="FolderOpen" Size="{StaticResource IconSizeMedium}" />
+                  ToolTip.Tip="{x:Static res:Strings.ImportFile}"
+                  AutomationProperties.Name="{x:Static res:Strings.ImportFile}">
+            <ei:Icon Kind="TrayArrowDown" Size="{StaticResource IconSizeMedium}" />
           </Button>
           <Button Classes="toolbar"
                   Command="{Binding PasteListCommand}"
