@@ -1,0 +1,112 @@
+# Release runbook
+
+Reusable checklist for cutting a new **Enigma.Tasks** version.
+
+Replace `X.Y.Z` with the version being released (e.g. `1.1.0`) throughout. The version lives in
+`Directory.Build.props` (`<Version>`) and covers the whole solution: `Enigma.Tasks.Core` and
+`Enigma.Tasks.App` ship as one application, so they never carry separate numbers.
+
+**Nothing here is published to NuGet.** Neither project has a `PackageId`, so there is no `pack`
+step, no `nuget push`, and no package metadata to keep in order. What a release produces is a
+tag and, for whoever wants it, an installed application. Steps 4 and 5 replace what would be the
+pack-and-push steps for a library.
+
+## 1. Pre-release checks
+
+Run from the repository root, on the branch that will be merged:
+
+- [ ] `<Version>X.Y.Z</Version>` set in `Directory.Build.props`.
+- [ ] `RELEASENOTES.md` has a top `X.Y.Z` section describing the release (newest-first; any
+      `(unreleased)` heading renamed to `X.Y.Z`).
+- [ ] The README's *what's new* callout reflects `X.Y.Z`.
+- [ ] Clean, warning-free build:
+      ```bash
+      dotnet build Enigma.Tasks.slnx -c Release
+      ```
+- [ ] Full test suite green:
+      ```bash
+      dotnet test --solution Enigma.Tasks.slnx -c Release
+      ```
+- [ ] *Settings → About* shows the new version in the running application. To read it off the
+      build instead (needs `strings`, from binutils; it prints the four-part assembly version, so
+      `1.2.0` shows as `1.2.0.0`):
+      ```bash
+      strings src/Enigma.Tasks.App/bin/Release/net10.0/Enigma.Tasks.App.dll | grep -m1 '^X\.Y\.Z'
+      ```
+
+## 2. Merge to the default branch
+
+Merge the release branch into `main`, then check it out locally:
+
+```bash
+git switch main
+git merge --no-ff <release-branch>
+```
+
+## 3. Tag the release
+
+The repository has no tags yet, so the convention is set here: **bare `X.Y.Z`**, no `v` prefix.
+Run `git tag` before tagging a later release and match what you find.
+
+```bash
+git tag X.Y.Z
+```
+
+There is no remote configured. When one is added, the tag is pushed with
+`git push origin X.Y.Z` — until then the tag is local, which is all it needs to be.
+
+## 4. Publish the application
+
+A release build for a specific platform, with the .NET runtime bundled so the result runs on a
+machine that has no .NET installed:
+
+```bash
+dotnet publish src/Enigma.Tasks.App -c Release -r linux-x64 --self-contained true -o ./artifacts
+```
+
+Substitute the runtime identifier for the target platform — `linux-arm64`, `win-x64`, `osx-arm64`.
+
+**Always pass `-r`.** A publish with no runtime identifier carries the Skia and HarfBuzz natives
+for *every* platform in a `runtimes/` tree: 575 MB, of which 356 MB is Windows. With a runtime
+identifier the natives are flattened beside the assemblies and the result is 114 MB
+self-contained, or 35 MB against an installed runtime (`--self-contained false`).
+
+## 5. Install it
+
+On Linux, the installer does the publish and the installation in one step, and is what puts the
+application in the desktop launcher:
+
+```bash
+packaging/linux/install.sh              # --help lists the options
+```
+
+It writes only under `$HOME`:
+
+| What | Where |
+|---|---|
+| the application | `~/.local/share/enigma-tasks` |
+| the launcher symlink | `~/.local/bin/enigma-tasks` |
+| the desktop entry | `~/.local/share/applications/enigma-tasks.desktop` |
+| the icon, six sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
+
+`packaging/linux/uninstall.sh` removes exactly those and leaves the lists in
+`~/.config/Enigma.Tasks` alone.
+
+Windows and macOS have no installer: publish as in step 4 and run the result.
+
+## 6. Post-release verification
+
+- [ ] "Lists" appears in the application launcher, with its icon, and starts when clicked.
+      A launcher starts a process from a bare environment, so this is not the same test as
+      starting it from a terminal — check the launcher, not just the shell.
+- [ ] *Settings → About* shows `Version X.Y.Z`.
+- [ ] An existing list still opens, and a list exported from this version still opens in the
+      *Listes* web app.
+- [ ] `git tag` lists `X.Y.Z` on the merge commit.
+
+## Why there is no MSI profile
+
+`dotnet-release` offers a WixSharp MSI profile for an app release. It was declined for 1.0.0:
+the release is a Linux one, and a profile needs a Windows `bin\Release\net10.0` tree to point at.
+When a Windows release is cut, generate the **first** profile then — its `upgradeCode` is created
+once and reused verbatim in every later version, while `productId` is new each time.

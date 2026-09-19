@@ -24,9 +24,24 @@ byte for byte; that compatibility is a test run on every build rather than a cla
   at a synced drive; everything reachable by pointer is reachable by keyboard, and every icon-only
   button carries an accessible name.
 
+## Installation
+
+- **Linux** — `packaging/linux/install.sh` installs the application under
+  `~/.local/share/enigma-tasks`, symlinks `~/.local/bin/enigma-tasks`, and registers a desktop
+  entry with its icon, so "Lists" appears in the KDE Plasma (or any other XDG) application
+  launcher. It writes nothing outside `$HOME`, never uses `sudo`, and upgrades in place when run
+  again. `packaging/linux/uninstall.sh` reverses it and leaves your lists alone.
+- The installed build **bundles the .NET runtime** (~115 MB), because a desktop launcher starts a
+  program from a bare environment and a framework-dependent build looks for .NET in
+  `DOTNET_ROOT`, `/etc/dotnet` or `/usr/share/dotnet` — never on `PATH`. `--framework-dependent`
+  gives a 35 MB install and pins the runtime's location into the launcher entry.
+- **Windows and macOS** — no installer in this release: `dotnet publish` and run the result. See
+  `docs/RELEASE.md`.
+
 ## Compatibility
 
-- Targets **net10.0**, and needs the .NET 10 runtime (the SDK is pinned in `global.json`).
+- Targets **net10.0**. The installed build bundles the runtime; a build from source needs the
+  .NET 10 SDK, pinned in `global.json`.
 - Built on **Avalonia 12.1.1**, with `Enigma.Avalonia.Desktop 1.0.0` and
   `Enigma.Icons.Avalonia 1.0.0`.
 - Runs on Linux, Windows and macOS.
