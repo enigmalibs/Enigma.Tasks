@@ -16,4 +16,4 @@ completion records live in `docs/done/`.
 | - PHASE08    | Edit mode & undo                        | DONE   | (in FEATURE-5E3E.md)      |
 | - PHASE09    | Drag & drop reordering                  | DONE   | (in FEATURE-5E3E.md)      |
 | - PHASE10    | Settings page & README                  | DONE   | (in FEATURE-5E3E.md)      |
-| BUG-2D8B     | Import fails: settings event off-thread | TODO   | docs/plan/BUG-2D8B.md     |
+| BUG-2D8B     | Import fails: settings event off-thread | DONE   | docs/plan/BUG-2D8B.md     |

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.App.Resources;
 using Enigma.Tasks.App.Services;
@@ -45,7 +46,9 @@ public sealed class SettingsPageViewModel : PageViewModelBase
         ChangeWorkspaceCommand = new AsyncRelayCommand(ChangeWorkspaceAsync);
         RevealFolderCommand = new RelayCommand(_actions.RevealWorkspace);
 
-        _settings.Changed += (_, _) => OnSettingsChanged();
+        // Changed is raised wherever the settings file finished being written, which is a
+        // thread-pool thread; a binding may only be told about a change from the UI thread.
+        _settings.Changed += (_, _) => Dispatcher.UIThread.Post(OnSettingsChanged);
     }
 
     /// <summary>

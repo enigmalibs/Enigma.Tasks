@@ -23,6 +23,11 @@ public interface ISettingsService
     /// <summary>
     /// Raised after <see cref="UpdateAsync"/> has changed something.
     /// </summary>
+    /// <remarks>
+    /// <strong>Raised on whichever thread finished writing the file</strong> — a thread-pool
+    /// thread, in practice, not the one that asked for the change. A subscriber that touches a
+    /// user interface must marshal onto its own thread before doing anything.
+    /// </remarks>
     event EventHandler<SettingsChangedEventArgs>? Changed;
 
     /// <summary>
