@@ -6,6 +6,10 @@
     <!-- Fill these in for the solution (author/copyright metadata). -->
     <Authors>Josué Clément</Authors>
     <Copyright>Copyright © 2026 Josué Clément</Copyright>
+    <!-- One version for the whole solution: the model library and the desktop application ship
+         as a single app, so there is nothing for a second number to mean. It reaches the About
+         card through Assembly.GetExecutingAssembly().GetName().Version. -->
+    <Version>1.0.0</Version>
     <LangVersion>14</LangVersion>
     <Nullable>enable</Nullable>
     <!-- Explicit usings everywhere: every file declares its own using directives. -->
