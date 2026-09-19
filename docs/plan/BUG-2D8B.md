@@ -1,6 +1,6 @@
 # BUG-2D8B — Import fails: settings event off-thread
 
-**Status:** TODO
+**Status:** DONE
 **Type:** BUG
 **Branch:** `bugfix/bug-2d8b-import-thread-affinity`
 **Run:** bugfix/2026-09-19-import-thread-affinity

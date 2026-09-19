@@ -47,6 +47,11 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <summary>
     /// Raised when a scheduled write failed.
     /// </summary>
+    /// <remarks>
+    /// <strong>Raised on the thread the write ran on</strong>, which is never the one that
+    /// scheduled it: the whole point of the scheduler is that the write happens later. A
+    /// subscriber that touches a user interface must marshal onto its own thread first.
+    /// </remarks>
     public event EventHandler<WorkspaceSaveFailedEventArgs>? SaveFailed;
 
     /// <summary>

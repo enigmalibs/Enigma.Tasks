@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.App.DependencyInjection;
 using Enigma.Tasks.App.Services;
@@ -53,8 +54,7 @@ public partial class App : Application
             // then flips to light is a worse first impression than one that starts right.
             ISettingsService settings = services.GetRequiredService<ISettingsService>();
             settings.LoadAsync().GetAwaiter().GetResult();
-            ApplyTheme(settings.Current.Theme);
-            settings.Changed += (_, e) => ApplyTheme(e.Settings.Theme);
+            ObserveTheme(settings);
 
             MainWindow window = services.GetRequiredService<MainWindow>();
             window.DataContext = services.GetRequiredService<MainWindowViewModel>();
@@ -73,7 +73,36 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Puts the chosen theme on the application.
+    /// Paints the application in the preferred theme, now and whenever the preference changes.
+    /// </summary>
+    /// <param name="settings">What the application remembers.</param>
+    /// <remarks>
+    /// <para>
+    /// <see cref="ISettingsService.Changed"/> is raised wherever the settings file finished being
+    /// written — a thread-pool thread, in practice — and the theme is an
+    /// <see cref="AvaloniaObject"/> property, which may only be written from the UI thread. The
+    /// handler therefore marshals; before this did so, every settings change threw
+    /// "The calling thread cannot access this object because a different thread owns it" inside
+    /// whatever had asked for the change, which is how opening a list file came to report an
+    /// import failure.
+    /// </para>
+    /// <para>
+    /// <see cref="Dispatcher.Post(Action)"/> rather than <c>Invoke</c>: the exit path blocks the
+    /// UI thread while it flushes, and a blocking marshal from a pool thread would deadlock
+    /// against it. A theme that arrives one dispatcher turn later is not something anyone can
+    /// see.
+    /// </para>
+    /// </remarks>
+    internal static void ObserveTheme(ISettingsService settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        ApplyTheme(settings.Current.Theme);
+        settings.Changed += (_, e) => Dispatcher.UIThread.Post(() => ApplyTheme(e.Settings.Theme));
+    }
+
+    /// <summary>
+    /// Puts the chosen theme on the application. The caller is on the UI thread.
     /// </summary>
     /// <param name="preference">What the user chose.</param>
     /// <remarks>
