@@ -39,6 +39,10 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     private readonly IContentDialogService _dialogs;
     private readonly IListActions _actions;
 
+    private object? _dragged;
+    private object? _target;
+    private bool _below;
+
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
@@ -394,6 +398,197 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
         int next = index + delta;
 
         return index >= 0 && next >= 0 && next < entry.List.Categories.Count;
+    }
+
+    /* ----------------------------------------------------------- drag and drop */
+
+    /// <summary>
+    /// Gets a value indicating whether a row or a card is currently being dragged.
+    /// </summary>
+    /// <remarks>
+    /// The gesture itself lives in the view — a pointer knows about pixels, not about lists —
+    /// and everything it decides arrives here as "over this row, on this side". The slot
+    /// arithmetic and the move stay in the model, which is what makes dragging testable without
+    /// a pointer.
+    /// </remarks>
+    public bool IsDragging => _dragged is not null;
+
+    /// <summary>
+    /// Picks a row up.
+    /// </summary>
+    /// <param name="row">The row being dragged.</param>
+    public void BeginDrag(ItemRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        CancelDrag();
+        _dragged = row;
+        row.IsDragged = true;
+    }
+
+    /// <summary>
+    /// Picks a card up.
+    /// </summary>
+    /// <param name="card">The card being dragged.</param>
+    public void BeginDrag(CategoryCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        CancelDrag();
+        _dragged = card;
+        card.IsDragged = true;
+    }
+
+    /// <summary>
+    /// Says the pointer is over a row, on one side of it.
+    /// </summary>
+    /// <param name="row">The row under the pointer.</param>
+    /// <param name="below">Whether the pointer is past its middle.</param>
+    public void DragOver(ItemRowViewModel row, bool below)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        if (_dragged is not ItemRowViewModel)
+        {
+            return;
+        }
+
+        ClearIndicators();
+        _target = row;
+        _below = below;
+        row.DropAbove = !below;
+        row.DropBelow = below;
+    }
+
+    /// <summary>
+    /// Says the pointer is over a card — over its body when a row is being dragged, or over one
+    /// side of it when a card is.
+    /// </summary>
+    /// <param name="card">The card under the pointer.</param>
+    /// <param name="below">Whether the pointer is past its middle. Ignored for a row drag.</param>
+    public void DragOver(CategoryCardViewModel card, bool below)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        if (_dragged is null)
+        {
+            return;
+        }
+
+        ClearIndicators();
+        _target = card;
+        _below = below;
+
+        if (_dragged is ItemRowViewModel)
+        {
+            card.DropInto = true;
+        }
+        else
+        {
+            card.DropAbove = !below;
+            card.DropBelow = below;
+        }
+    }
+
+    /// <summary>
+    /// Drops whatever was picked up where the last <c>DragOver</c> said.
+    /// </summary>
+    /// <returns><see langword="true"/> when something actually moved.</returns>
+    public bool Drop()
+    {
+        object? dragged = _dragged;
+        object? target = _target;
+        bool below = _below;
+
+        CancelDrag();
+
+        if (_lists.Current is not { } entry || dragged is null || target is null)
+        {
+            return false;
+        }
+
+        bool moved = (dragged, target) switch
+        {
+            (ItemRowViewModel row, ItemRowViewModel over) => DropRowOnRow(entry, row, over, below),
+            (ItemRowViewModel row, CategoryCardViewModel card) =>
+                ListOperations.MoveItemToSlot(entry.List, row.Item.Id, card.Category.Id, card.Items.Count),
+            (CategoryCardViewModel card, CategoryCardViewModel over) => DropCardOnCard(entry, card, over, below),
+            _ => false,
+        };
+
+        if (moved)
+        {
+            _lists.Touch();
+            Rebuild();
+        }
+
+        return moved;
+    }
+
+    /// <summary>
+    /// Puts down whatever was picked up, changing nothing — what Escape and a lost pointer both
+    /// mean.
+    /// </summary>
+    public void CancelDrag()
+    {
+        ClearIndicators();
+
+        switch (_dragged)
+        {
+            case ItemRowViewModel row:
+                row.IsDragged = false;
+                break;
+
+            case CategoryCardViewModel card:
+                card.IsDragged = false;
+                break;
+        }
+
+        _dragged = null;
+        _target = null;
+        _below = false;
+    }
+
+    private static bool DropRowOnRow(WorkspaceEntry entry, ItemRowViewModel row, ItemRowViewModel over, bool below)
+    {
+        if (ListOperations.Locate(entry.List, over.Item.Id) is not { } destination)
+        {
+            return false;
+        }
+
+        // A slot is a gap between rows as they are drawn — above the row under the pointer, or
+        // below it — which is exactly the convention MoveItemToSlot expects.
+        int slot = destination.Index + (below ? 1 : 0);
+
+        return ListOperations.MoveItemToSlot(entry.List, row.Item.Id, destination.Category.Id, slot);
+    }
+
+    private static bool DropCardOnCard(
+        WorkspaceEntry entry,
+        CategoryCardViewModel card,
+        CategoryCardViewModel over,
+        bool below)
+    {
+        int index = entry.List.Categories.IndexOf(over.Category);
+
+        return index >= 0 &&
+            ListOperations.MoveCategoryToSlot(entry.List, card.Category.Id, index + (below ? 1 : 0));
+    }
+
+    private void ClearIndicators()
+    {
+        foreach (CategoryCardViewModel card in Categories)
+        {
+            card.DropAbove = false;
+            card.DropBelow = false;
+            card.DropInto = false;
+
+            foreach (ItemRowViewModel row in card.Items)
+            {
+                row.DropAbove = false;
+                row.DropBelow = false;
+            }
+        }
     }
 
     /* -------------------------------------------------------------------- state */

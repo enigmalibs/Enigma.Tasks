@@ -109,14 +109,29 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:CategoryCardViewModel">
-                <Border Classes="card" Padding="0" ClipToBounds="True">
+                <StackPanel Spacing="0" Opacity="{Binding IsDragged, Converter={x:Static vm:DragOpacity.Instance}}">
+
+                  <!-- Where the dragged card would land. -->
+                  <Border Classes="dropline" IsVisible="{Binding DropAbove}" />
+
+                  <Border Classes="card" Padding="0" ClipToBounds="True">
                   <StackPanel>
 
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+
+                      <!-- The handle is pointer-only on purpose: the move buttons beside it are
+                           the keyboard path, and they stay the accessible one. -->
+                      <Border Grid.Column="0"
+                              Classes="draghandle"
+                              IsVisible="{Binding IsEditing}"
+                              PointerPressed="OnDragHandlePressed"
+                              ToolTip.Tip="{x:Static res:Strings.DragCategory}">
+                        <ei:Icon Kind="DotsSixVertical" Size="14" />
+                      </Border>
 
                       <!-- The whole header folds the card: on a list of eight categories, the
                            name is a much bigger target than the chevron beside it. -->
-                      <Button Grid.Column="0"
+                      <Button Grid.Column="1"
                               Classes="cardheader"
                               Command="{Binding ToggleCollapsedCommand}"
                               IsVisible="{Binding IsNotRenaming}"
@@ -157,7 +172,7 @@
                       </Button>
 
                       <!-- Renaming in place: the heading becomes the box that edits it. -->
-                      <TextBox Grid.Column="0"
+                      <TextBox Grid.Column="1"
                                Margin="16,10"
                                Text="{Binding RenameText, Mode=TwoWay}"
                                IsVisible="{Binding IsRenaming}"
@@ -172,7 +187,7 @@
                       </TextBox>
 
                       <!-- The card's structural controls, hidden until edit mode is on. -->
-                      <StackPanel Grid.Column="1"
+                      <StackPanel Grid.Column="2"
                                   Orientation="Horizontal"
                                   Spacing="2"
                                   Margin="0,0,10,0"
@@ -218,14 +233,26 @@
                       <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ItemRowViewModel">
-                            <Grid ColumnDefinitions="*,Auto">
-                              <CheckBox Grid.Column="0"
+                            <StackPanel Spacing="0"
+                                        Opacity="{Binding IsDragged, Converter={x:Static vm:DragOpacity.Instance}}">
+                              <Border Classes="dropline" IsVisible="{Binding DropAbove}" />
+
+                              <Grid ColumnDefinitions="Auto,*,Auto">
+                              <Border Grid.Column="0"
+                                      Classes="draghandle"
+                                      IsVisible="{Binding IsEditing}"
+                                      PointerPressed="OnDragHandlePressed"
+                                      ToolTip.Tip="{x:Static res:Strings.DragItem}">
+                                <ei:Icon Kind="DotsSixVertical" Size="13" />
+                              </Border>
+
+                              <CheckBox Grid.Column="1"
                                         Classes="row"
                                         IsVisible="{Binding IsNotRenaming}"
                                         IsChecked="{Binding IsDone, Mode=TwoWay}"
                                         Content="{Binding Text}" />
 
-                              <TextBox Grid.Column="0"
+                              <TextBox Grid.Column="1"
                                        Margin="10,2"
                                        Text="{Binding RenameText, Mode=TwoWay}"
                                        IsVisible="{Binding IsRenaming}"
@@ -239,7 +266,7 @@
                                 </TextBox.KeyBindings>
                               </TextBox>
 
-                              <StackPanel Grid.Column="1"
+                              <StackPanel Grid.Column="2"
                                           Orientation="Horizontal"
                                           Spacing="2"
                                           VerticalAlignment="Center"
@@ -269,10 +296,16 @@
                                   <ei:Icon Kind="Trash" Size="13" />
                                 </Button>
                               </StackPanel>
-                            </Grid>
+                              </Grid>
+
+                              <Border Classes="dropline" IsVisible="{Binding DropBelow}" />
+                            </StackPanel>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
+
+                      <!-- A row dropped on the card itself lands at the end of it. -->
+                      <Border Classes="dropline" Margin="10,2" IsVisible="{Binding DropInto}" />
 
                       <!-- The quick-add box keeps the focus after Enter, so a category can be
                            filled in one go without touching the pointer. -->
@@ -317,7 +350,10 @@
                       </StackPanel>
                     </StackPanel>
                   </StackPanel>
-                </Border>
+                  </Border>
+
+                  <Border Classes="dropline" IsVisible="{Binding DropBelow}" />
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

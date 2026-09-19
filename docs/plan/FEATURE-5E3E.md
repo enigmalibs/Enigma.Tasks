@@ -329,7 +329,7 @@ Acceptance criteria:
 
 ## PHASE09 — Drag & drop reordering
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. A drag handle on each item row and each category card (visible in edit mode), starting an
