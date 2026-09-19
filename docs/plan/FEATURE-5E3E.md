@@ -180,7 +180,7 @@ Acceptance criteria:
 
 ## PHASE04 — File-backed workspace store & settings
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. `IWorkspaceStore` / `WorkspaceStore` over a folder: `LoadAllAsync`, `CreateAsync`,
