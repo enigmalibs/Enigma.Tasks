@@ -139,10 +139,14 @@ public static class Strings
     public const string NewList = "New list";
 
     /// <summary>Label of the command that reads a list from a file.</summary>
-    public const string OpenFile = "Open a file…";
+    /// <remarks>
+    /// "Import", not "open": the command does not show a file, it copies one into the workspace
+    /// folder. The glyph beside it says the same thing.
+    /// </remarks>
+    public const string ImportFile = "Import a file…";
 
-    /// <summary>Title of the open dialog.</summary>
-    public const string OpenFileTitle = "Open a list";
+    /// <summary>Title of the import dialog.</summary>
+    public const string ImportFileTitle = "Import a list";
 
     /// <summary>Label of the command that reads a pasted list.</summary>
     public const string PasteList = "Paste a list…";

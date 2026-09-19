@@ -57,7 +57,7 @@ public sealed class FilePicker : IFilePicker
         cancellationToken.ThrowIfCancellationRequested();
 
         IEnumerable<string> picked = await _files.ShowOpenFileDialogAsync(
-            title: Strings.OpenFileTitle,
+            title: Strings.ImportFileTitle,
             allowMultiple: false,
             fileTypeFilter: [ListFiles, JsonFiles, MarkdownFiles, FilePickerFileTypes.All]);
 

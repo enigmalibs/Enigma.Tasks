@@ -1,6 +1,6 @@
 # FEATURE-41F1 — Import a file button
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-41f1-import-button`
 **Run:** feature/2026-09-19-release-1-0-0
