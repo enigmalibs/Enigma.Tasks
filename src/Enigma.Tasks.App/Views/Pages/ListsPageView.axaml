@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:vm="using:Enigma.Tasks.App.ViewModels.Pages"
+             xmlns:res="using:Enigma.Tasks.App.Resources"
+             x:Class="Enigma.Tasks.App.Views.Pages.ListsPageView"
+             x:DataType="vm:ListsPageViewModel">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource EnigmaSurfaceBrush}"
+            BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,14">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.ListsTitle}" />
+          <TextBlock Classes="caption"
+                     Text="{Binding WorkspacePath}"
+                     ToolTip.Tip="{Binding WorkspacePath}"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <Button Classes="toolbar"
+                  Command="{Binding ImportFileCommand}"
+                  ToolTip.Tip="{x:Static res:Strings.OpenFile}"
+                  AutomationProperties.Name="{x:Static res:Strings.OpenFile}">
+            <ei:Icon Kind="FolderOpen" Size="16" />
+          </Button>
+          <Button Classes="toolbar"
+                  Command="{Binding PasteListCommand}"
+                  ToolTip.Tip="{x:Static res:Strings.PasteList}"
+                  AutomationProperties.Name="{x:Static res:Strings.PasteList}">
+            <ei:Icon Kind="ClipboardText" Size="16" />
+          </Button>
+          <Button Classes="toolbar"
+                  Command="{Binding RevealFolderCommand}"
+                  ToolTip.Tip="{x:Static res:Strings.RevealFolder}"
+                  AutomationProperties.Name="{x:Static res:Strings.RevealFolder}">
+            <ei:Icon Kind="FolderSimple" Size="16" />
+          </Button>
+          <Button Classes="toolbar"
+                  Command="{Binding RefreshCommand}"
+                  ToolTip.Tip="{x:Static res:Strings.Refresh}"
+                  AutomationProperties.Name="{x:Static res:Strings.Refresh}">
+            <ei:Icon Kind="ArrowsClockwise" Size="16" />
+          </Button>
+
+          <Border Width="1" Margin="4,6" Background="{DynamicResource EnigmaBorderSubtleBrush}" />
+
+          <Button Classes="accent" Command="{Binding NewListCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ei:Icon Kind="Plus" Size="14" VerticalAlignment="Center" />
+              <TextBlock Text="{x:Static res:Strings.NewList}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Panel>
+      <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+        <ei:Icon Kind="Cards"
+                 Size="40"
+                 HorizontalAlignment="Center"
+                 Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+        <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.ListsEmptyTitle}" />
+        <TextBlock Classes="caption" Text="{x:Static res:Strings.ListsEmptyHint}" />
+      </StackPanel>
+
+      <ScrollViewer IsVisible="{Binding IsNotEmpty}" Padding="20">
+        <ItemsControl ItemsSource="{Binding Cards}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ListCardViewModel">
+              <Border Classes="card">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+
+                  <!-- The open list is marked by a bar rather than by a fill: the cards are read
+                       as a column of names, and a filled plate among them reads as a selection
+                       the user has to undo. -->
+                  <Border Grid.Column="0"
+                          Width="3"
+                          CornerRadius="2"
+                          Background="{DynamicResource EnigmaAccentBrush}"
+                          IsVisible="{Binding IsOpen}" />
+
+                  <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBlock Text="{Binding Name}"
+                               FontWeight="SemiBold"
+                               FontSize="15"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource EnigmaForegroundBrush}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <TextBlock Classes="caption" Text="{Binding Composition}" />
+                      <TextBlock Classes="caption" Text="·" />
+                      <TextBlock Classes="caption" Text="{Binding ProgressText}" />
+                      <TextBlock Classes="caption"
+                                 Text="{Binding FileName}"
+                                 Opacity="0.7"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ProgressBar Value="{Binding ProgressPercent}"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Height="4"
+                                 CornerRadius="2"
+                                 Foreground="{DynamicResource EnigmaAccentBrush}"
+                                 Background="{DynamicResource EnigmaBackgroundBrush}" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Command="{Binding OpenCommand}" Padding="12,5">
+                      <TextBlock Text="{x:Static res:Strings.Open}" />
+                    </Button>
+
+                    <Button Classes="toolbar"
+                            ToolTip.Tip="{x:Static res:Strings.ListActions}"
+                            AutomationProperties.Name="{x:Static res:Strings.ListActions}">
+                      <ei:Icon Kind="DotsThreeVertical" Size="18" />
+                      <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                          <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
+                            <MenuItem.Icon>
+                              <ei:Icon Kind="PencilSimple" Size="14" />
+                            </MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{x:Static res:Strings.Duplicate}" Command="{Binding DuplicateCommand}">
+                            <MenuItem.Icon>
+                              <ei:Icon Kind="Copy" Size="14" />
+                            </MenuItem.Icon>
+                          </MenuItem>
+                          <Separator />
+                          <MenuItem Header="{x:Static res:Strings.ExportJson}" Command="{Binding ExportJsonCommand}">
+                            <MenuItem.Icon>
+                              <ei:Icon Kind="FileCode" Size="14" />
+                            </MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="{x:Static res:Strings.ExportMarkdown}" Command="{Binding ExportMarkdownCommand}">
+                            <MenuItem.Icon>
+                              <ei:Icon Kind="FileText" Size="14" />
+                            </MenuItem.Icon>
+                          </MenuItem>
+                          <Separator />
+                          <MenuItem Header="{x:Static res:Strings.Delete}" Command="{Binding DeleteCommand}">
+                            <MenuItem.Icon>
+                              <ei:Icon Kind="Trash" Size="14" />
+                            </MenuItem.Icon>
+                          </MenuItem>
+                        </MenuFlyout>
+                      </Button.Flyout>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

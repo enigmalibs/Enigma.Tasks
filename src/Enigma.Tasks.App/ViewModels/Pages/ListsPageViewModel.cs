@@ -1,0 +1,240 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.App.Navigation;
+using Enigma.Tasks.App.Resources;
+using Enigma.Tasks.App.Services;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.App.ViewModels.Pages;
+
+/// <summary>
+/// The library: every list in the workspace folder, and everything that reads or writes a file.
+/// </summary>
+/// <remarks>
+/// This page is the answer to the reason this application exists. In a browser, getting a list in
+/// or out means a download folder and a file input; here it means the system's own open and save
+/// dialogs, a folder you can point a backup at, and files you can drop on the window.
+/// </remarks>
+public sealed class ListsPageViewModel : PageViewModelBase
+{
+    private readonly IActiveListService _lists;
+    private readonly IListActions _actions;
+    private readonly IContentDialogService _dialogs;
+    private readonly IShellNavigation _shell;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="lists">The lists the application knows about.</param>
+    /// <param name="actions">Everything that changes the workspace.</param>
+    /// <param name="dialogs">Asks the user to confirm, to name, or to paste.</param>
+    /// <param name="shell">Used to go to the list once one is open.</param>
+    public ListsPageViewModel(
+        IActiveListService lists,
+        IListActions actions,
+        IContentDialogService dialogs,
+        IShellNavigation shell)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(shell);
+
+        _lists = lists;
+        _actions = actions;
+        _dialogs = dialogs;
+        _shell = shell;
+
+        NewListCommand = new AsyncRelayCommand(OnNewListAsync);
+        ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
+        PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
+        RevealFolderCommand = new RelayCommand(_actions.RevealWorkspace);
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
+
+        _lists.EntriesChanged += (_, _) => Rebuild();
+        _lists.CurrentChanged += (_, _) => RefreshCards();
+
+        Rebuild();
+    }
+
+    /// <summary>
+    /// Gets one card per list, in the order the workspace hands them over.
+    /// </summary>
+    public ObservableCollection<ListCardViewModel> Cards { get; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the workspace holds no list at all.
+    /// </summary>
+    public bool IsEmpty => Cards.Count == 0;
+
+    /// <summary>
+    /// Gets a value indicating whether there is anything to show.
+    /// </summary>
+    public bool IsNotEmpty => !IsEmpty;
+
+    /// <summary>
+    /// Gets the folder the lists live in. The page shows it, because a workspace the user cannot
+    /// find is a workspace they cannot back up.
+    /// </summary>
+    public string WorkspacePath => _actions.WorkspacePath;
+
+    /// <summary>
+    /// Gets the list currently open, which is the one the cards highlight.
+    /// </summary>
+    public WorkspaceEntry? Current => _lists.Current;
+
+    /// <summary>Gets the command that creates a list.</summary>
+    public AsyncRelayCommand NewListCommand { get; }
+
+    /// <summary>Gets the command that imports a file.</summary>
+    public AsyncRelayCommand ImportFileCommand { get; }
+
+    /// <summary>Gets the command that imports pasted text.</summary>
+    public AsyncRelayCommand PasteListCommand { get; }
+
+    /// <summary>Gets the command that shows the workspace folder.</summary>
+    public RelayCommand RevealFolderCommand { get; }
+
+    /// <summary>Gets the command that re-reads the workspace folder.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
+
+    /// <summary>
+    /// Opens a list and shows it.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once the list is open.</returns>
+    public async Task OpenAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        await _lists.OpenAsync(card.Entry);
+        _shell.GoTo(ShellPage.Checklist);
+    }
+
+    /// <summary>
+    /// Copies a list.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once the copy is on disk.</returns>
+    public async Task DuplicateAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        await _actions.DuplicateAsync(card.Entry);
+    }
+
+    /// <summary>
+    /// Asks for a new name and renames a list.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once the list and its file have been renamed.</returns>
+    public async Task RenameAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        string? name = await Dialogs.PromptAsync(_dialogs, Strings.RenameListTitle, card.Entry.List.Name);
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            await _actions.RenameAsync(card.Entry, name);
+        }
+    }
+
+    /// <summary>
+    /// Writes a list out to a file of the user's choosing.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <param name="format">Which format to write.</param>
+    /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
+    public async Task ExportAsync(ListCardViewModel card, ListFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        await _actions.ExportAsync(card.Entry, format);
+    }
+
+    /// <summary>
+    /// Asks for confirmation and deletes a list.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once the list is gone, or the dialog dismissed.</returns>
+    public async Task DeleteAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        int items = ListProgress.Of(card.Entry.List).Total;
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            _dialogs,
+            Strings.ConfirmDeleteListTitle,
+            Messages.ConfirmDeleteList(card.Entry.List.Name, items),
+            Strings.ConfirmDelete);
+
+        if (confirmed)
+        {
+            await _actions.DeleteAsync(card.Entry);
+        }
+    }
+
+    private async Task OnNewListAsync()
+    {
+        if (await _actions.CreateAsync(Strings.NewListName) is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    private async Task OnImportFileAsync()
+    {
+        if (await _actions.ImportFromFileAsync() is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    private async Task OnPasteListAsync()
+    {
+        string? text = await Dialogs.PromptTextAsync(
+            _dialogs,
+            Strings.PasteTitle,
+            Strings.PasteHint,
+            Strings.PastePlaceholder,
+            Strings.Import);
+
+        if (!string.IsNullOrWhiteSpace(text) && await _actions.ImportTextAsync(text) is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    private async Task OnRefreshAsync() => await _actions.RefreshAsync();
+
+    private void Rebuild()
+    {
+        Cards.Clear();
+
+        foreach (WorkspaceEntry entry in _lists.Entries)
+        {
+            Cards.Add(new ListCardViewModel(entry, this));
+        }
+
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsNotEmpty));
+    }
+
+    private void RefreshCards()
+    {
+        OnPropertyChanged(nameof(Current));
+
+        foreach (ListCardViewModel card in Cards)
+        {
+            card.Refresh();
+        }
+    }
+}

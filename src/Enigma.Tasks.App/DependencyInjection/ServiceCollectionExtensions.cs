@@ -1,0 +1,100 @@
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.App.Navigation;
+using Enigma.Tasks.App.Services;
+using Enigma.Tasks.App.ViewModels;
+using Enigma.Tasks.App.ViewModels.Pages;
+using Enigma.Tasks.App.Views;
+using Enigma.Tasks.App.Views.Pages;
+using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Enigma.Tasks.App.DependencyInjection;
+
+/// <summary>
+/// Composition root helpers for the desktop application.
+/// </summary>
+public static class ServiceCollectionExtensions
+{
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        /// Registers the six Enigma.Avalonia.Desktop services. The library ships no registration
+        /// extension of its own, so this is it.
+        /// </summary>
+        /// <returns>The same collection, so calls can be chained.</returns>
+        public IServiceCollection AddEnigmaDesktopServices()
+        {
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IContentDialogService, ContentDialogService>();
+            services.AddSingleton<IOverlayService, OverlayService>();
+            services.AddSingleton<IInfoBarService, InfoBarService>();
+            services.AddSingleton<IFileDialogService, FileDialogService>();
+            services.AddSingleton<IFolderDialogService, FolderDialogService>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// Registers the model layer: identifiers, operations, the two serializers, the
+        /// settings and the workspace folder.
+        /// </summary>
+        /// <returns>The same collection, so calls can be chained.</returns>
+        /// <remarks>
+        /// All singletons. None of them holds per-window state, the identifier generator's
+        /// counter must be shared to stay unique, and the settings service <em>is</em> the
+        /// application's settings.
+        /// </remarks>
+        public IServiceCollection AddTasksCore()
+        {
+            services.AddSingleton<IListIdGenerator, ListIdGenerator>();
+            services.AddSingleton<ListOperations>();
+            services.AddSingleton<ListJsonSerializer>();
+            services.AddSingleton<MarkdownListSerializer>();
+            services.AddSingleton<ListTextReader>();
+
+            services.AddSingleton(AppPaths.Defaults());
+            services.AddSingleton<ISettingsService, SettingsService>();
+
+            services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
+            services.AddSingleton<SaveScheduler>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// Registers the window, the pages and their ViewModels.
+        /// </summary>
+        /// <remarks>
+        /// Views are transient and ViewModels are singletons on purpose: navigating back to a
+        /// page builds a fresh control but re-attaches the ViewModel it had, so the page keeps
+        /// its state while the visual tree does not leak.
+        /// </remarks>
+        /// <returns>The same collection, so calls can be chained.</returns>
+        public IServiceCollection AddTasksApp()
+        {
+            services.AddSingleton<IActiveListService, ActiveListService>();
+            services.AddSingleton<IShellNavigation, ShellNavigation>();
+            services.AddSingleton<ISystemInterop, SystemInterop>();
+            services.AddSingleton<IFilePicker, FilePicker>();
+            services.AddSingleton<IListActions, ListActions>();
+            services.AddSingleton<IListEditor, ListEditor>();
+
+            services.AddSingleton<MainWindow>();
+            services.AddSingleton<MainWindowViewModel>();
+
+            services.AddTransient<ChecklistPageView>();
+            services.AddTransient<ListsPageView>();
+            services.AddTransient<SettingsPageView>();
+
+            services.AddSingleton<ChecklistPageViewModel>();
+            services.AddSingleton<ListsPageViewModel>();
+            services.AddSingleton<SettingsPageViewModel>();
+
+            return services;
+        }
+    }
+}
