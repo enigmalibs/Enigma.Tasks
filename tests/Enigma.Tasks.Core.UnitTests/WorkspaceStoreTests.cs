@@ -97,7 +97,7 @@ public sealed class WorkspaceStoreTests
         Assert.Single(result.Entries);
         WorkspaceProblem problem = Assert.Single(result.Problems);
         Assert.Equal(brokenPath, problem.Path);
-        Assert.StartsWith("Fichier JSON illisible", problem.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Unreadable JSON file", problem.Message, StringComparison.Ordinal);
         Assert.Equal(Broken, await File.ReadAllTextAsync(brokenPath, TestContext.Current.CancellationToken));
     }
 
@@ -110,7 +110,7 @@ public sealed class WorkspaceStoreTests
         WorkspaceLoadResult result = await workspace.Store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Entries);
-        Assert.Contains("version plus récente", Assert.Single(result.Problems).Message, StringComparison.Ordinal);
+        Assert.Contains("newer version", Assert.Single(result.Problems).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -222,8 +222,8 @@ public sealed class WorkspaceStoreTests
 
         WorkspaceEntry copy = await workspace.Store.DuplicateAsync(entry, TestContext.Current.CancellationToken);
 
-        Assert.Equal("Voyage (copie)", copy.List.Name);
-        Assert.Equal("voyage-copie.json", copy.FileName);
+        Assert.Equal("Voyage (copy)", copy.List.Name);
+        Assert.Equal("voyage-copy.json", copy.FileName);
         Assert.Equal("Bodys", copy.List.Categories[0].Items[0].Text);
         Assert.NotEqual(entry.List.Categories[0].Id, copy.List.Categories[0].Id);
         Assert.True(File.Exists(entry.Path));

@@ -12,8 +12,8 @@ public enum ListFormat
     Json,
 
     /// <summary>
-    /// The Markdown shape these lists were originally typed in: <c># Titre</c>,
-    /// <c>## Catégorie</c>, <c>- [ ] élément</c>. It carries no identifiers.
+    /// The Markdown shape these lists were originally typed in: <c># Title</c>,
+    /// <c>## Category</c>, <c>- [ ] item</c>. It carries no identifiers.
     /// </summary>
     Markdown,
 }

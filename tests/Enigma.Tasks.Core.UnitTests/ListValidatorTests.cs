@@ -57,7 +57,7 @@ public sealed class ListValidatorTests
         ListValidationError error = Assert.Single(result.Errors);
         Assert.Equal("item-text-missing", error.Code);
         Assert.Equal("categories[1].items[1].text", error.Path);
-        Assert.Equal("L’élément 2 de la catégorie 2 n’a pas de texte.", error.Message);
+        Assert.Equal("Item 2 of category 2 has no text.", error.Message);
     }
 
     [Fact]

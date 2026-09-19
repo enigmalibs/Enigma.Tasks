@@ -141,7 +141,7 @@ public sealed class WorkspaceStore : IWorkspaceStore
         ArgumentNullException.ThrowIfNull(entry);
 
         TaskList copy = _operations.Clone(entry.List, withNewIds: true);
-        copy.Name = entry.List.Name + " (copie)";
+        copy.Name = entry.List.Name + " (copy)";
 
         return await AddAsync(copy, cancellationToken).ConfigureAwait(false);
     }
@@ -209,7 +209,7 @@ public sealed class WorkspaceStore : IWorkspaceStore
 
         if (string.IsNullOrWhiteSpace(root))
         {
-            throw new InvalidOperationException("Aucun dossier de listes n’est configuré.");
+            throw new InvalidOperationException("No list folder is configured.");
         }
 
         Directory.CreateDirectory(root);

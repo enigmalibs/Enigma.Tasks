@@ -35,7 +35,7 @@ public static class ListValidator
 
         if (root.ValueKind != JsonValueKind.Object)
         {
-            errors.Add(new ListValidationError("not-object", string.Empty, "Le contenu n’est pas un objet JSON."));
+            errors.Add(new ListValidationError("not-object", string.Empty, "The content is not a JSON object."));
             return new ListValidationResult(errors);
         }
 
@@ -48,7 +48,7 @@ public static class ListValidator
             errors.Add(new ListValidationError(
                 "categories-missing",
                 "categories",
-                "Le fichier ne contient pas de tableau « categories »."));
+                "The file has no \"categories\" array."));
 
             return new ListValidationResult(errors);
         }
@@ -83,7 +83,7 @@ public static class ListValidator
             errors.Add(new ListValidationError(
                 "bad-schema-version",
                 "schemaVersion",
-                "Le champ « schemaVersion » est invalide."));
+                "The \"schemaVersion\" field is invalid."));
 
             return;
         }
@@ -95,7 +95,7 @@ public static class ListValidator
                 "schemaVersion",
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Ce fichier vient d’une version plus récente de l’application (schemaVersion {Number(value)}, maximum pris en charge : {ListSchema.Version}).")));
+                    $"This file comes from a newer version of the application (schemaVersion {Number(value)}, highest supported: {ListSchema.Version}).")));
         }
     }
 
@@ -104,7 +104,7 @@ public static class ListValidator
         if (root.TryGetProperty("name", out JsonElement name) &&
             name.ValueKind is not (JsonValueKind.String or JsonValueKind.Undefined))
         {
-            errors.Add(new ListValidationError("bad-name", "name", "Le nom de la liste doit être du texte."));
+            errors.Add(new ListValidationError("bad-name", "name", "The list's name must be text."));
         }
     }
 
@@ -118,7 +118,7 @@ public static class ListValidator
             errors.Add(new ListValidationError(
                 "category-not-object",
                 path,
-                string.Create(CultureInfo.InvariantCulture, $"La catégorie {number} n’est pas un objet.")));
+                string.Create(CultureInfo.InvariantCulture, $"Category {number} is not an object.")));
 
             return;
         }
@@ -130,7 +130,7 @@ public static class ListValidator
             errors.Add(new ListValidationError(
                 "category-name-missing",
                 path + ".name",
-                string.Create(CultureInfo.InvariantCulture, $"La catégorie {number} n’a pas de nom.")));
+                string.Create(CultureInfo.InvariantCulture, $"Category {number} has no name.")));
         }
 
         if (!category.TryGetProperty("items", out JsonElement items) ||
@@ -146,7 +146,7 @@ public static class ListValidator
                 path + ".items",
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Les éléments de la catégorie {number} ne forment pas un tableau.")));
+                    $"The items of category {number} are not an array.")));
 
             return;
         }
@@ -177,7 +177,7 @@ public static class ListValidator
                 path,
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"L’élément {number} de la catégorie {categoryNumber} n’est pas un objet.")));
+                    $"Item {number} of category {categoryNumber} is not an object.")));
 
             return;
         }
@@ -191,7 +191,7 @@ public static class ListValidator
                 path + ".text",
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"L’élément {number} de la catégorie {categoryNumber} n’a pas de texte.")));
+                    $"Item {number} of category {categoryNumber} has no text.")));
         }
 
         if (item.TryGetProperty("done", out JsonElement done) &&
@@ -202,7 +202,7 @@ public static class ListValidator
                 path + ".done",
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"L’état coché de l’élément {number} de la catégorie {categoryNumber} est invalide.")));
+                    $"The ticked state of item {number} of category {categoryNumber} is invalid.")));
         }
     }
 

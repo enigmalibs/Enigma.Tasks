@@ -227,8 +227,8 @@ public sealed class ListsPageViewModelTests
             await card.DuplicateCommand.ExecuteAsync(null);
 
             Assert.Equal(2, context.Page.Cards.Count);
-            ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copie)", StringComparison.Ordinal));
-            Assert.Equal("liste-judith-copie.json", copy.FileName);
+            ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copy)", StringComparison.Ordinal));
+            Assert.Equal("liste-judith-copy.json", copy.FileName);
             Assert.True(File.Exists(copy.Entry.Path));
             Assert.True(File.Exists(card.Entry.Path));
             Assert.NotEqual(card.Entry.List.Categories[0].Id, copy.Entry.List.Categories[0].Id);
