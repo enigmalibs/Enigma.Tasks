@@ -159,7 +159,7 @@ Acceptance criteria:
 
 ## PHASE03 — Markdown import/export
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. `MarkdownListSerializer.Parse` — `#` title, `##`+ categories, `-`/`*`/`+` bullets with

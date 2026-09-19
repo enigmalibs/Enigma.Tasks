@@ -24,6 +24,17 @@ public static class TestLists
     public static string ReadJudithJson() => File.ReadAllText(JudithJsonPath);
 
     /// <summary>
+    /// Gets the path of the reference list in the Markdown shape it was originally typed in.
+    /// </summary>
+    public static string JudithMarkdownPath => Path.Combine(AppContext.BaseDirectory, "Fixtures", "liste-judith.md");
+
+    /// <summary>
+    /// Reads the reference Markdown list exactly as it sits on disk.
+    /// </summary>
+    /// <returns>The file's text.</returns>
+    public static string ReadJudithMarkdown() => File.ReadAllText(JudithMarkdownPath);
+
+    /// <summary>
     /// Builds a small list with known identifiers: two categories, three items, one of them
     /// ticked.
     /// </summary>
