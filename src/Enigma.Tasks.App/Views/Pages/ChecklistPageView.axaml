@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:vm="using:Enigma.Tasks.App.ViewModels.Pages"
+             xmlns:res="using:Enigma.Tasks.App.Resources"
+             x:Class="Enigma.Tasks.App.Views.Pages.ChecklistPageView"
+             x:DataType="vm:ChecklistPageViewModel">
+
+  <Panel>
+    <!-- Nothing open: say so, and say what to do about it. -->
+    <StackPanel Classes="emptystate" IsVisible="{Binding HasNoList}">
+      <ei:Icon Kind="ListChecks"
+               Size="40"
+               HorizontalAlignment="Center"
+               Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+      <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.NoListTitle}" />
+      <TextBlock Classes="caption" Text="{x:Static res:Strings.NoListHint}" />
+    </StackPanel>
+
+    <DockPanel IsVisible="{Binding HasList}">
+      <Border DockPanel.Dock="Top"
+              Background="{DynamicResource EnigmaSurfaceBrush}"
+              BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="20,14">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Grid.Column="0" Classes="pagetitle" Text="{Binding Title}" />
+          <TextBlock Grid.Column="1" Classes="caption" Text="{Binding ProgressText}" />
+        </Grid>
+      </Border>
+
+      <ScrollViewer Padding="20">
+        <StackPanel Spacing="12" />
+      </ScrollViewer>
+    </DockPanel>
+  </Panel>
+</UserControl>

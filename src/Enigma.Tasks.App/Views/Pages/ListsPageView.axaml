@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:vm="using:Enigma.Tasks.App.ViewModels.Pages"
+             xmlns:workspace="using:Enigma.Tasks.Core.Workspace"
+             xmlns:res="using:Enigma.Tasks.App.Resources"
+             x:Class="Enigma.Tasks.App.Views.Pages.ListsPageView"
+             x:DataType="vm:ListsPageViewModel">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource EnigmaSurfaceBrush}"
+            BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,14">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.ListsTitle}" />
+          <TextBlock Classes="caption"
+                     Text="{Binding WorkspacePath}"
+                     ToolTip.Tip="{Binding WorkspacePath}"
+                     TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Panel>
+      <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+        <ei:Icon Kind="Cards"
+                 Size="40"
+                 HorizontalAlignment="Center"
+                 Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+        <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.ListsEmptyTitle}" />
+        <TextBlock Classes="caption" Text="{x:Static res:Strings.ListsEmptyHint}" />
+      </StackPanel>
+
+      <ScrollViewer IsVisible="{Binding IsNotEmpty}" Padding="20">
+        <ItemsControl ItemsSource="{Binding Entries}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspace:WorkspaceEntry">
+              <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{Binding List.Name}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource EnigmaForegroundBrush}" />
+                    <TextBlock Classes="caption" Text="{Binding FileName}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

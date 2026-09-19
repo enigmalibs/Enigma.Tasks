@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Tasks.App.ViewModels.Pages"
+             xmlns:res="using:Enigma.Tasks.App.Resources"
+             x:Class="Enigma.Tasks.App.Views.Pages.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource EnigmaSurfaceBrush}"
+            BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,14">
+      <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.SettingsTitle}" />
+    </Border>
+
+    <ScrollViewer Padding="20">
+      <StackPanel Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Dossier des listes"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource EnigmaForegroundBrush}" />
+            <TextBlock Classes="caption" Text="{Binding WorkspacePath}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Préférences"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource EnigmaForegroundBrush}" />
+            <TextBlock Classes="caption" Text="{Binding SettingsPath}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

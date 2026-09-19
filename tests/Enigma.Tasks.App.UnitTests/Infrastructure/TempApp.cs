@@ -1,0 +1,101 @@
+using System;
+using System.IO;
+using Enigma.Tasks.App.Services;
+using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.App.UnitTests.Infrastructure;
+
+/// <summary>
+/// The application's services over a temporary installation, so a test never touches the real
+/// settings file or the real workspace folder.
+/// </summary>
+public sealed class TempApp : IDisposable
+{
+    private readonly string _installation;
+
+    /// <summary>
+    /// Initialises a new instance and creates the folders.
+    /// </summary>
+    /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
+    public TempApp(TimeSpan? saveDelay = null)
+    {
+        _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
+        Root = Path.Combine(_installation, "lists");
+        Directory.CreateDirectory(Root);
+
+        IListIdGenerator ids = new ListIdGenerator();
+        Operations = new ListOperations(ids);
+        ListJsonSerializer json = new(ids);
+
+        Settings = new SettingsService(new SettingsLocation(Path.Combine(_installation, "settings.json"), Root));
+        Store = new WorkspaceStore(Settings, Operations, json, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
+        Lists = new ActiveListService(Store, Scheduler, Settings);
+    }
+
+    /// <summary>
+    /// Gets the folder the lists live in.
+    /// </summary>
+    public string Root { get; }
+
+    /// <summary>
+    /// Gets the model operations.
+    /// </summary>
+    public ListOperations Operations { get; }
+
+    /// <summary>
+    /// Gets the settings service.
+    /// </summary>
+    public ISettingsService Settings { get; }
+
+    /// <summary>
+    /// Gets the workspace store.
+    /// </summary>
+    public IWorkspaceStore Store { get; }
+
+    /// <summary>
+    /// Gets the save scheduler.
+    /// </summary>
+    public SaveScheduler Scheduler { get; }
+
+    /// <summary>
+    /// Gets the service the pages observe.
+    /// </summary>
+    public IActiveListService Lists { get; }
+
+    /// <summary>
+    /// Writes a file straight into the workspace folder, bypassing the store.
+    /// </summary>
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="content">Its content.</param>
+    /// <returns>The full path.</returns>
+    public string WriteRaw(string fileName, string content)
+    {
+        string path = Path.Combine(Root, fileName);
+        File.WriteAllText(path, content);
+
+        return path;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Scheduler.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+        try
+        {
+            if (Directory.Exists(_installation))
+            {
+                Directory.Delete(_installation, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // A temporary directory that survives a test run is the operating system's problem.
+        }
+    }
+}
