@@ -21,7 +21,7 @@ namespace Enigma.Tasks.Core.Workspace;
 /// stepping on each other.
 /// </para>
 /// </remarks>
-public sealed class SaveScheduler : IAsyncDisposable
+public sealed class SaveScheduler : IAsyncDisposable, IDisposable
 {
     private readonly IWorkspaceStore _store;
     private readonly TimeSpan _delay;
@@ -113,11 +113,28 @@ public sealed class SaveScheduler : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await FlushAsync().ConfigureAwait(false);
+        Discard();
+    }
 
+    /// <summary>
+    /// Drops whatever is still waiting, without writing it.
+    /// </summary>
+    /// <remarks>
+    /// The container disposes its singletons synchronously, and a <c>Dispose</c> that blocked on
+    /// a write would be a deadlock waiting to happen on the way out. Durability is not left to
+    /// chance for it: the application flushes explicitly before the host is disposed, and
+    /// <see cref="DisposeAsync"/> flushes for anyone who can await. This is the last-resort
+    /// cleanup of the timers themselves.
+    /// </remarks>
+    public void Dispose() => Discard();
+
+    private void Discard()
+    {
         lock (_gate)
         {
             foreach (Pending pending in _pending.Values)
             {
+                pending.Cancellation.Cancel();
                 pending.Cancellation.Dispose();
             }
 

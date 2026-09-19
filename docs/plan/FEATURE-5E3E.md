@@ -210,7 +210,7 @@ Acceptance criteria:
 
 ## PHASE05 — App shell: host, DI, theme, navigation
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. `src/Enigma.Tasks.App` — Avalonia `WinExe`, `net10.0`, compiled bindings on,
