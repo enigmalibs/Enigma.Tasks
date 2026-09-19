@@ -1,6 +1,6 @@
 # FEATURE-393D — Release 1.0.0 & Linux installer
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-393d-phase01-version-notes`
 **Run:** feature/2026-09-19-release-1-0-0
@@ -44,7 +44,7 @@ its icon so the application appears in the KDE Plasma application launcher.
 
 ## PHASE01 — Version 1.0.0 & release notes
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-393d-phase01-version-notes`
 
 ### Steps

@@ -8,6 +8,9 @@ same files**, byte for byte. A list written here opens there; a list exported th
 and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
+> **What's new in 1.0** — the first release: the application, and a Linux installer that puts it
+> in your application launcher. See [RELEASENOTES.md](RELEASENOTES.md).
+
 What the desktop gives you that a browser cannot: the system's own open and save dialogs, a
 folder of plain files you can back up or sync, files you can drop on the window, and a list that
 is saved as you tick it.
