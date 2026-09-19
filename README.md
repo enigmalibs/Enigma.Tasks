@@ -126,7 +126,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 215 tests
+dotnet test --solution Enigma.Tasks.slnx       # 219 tests
 ```
 
 ```

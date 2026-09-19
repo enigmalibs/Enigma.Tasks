@@ -20,4 +20,4 @@ completion records live in `docs/done/`.
 | FEATURE-D52B | English interface                       | DONE   | docs/plan/FEATURE-D52B.md |
 | - PHASE01    | Core messages & default names           | DONE   | (in FEATURE-D52B.md)      |
 | - PHASE02    | App strings, messages & README          | DONE   | (in FEATURE-D52B.md)      |
-| FEATURE-79FE | Larger icon buttons                     | TODO   | docs/plan/FEATURE-79FE.md |
+| FEATURE-79FE | Larger icon buttons                     | DONE   | docs/plan/FEATURE-79FE.md |
