@@ -1,6 +1,6 @@
 # FEATURE-5E3E — Avalonia desktop app for lists
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-5e3e-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-09-19-avalonia-tasks-app
@@ -351,7 +351,7 @@ Acceptance criteria:
 
 ## PHASE10 — Settings page, theme & README
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. `SettingsPageView` / `SettingsPageViewModel` built from `SettingsCard` /

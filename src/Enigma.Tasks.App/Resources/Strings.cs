@@ -237,6 +237,50 @@ public static class Strings
     /// <summary>Title of a notification announcing a list could not be deleted.</summary>
     public const string DeleteFailedTitle = "Suppression impossible";
 
+    /// <summary>Header of the theme card.</summary>
+    public const string ThemeHeader = "Thème";
+
+    /// <summary>Description of the theme card.</summary>
+    public const string ThemeDescription = "Clair, sombre, ou celui du système.";
+
+    /// <summary>Label of the theme that follows the operating system.</summary>
+    public const string ThemeSystem = "Système";
+
+    /// <summary>Label of the dark theme.</summary>
+    public const string ThemeDark = "Sombre";
+
+    /// <summary>Label of the light theme.</summary>
+    public const string ThemeLight = "Clair";
+
+    /// <summary>Header of the workspace card.</summary>
+    public const string WorkspaceHeader = "Dossier des listes";
+
+    /// <summary>Description of the workspace card.</summary>
+    public const string WorkspaceDescription =
+        "Chaque liste est un fichier .json dans ce dossier. Placez-le dans un dossier synchronisé " +
+        "pour retrouver vos listes sur une autre machine.";
+
+    /// <summary>Label of the command that picks another workspace folder.</summary>
+    public const string ChangeFolder = "Changer…";
+
+    /// <summary>Title of the folder picker.</summary>
+    public const string ChooseFolderTitle = "Choisir le dossier des listes";
+
+    /// <summary>Header of the preferences-file card.</summary>
+    public const string SettingsFileHeader = "Fichier de préférences";
+
+    /// <summary>Header of the about card.</summary>
+    public const string AboutHeader = "À propos";
+
+    /// <summary>Header of the format card.</summary>
+    public const string FormatHeader = "Format des fichiers";
+
+    /// <summary>Description of the format card.</summary>
+    public const string FormatDescription =
+        "Les listes sont enregistrées au format JSON de l’application web Listes (schemaVersion 1), " +
+        "à l’octet près : un fichier écrit ici s’ouvre là-bas, et inversement. L’import et l’export " +
+        "acceptent aussi le Markdown « # Titre / ## Catégorie / - [ ] élément ».";
+
     /* ---------------------------------------------------------------------- errors */
 
     /// <summary>Title of the notification shown when the workspace could not be read.</summary>

@@ -4,11 +4,13 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.App.Navigation;
 using Enigma.Tasks.App.Resources;
 using Enigma.Tasks.App.Services;
+using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.App.ViewModels;
@@ -46,9 +48,26 @@ public sealed class MainWindowViewModel : ViewModelBase
         _infoBar = infoBar;
         _actions = actions;
 
+        NewListCommand = new AsyncRelayCommand(OnNewListAsync);
+        ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
+        ExportJsonCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Json));
+        ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
+
         _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
         _lists.SaveFailed += OnSaveFailed;
     }
+
+    /// <summary>Gets the command behind Ctrl+N: a new list, opened.</summary>
+    public AsyncRelayCommand NewListCommand { get; }
+
+    /// <summary>Gets the command behind Ctrl+O: read a list from a file.</summary>
+    public AsyncRelayCommand ImportFileCommand { get; }
+
+    /// <summary>Gets the command behind Ctrl+S: write the open list somewhere as JSON.</summary>
+    public AsyncRelayCommand ExportJsonCommand { get; }
+
+    /// <summary>Gets the command behind Ctrl+Shift+S: write the open list somewhere as Markdown.</summary>
+    public AsyncRelayCommand ExportMarkdownCommand { get; }
 
     /// <summary>
     /// Gets the navigation service the rail and the content area bind to.
@@ -116,6 +135,37 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
 
         return added;
+    }
+
+    private async Task OnNewListAsync()
+    {
+        if (await _actions.CreateAsync(Strings.NewListName) is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    private async Task OnImportFileAsync()
+    {
+        if (await _actions.ImportFromFileAsync() is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    /// <summary>
+    /// Writes the open list out. The lists themselves are saved automatically, so Ctrl+S is free
+    /// to mean what a user actually wants from it here: a copy of this list, somewhere they
+    /// choose.
+    /// </summary>
+    /// <param name="format">Which format to write.</param>
+    /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
+    private async Task ExportAsync(ListFormat format)
+    {
+        if (_lists.Current is { } entry)
+        {
+            await _actions.ExportAsync(entry, format);
+        }
     }
 
     private static string Describe(IReadOnlyList<WorkspaceProblem> problems)
