@@ -178,7 +178,7 @@ public sealed class MarkdownListSerializerTests
             () => _markdown.Parse("Rien à voir ici."));
 
         Assert.Equal("empty-markdown", exception.Errors[0].Code);
-        Assert.StartsWith("Aucune liste trouvée", exception.Message, StringComparison.Ordinal);
+        Assert.StartsWith("No list found", exception.Message, StringComparison.Ordinal);
 
         Assert.Throws<ListValidationException>(() => _markdown.Parse(string.Empty));
         Assert.Throws<ListValidationException>(() => _markdown.Parse(null));

@@ -14,10 +14,10 @@ public sealed class ListSchemaTests
         => Assert.Equal(1, ListSchema.Version);
 
     [Fact]
-    public void Defaults_MatchTheWebAppStrings()
+    public void Defaults_AreTheInterfaceWording()
     {
-        Assert.Equal("Nouvelle liste", ListSchema.DefaultListName);
-        Assert.Equal("Nouvelle catégorie", ListSchema.DefaultCategoryName);
-        Assert.Equal("Sans catégorie", ListSchema.LooseCategoryName);
+        Assert.Equal("New list", ListSchema.DefaultListName);
+        Assert.Equal("New category", ListSchema.DefaultCategoryName);
+        Assert.Equal("Uncategorized", ListSchema.LooseCategoryName);
     }
 }

@@ -122,8 +122,8 @@ public sealed partial class MarkdownListSerializer
             throw new ListValidationException(new ListValidationError(
                 "empty-markdown",
                 string.Empty,
-                "Aucune liste trouvée dans ce texte. Attendu : « # Titre », « ## Catégorie » " +
-                "et « - [ ] élément »."));
+                "No list found in this text. Expected \"# Title\", \"## Category\" " +
+                "and \"- [ ] item\"."));
         }
 
         TaskList list = _operations.CreateList(name);

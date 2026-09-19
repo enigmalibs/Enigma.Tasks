@@ -138,7 +138,7 @@ public sealed class ListJsonSerializer
             throw new ListValidationException(new ListValidationError(
                 "bad-json",
                 string.Empty,
-                "Fichier JSON illisible : " + exception.Message));
+                "Unreadable JSON file: " + exception.Message));
         }
 
         using (document)

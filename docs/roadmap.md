@@ -17,3 +17,7 @@ completion records live in `docs/done/`.
 | - PHASE09    | Drag & drop reordering                  | DONE   | (in FEATURE-5E3E.md)      |
 | - PHASE10    | Settings page & README                  | DONE   | (in FEATURE-5E3E.md)      |
 | BUG-2D8B     | Import fails: settings event off-thread | DONE   | docs/plan/BUG-2D8B.md     |
+| FEATURE-D52B | English interface                       | DONE   | docs/plan/FEATURE-D52B.md |
+| - PHASE01    | Core messages & default names           | DONE   | (in FEATURE-D52B.md)      |
+| - PHASE02    | App strings, messages & README          | DONE   | (in FEATURE-D52B.md)      |
+| FEATURE-79FE | Larger icon buttons                     | DONE   | docs/plan/FEATURE-79FE.md |

@@ -61,7 +61,7 @@ public sealed class UiThreadAffinityTests
             await page.ImportFileCommand.ExecuteAsync(null);
 
             // The whole bug in one assertion: this used to be Error, reading
-            // "« liste-judith.json » : The calling thread cannot access this object…".
+            // "\"liste-judith.json\": The calling thread cannot access this object…".
             InfoBar shown = Assert.Single(infoBar.Shown);
             Assert.Equal(InfoBarSeverity.Success, shown.Severity);
             Assert.Equal("Liste Judith", Assert.Single(page.Cards).Name);

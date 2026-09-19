@@ -48,7 +48,7 @@
               </Button>
               <Button Command="{Binding RevealFolderCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <ei:Icon Kind="FolderOpen" Size="14" VerticalAlignment="Center" />
+                  <ei:Icon Kind="FolderOpen" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
                   <TextBlock Text="{x:Static res:Strings.RevealFolder}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>

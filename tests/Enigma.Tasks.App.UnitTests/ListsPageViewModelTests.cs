@@ -43,8 +43,8 @@ public sealed class ListsPageViewModelTests
             await context.Page.NewListCommand.ExecuteAsync(null);
 
             ListCardViewModel card = Assert.Single(context.Page.Cards);
-            Assert.Equal("Nouvelle liste", card.Name);
-            Assert.Equal("nouvelle-liste.json", card.FileName);
+            Assert.Equal("New list", card.Name);
+            Assert.Equal("new-list.json", card.FileName);
             Assert.True(File.Exists(card.Entry.Path));
             Assert.True(card.IsOpen);
             Assert.Equal(ShellPage.Checklist, context.Shell.Current);
@@ -66,7 +66,7 @@ public sealed class ListsPageViewModelTests
 
             ListCardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("Liste Judith", card.Name);
-            Assert.Equal("8 catégories · 94 éléments", card.Composition);
+            Assert.Equal("8 categories · 94 items", card.Composition);
             Assert.Equal("80 / 94", card.ProgressText);
 
             // The file this application wrote is the file the web app wrote.
@@ -227,8 +227,8 @@ public sealed class ListsPageViewModelTests
             await card.DuplicateCommand.ExecuteAsync(null);
 
             Assert.Equal(2, context.Page.Cards.Count);
-            ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copie)", StringComparison.Ordinal));
-            Assert.Equal("liste-judith-copie.json", copy.FileName);
+            ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copy)", StringComparison.Ordinal));
+            Assert.Equal("liste-judith-copy.json", copy.FileName);
             Assert.True(File.Exists(copy.Entry.Path));
             Assert.True(File.Exists(card.Entry.Path));
             Assert.NotEqual(card.Entry.List.Categories[0].Id, copy.Entry.List.Categories[0].Id);
@@ -298,8 +298,8 @@ public sealed class ListsPageViewModelTests
 
             await card.DeleteCommand.ExecuteAsync(null);
 
-            Assert.Equal("Supprimer cette liste ?", context.Dialogs.Last?.Title);
-            Assert.Equal("« Liste Judith » contient 94 éléments. Toute la liste sera supprimée.", asked);
+            Assert.Equal("Delete this list?", context.Dialogs.Last?.Title);
+            Assert.Equal("\"Liste Judith\" holds 94 items. The whole list will be deleted.", asked);
             Assert.True(File.Exists(path));
             Assert.Single(context.Page.Cards);
         });
@@ -366,7 +366,7 @@ public sealed class ListsPageViewModelTests
             await judith.OpenCommand.ExecuteAsync(null);
 
             Assert.True(judith.IsOpen);
-            Assert.False(context.Page.Cards.Single(card => card.Name == "Nouvelle liste").IsOpen);
+            Assert.False(context.Page.Cards.Single(card => card.Name == "New list").IsOpen);
             Assert.Same(judith.Entry, context.App.Lists.Current);
         });
     }

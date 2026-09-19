@@ -171,13 +171,11 @@ public sealed class MainWindowViewModel : ViewModelBase
     private static string Describe(IReadOnlyList<WorkspaceProblem> problems)
     {
         WorkspaceProblem first = problems[0];
-        string head = string.Create(
-            CultureInfo.CurrentCulture,
-            $"« {System.IO.Path.GetFileName(first.Path)} » : {first.Message}");
+        string head = Messages.FileProblem(System.IO.Path.GetFileName(first.Path), first.Message);
 
         return problems.Count == 1
             ? head
-            : string.Create(CultureInfo.CurrentCulture, $"{head} (et {problems.Count - 1} autre(s) fichier(s))");
+            : Messages.MoreFiles(head, problems.Count - 1);
     }
 
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
@@ -185,7 +183,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         // The scheduler writes on a thread of its own, and the InfoBar is a control.
         Dispatcher.UIThread.Post(() => _ = ReportAsync(
             Strings.SaveFailedTitle,
-            string.Create(CultureInfo.CurrentCulture, $"« {e.Entry.FileName} » : {e.Exception.Message}"),
+            Messages.FileProblem(e.Entry.FileName, e.Exception.Message),
             InfoBarSeverity.Error));
     }
 

@@ -16,7 +16,7 @@
     <!-- Nothing open: say so, and say what to do about it. -->
     <StackPanel Classes="emptystate" IsVisible="{Binding HasNoList}">
       <ei:Icon Kind="ListChecks"
-               Size="40"
+               Size="{StaticResource IconSizeEmptyState}"
                HorizontalAlignment="Center"
                Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}" />
       <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.NoListTitle}" />
@@ -42,13 +42,13 @@
                       Command="{Binding CheckAllCommand}"
                       ToolTip.Tip="{x:Static res:Strings.CheckAll}"
                       AutomationProperties.Name="{x:Static res:Strings.CheckAll}">
-                <ei:Icon Kind="CheckSquare" Size="16" />
+                <ei:Icon Kind="CheckSquare" Size="{StaticResource IconSizeMedium}" />
               </Button>
               <Button Classes="toolbar"
                       Command="{Binding UncheckAllCommand}"
                       ToolTip.Tip="{x:Static res:Strings.UncheckAll}"
                       AutomationProperties.Name="{x:Static res:Strings.UncheckAll}">
-                <ei:Icon Kind="Square" Size="16" />
+                <ei:Icon Kind="Square" Size="{StaticResource IconSizeMedium}" />
               </Button>
 
               <Border Width="1" Margin="4,6" Background="{DynamicResource EnigmaBorderSubtleBrush}" />
@@ -57,21 +57,21 @@
                       Command="{Binding UndoCommand}"
                       ToolTip.Tip="{x:Static res:Strings.Undo}"
                       AutomationProperties.Name="{x:Static res:Strings.Undo}">
-                <ei:Icon Kind="ArrowCounterClockwise" Size="16" />
+                <ei:Icon Kind="ArrowCounterClockwise" Size="{StaticResource IconSizeMedium}" />
               </Button>
               <Button Classes="toolbar"
                       Command="{Binding RenameListCommand}"
                       IsVisible="{Binding IsEditing}"
                       ToolTip.Tip="{x:Static res:Strings.RenameList}"
                       AutomationProperties.Name="{x:Static res:Strings.RenameList}">
-                <ei:Icon Kind="TextAa" Size="16" />
+                <ei:Icon Kind="TextAa" Size="{StaticResource IconSizeMedium}" />
               </Button>
               <Button Classes="toolbar"
                       Command="{Binding AddCategoryCommand}"
                       IsVisible="{Binding IsEditing}"
                       ToolTip.Tip="{x:Static res:Strings.AddCategory}"
                       AutomationProperties.Name="{x:Static res:Strings.AddCategory}">
-                <ei:Icon Kind="FolderPlus" Size="16" />
+                <ei:Icon Kind="FolderPlus" Size="{StaticResource IconSizeMedium}" />
               </Button>
 
               <!-- Edit mode is the one switch on this page, so it gets the one accented control. -->
@@ -79,7 +79,7 @@
                             IsChecked="{Binding IsEditing, Mode=TwoWay}"
                             ToolTip.Tip="{Binding EditLabel}"
                             AutomationProperties.Name="{Binding EditLabel}">
-                <ei:Icon Kind="PencilSimple" Size="16" />
+                <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeMedium}" />
               </ToggleButton>
             </StackPanel>
           </Grid>
@@ -126,7 +126,7 @@
                               IsVisible="{Binding IsEditing}"
                               PointerPressed="OnDragHandlePressed"
                               ToolTip.Tip="{x:Static res:Strings.DragCategory}">
-                        <ei:Icon Kind="DotsSixVertical" Size="14" />
+                        <ei:Icon Kind="DotsSixVertical" Size="{StaticResource IconSizeMedium}" />
                       </Border>
 
                       <!-- The whole header folds the card: on a list of eight categories, the
@@ -138,13 +138,13 @@
                               AutomationProperties.Name="{Binding Name}">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
                           <ei:Icon Grid.Column="0"
-                                   Size="14"
+                                   Size="{StaticResource IconSizeMedium}"
                                    VerticalAlignment="Center"
                                    Kind="CaretDown"
                                    IsVisible="{Binding IsExpanded}"
                                    Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
                           <ei:Icon Grid.Column="0"
-                                   Size="14"
+                                   Size="{StaticResource IconSizeMedium}"
                                    VerticalAlignment="Center"
                                    Kind="CaretRight"
                                    IsVisible="{Binding IsCollapsed}"
@@ -164,7 +164,7 @@
                                      VerticalAlignment="Center" />
                           <ei:Icon Grid.Column="3"
                                    Kind="CheckCircle"
-                                   Size="16"
+                                   Size="{StaticResource IconSizeMedium}"
                                    VerticalAlignment="Center"
                                    IsVisible="{Binding IsComplete}"
                                    Foreground="{DynamicResource EnigmaSuccessBrush}" />
@@ -197,25 +197,25 @@
                                 Command="{Binding BeginRenameCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.RenameCategory}"
                                 AutomationProperties.Name="{x:Static res:Strings.RenameCategory}">
-                          <ei:Icon Kind="TextAa" Size="14" />
+                          <ei:Icon Kind="TextAa" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                         <Button Classes="toolbar"
                                 Command="{Binding MoveUpCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.MoveUp}"
                                 AutomationProperties.Name="{x:Static res:Strings.MoveUp}">
-                          <ei:Icon Kind="ArrowUp" Size="14" />
+                          <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                         <Button Classes="toolbar"
                                 Command="{Binding MoveDownCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.MoveDown}"
                                 AutomationProperties.Name="{x:Static res:Strings.MoveDown}">
-                          <ei:Icon Kind="ArrowDown" Size="14" />
+                          <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                         <Button Classes="toolbar"
                                 Command="{Binding DeleteCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.DeleteCategory}"
                                 AutomationProperties.Name="{x:Static res:Strings.DeleteCategory}">
-                          <ei:Icon Kind="Trash" Size="14" />
+                          <ei:Icon Kind="Trash" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                       </StackPanel>
                     </Grid>
@@ -243,7 +243,7 @@
                                       IsVisible="{Binding IsEditing}"
                                       PointerPressed="OnDragHandlePressed"
                                       ToolTip.Tip="{x:Static res:Strings.DragItem}">
-                                <ei:Icon Kind="DotsSixVertical" Size="13" />
+                                <ei:Icon Kind="DotsSixVertical" Size="{StaticResource IconSizeMedium}" />
                               </Border>
 
                               <CheckBox Grid.Column="1"
@@ -275,25 +275,25 @@
                                         Command="{Binding BeginRenameCommand}"
                                         ToolTip.Tip="{x:Static res:Strings.RenameItem}"
                                         AutomationProperties.Name="{x:Static res:Strings.RenameItem}">
-                                  <ei:Icon Kind="TextAa" Size="13" />
+                                  <ei:Icon Kind="TextAa" Size="{StaticResource IconSizeMedium}" />
                                 </Button>
                                 <Button Classes="toolbar"
                                         Command="{Binding MoveUpCommand}"
                                         ToolTip.Tip="{x:Static res:Strings.MoveUp}"
                                         AutomationProperties.Name="{x:Static res:Strings.MoveUp}">
-                                  <ei:Icon Kind="ArrowUp" Size="13" />
+                                  <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeMedium}" />
                                 </Button>
                                 <Button Classes="toolbar"
                                         Command="{Binding MoveDownCommand}"
                                         ToolTip.Tip="{x:Static res:Strings.MoveDown}"
                                         AutomationProperties.Name="{x:Static res:Strings.MoveDown}">
-                                  <ei:Icon Kind="ArrowDown" Size="13" />
+                                  <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeMedium}" />
                                 </Button>
                                 <Button Classes="toolbar"
                                         Command="{Binding DeleteCommand}"
                                         ToolTip.Tip="{x:Static res:Strings.DeleteItem}"
                                         AutomationProperties.Name="{x:Static res:Strings.DeleteItem}">
-                                  <ei:Icon Kind="Trash" Size="13" />
+                                  <ei:Icon Kind="Trash" Size="{StaticResource IconSizeMedium}" />
                                 </Button>
                               </StackPanel>
                               </Grid>
@@ -327,7 +327,7 @@
                                 Command="{Binding AddItemCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.AddItem}"
                                 AutomationProperties.Name="{x:Static res:Strings.AddItem}">
-                          <ei:Icon Kind="Plus" Size="14" />
+                          <ei:Icon Kind="Plus" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                       </Grid>
 
@@ -339,13 +339,13 @@
                                 Command="{Binding CheckAllCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.CheckAll}"
                                 AutomationProperties.Name="{x:Static res:Strings.CheckAll}">
-                          <ei:Icon Kind="CheckSquare" Size="14" />
+                          <ei:Icon Kind="CheckSquare" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                         <Button Classes="toolbar"
                                 Command="{Binding UncheckAllCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.UncheckAll}"
                                 AutomationProperties.Name="{x:Static res:Strings.UncheckAll}">
-                          <ei:Icon Kind="Square" Size="14" />
+                          <ei:Icon Kind="Square" Size="{StaticResource IconSizeMedium}" />
                         </Button>
                       </StackPanel>
                     </StackPanel>

@@ -29,7 +29,7 @@ public static class ListFileName
     /// <summary>
     /// What a list with no usable name is called.
     /// </summary>
-    private const string Fallback = "liste";
+    private const string Fallback = "list";
 
     /// <summary>
     /// Suggests a file name for a list.
