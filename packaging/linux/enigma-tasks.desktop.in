@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Lists
+GenericName=Checklists
+Comment=Reusable checklists: packing lists, shopping lists, anything you tick off and reset
+Exec=@EXEC@
+Icon=enigma-tasks
+Terminal=false
+Categories=Utility;
+Keywords=list;lists;checklist;todo;packing;shopping;tasks;
+StartupNotify=true
+StartupWMClass=Enigma.Tasks.App
