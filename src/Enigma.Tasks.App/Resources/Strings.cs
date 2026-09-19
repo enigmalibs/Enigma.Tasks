@@ -53,6 +53,110 @@ public static class Strings
     /// <summary>Title of the preferences page.</summary>
     public const string SettingsTitle = "Paramètres";
 
+
+    /* --------------------------------------------------------------- file actions */
+
+    /// <summary>Label of the command that creates a list.</summary>
+    public const string NewList = "Nouvelle liste";
+
+    /// <summary>Label of the command that reads a list from a file.</summary>
+    public const string OpenFile = "Ouvrir un fichier…";
+
+    /// <summary>Title of the open dialog.</summary>
+    public const string OpenFileTitle = "Ouvrir une liste";
+
+    /// <summary>Label of the command that reads a pasted list.</summary>
+    public const string PasteList = "Coller une liste…";
+
+    /// <summary>Label of the command that shows the workspace folder.</summary>
+    public const string RevealFolder = "Ouvrir le dossier";
+
+    /// <summary>Label of the command that re-reads the workspace folder.</summary>
+    public const string Refresh = "Actualiser";
+
+    /// <summary>Label of the command that opens a list.</summary>
+    public const string Open = "Ouvrir";
+
+    /// <summary>Label of the command that copies a list.</summary>
+    public const string Duplicate = "Dupliquer";
+
+    /// <summary>Label of the command that renames a list.</summary>
+    public const string Rename = "Renommer…";
+
+    /// <summary>Label of the command that writes a list as JSON.</summary>
+    public const string ExportJson = "Exporter en JSON…";
+
+    /// <summary>Label of the command that writes a list as Markdown.</summary>
+    public const string ExportMarkdown = "Exporter en Markdown…";
+
+    /// <summary>Title of the JSON export dialog.</summary>
+    public const string ExportJsonTitle = "Exporter la liste en JSON";
+
+    /// <summary>Title of the Markdown export dialog.</summary>
+    public const string ExportMarkdownTitle = "Exporter la liste en Markdown";
+
+    /// <summary>Label of the command that deletes a list.</summary>
+    public const string Delete = "Supprimer…";
+
+    /// <summary>Label of the menu holding a list's actions.</summary>
+    public const string ListActions = "Actions de la liste";
+
+    /* --------------------------------------------------------------- file filters */
+
+    /// <summary>The picker entry covering both formats.</summary>
+    public const string FileTypeLists = "Listes (JSON ou Markdown)";
+
+    /// <summary>The picker entry for the application's own format.</summary>
+    public const string FileTypeJson = "Liste JSON";
+
+    /// <summary>The picker entry for Markdown.</summary>
+    public const string FileTypeMarkdown = "Liste Markdown";
+
+    /* -------------------------------------------------------------------- dialogs */
+
+    /// <summary>Title of the rename dialog.</summary>
+    public const string RenameListTitle = "Renommer la liste";
+
+    /// <summary>Title of the paste dialog.</summary>
+    public const string PasteTitle = "Coller une liste";
+
+    /// <summary>What the paste dialog explains.</summary>
+    public const string PasteHint =
+        "Collez une liste écrite en Markdown — « # Titre », « ## Catégorie », « - [ ] élément » — " +
+        "ou le contenu d’un fichier JSON de l’application.";
+
+    /// <summary>Placeholder of the paste box.</summary>
+    public const string PastePlaceholder = "# Ma liste\n\n## Une catégorie\n\n- [ ] Un élément";
+
+    /// <summary>Title of the delete confirmation.</summary>
+    public const string ConfirmDeleteListTitle = "Supprimer cette liste ?";
+
+    /// <summary>Label of the button that confirms a deletion.</summary>
+    public const string ConfirmDelete = "Supprimer";
+
+    /// <summary>Label of the button that cancels.</summary>
+    public const string Cancel = "Annuler";
+
+    /// <summary>Label of the button that confirms.</summary>
+    public const string Ok = "OK";
+
+    /// <summary>Label of the button that imports.</summary>
+    public const string Import = "Importer";
+
+    /* ---------------------------------------------------------------- notifications */
+
+    /// <summary>Title of a notification announcing something went well.</summary>
+    public const string DoneTitle = "C’est fait";
+
+    /// <summary>Title of a notification announcing a file could not be read.</summary>
+    public const string ImportFailedTitle = "Importation impossible";
+
+    /// <summary>Title of a notification announcing a file could not be written.</summary>
+    public const string ExportFailedTitle = "Exportation impossible";
+
+    /// <summary>Title of a notification announcing a list could not be deleted.</summary>
+    public const string DeleteFailedTitle = "Suppression impossible";
+
     /* ---------------------------------------------------------------------- errors */
 
     /// <summary>Title of the notification shown when the workspace could not be read.</summary>

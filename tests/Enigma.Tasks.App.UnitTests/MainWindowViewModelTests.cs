@@ -34,7 +34,7 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             RecordingShellNavigation shell = new();
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar);
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             await viewModel.InitializeAsync();
 
@@ -54,7 +54,8 @@ public sealed class MainWindowViewModelTests
             await app.Store.CreateAsync("Liste Judith");
 
             RecordingShellNavigation shell = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, new RecordingInfoBarService());
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             await viewModel.InitializeAsync();
 
@@ -73,7 +74,11 @@ public sealed class MainWindowViewModelTests
             app.WriteRaw("cassee.json", "{ nope");
 
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(new RecordingShellNavigation(), app.Lists, infoBar);
+            MainWindowViewModel viewModel = new(
+                new RecordingShellNavigation(),
+                app.Lists,
+                infoBar,
+                app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             await viewModel.InitializeAsync();
 
@@ -81,6 +86,55 @@ public sealed class MainWindowViewModelTests
             Assert.Equal(InfoBarSeverity.Warning, bar.Severity);
             Assert.Equal("Fichiers illisibles", bar.Title);
             Assert.Contains("cassee.json", bar.Message, System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ImportDroppedAsync_AddsEveryDroppedListAndShowsTheLastOne()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingInfoBarService infoBar = new();
+            RecordingShellNavigation shell = new();
+            MainWindowViewModel viewModel = new(
+                shell,
+                app.Lists,
+                infoBar,
+                app.BuildActions(new ScriptedFilePicker(), infoBar));
+
+            int added = await viewModel.ImportDroppedAsync(
+                [TestLists.JudithJsonPath, TestLists.JudithMarkdownPath]);
+
+            Assert.Equal(2, added);
+            Assert.Equal(2, app.Lists.Entries.Count);
+            Assert.Equal(ShellPage.Checklist, shell.Current);
+
+            // Two files, one sentence.
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal(InfoBarSeverity.Success, bar.Severity);
+            Assert.Contains("2 listes", bar.Message, System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ImportDroppedAsync_OfSomethingThatIsNotAList_ReportsItAndAddsNothing()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(
+                new RecordingShellNavigation(),
+                app.Lists,
+                infoBar,
+                app.BuildActions(new ScriptedFilePicker(), infoBar));
+
+            string stray = app.WriteRaw("pas-une-liste.txt", "bonjour");
+
+            Assert.Equal(0, await viewModel.ImportDroppedAsync([stray]));
+            Assert.Empty(app.Lists.Entries);
+            Assert.Equal(InfoBarSeverity.Error, Assert.Single(infoBar.Shown).Severity);
         });
     }
 }

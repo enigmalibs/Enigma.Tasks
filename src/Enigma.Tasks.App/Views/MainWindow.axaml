@@ -13,6 +13,7 @@
         Height="800"
         MinWidth="640"
         MinHeight="480"
+        DragDrop.AllowDrop="True"
         Background="{DynamicResource EnigmaBackgroundBrush}">
 
   <Panel>

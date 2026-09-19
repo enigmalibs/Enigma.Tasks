@@ -248,7 +248,7 @@ Acceptance criteria:
 
 ## PHASE06 — Lists page & file commands
 
-**Status:** TODO
+**Status:** DONE
 
 The library view — and the whole point of the rewrite: file actions that behave like a
 desktop app.
