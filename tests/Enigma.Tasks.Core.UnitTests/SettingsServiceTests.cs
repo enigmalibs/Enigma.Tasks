@@ -93,7 +93,7 @@ public sealed class SettingsServiceTests
         string? warning = await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(warning);
-        Assert.StartsWith("Les préférences enregistrées n’ont pas pu être relues", warning, StringComparison.Ordinal);
+        Assert.StartsWith("The saved preferences could not be read back", warning, StringComparison.Ordinal);
         Assert.Equal(ThemePreference.Dark, workspace.Settings.Current.Theme);
         Assert.Equal(
             Broken,

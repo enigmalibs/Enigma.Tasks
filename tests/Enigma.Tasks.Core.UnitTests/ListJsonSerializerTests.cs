@@ -164,7 +164,7 @@ public sealed class ListJsonSerializerTests
 
         Assert.Equal("schema-too-new", exception.Errors[0].Code);
         Assert.Contains("schemaVersion 2", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("maximum pris en charge : 1", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("highest supported: 1", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class ListJsonSerializerTests
             () => Serializer.Deserialize("# Liste Judith"));
 
         Assert.Equal("bad-json", exception.Errors[0].Code);
-        Assert.StartsWith("Fichier JSON illisible : ", exception.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Unreadable JSON file: ", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

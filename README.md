@@ -118,7 +118,7 @@ Reading is forgiving in the same ways the web app is:
 ```
 
 Accepted on import (also `*` and `+` bullets, missing checkboxes, `###` headings, Windows line
-endings, and prose around the list; items before the first heading land in *Sans catégorie*), and
+endings, and prose around the list; items before the first heading land in *Uncategorized*), and
 produced by *Exporter en Markdown*. Markdown carries no identifiers, which is why JSON is what a
 list is saved as.
 

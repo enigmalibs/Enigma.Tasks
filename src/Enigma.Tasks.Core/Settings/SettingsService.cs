@@ -68,7 +68,7 @@ public sealed class SettingsService : ISettingsService
 
             if (settings is null)
             {
-                return "Les préférences enregistrées sont vides ; les valeurs par défaut sont utilisées.";
+                return "The saved preferences are empty; the default values are used.";
             }
 
             Current = string.IsNullOrWhiteSpace(settings.WorkspacePath)
@@ -79,8 +79,8 @@ public sealed class SettingsService : ISettingsService
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            return "Les préférences enregistrées n’ont pas pu être relues (" + exception.Message +
-                ") ; les valeurs par défaut sont utilisées.";
+            return "The saved preferences could not be read back (" + exception.Message +
+                "); the default values are used.";
         }
     }
 

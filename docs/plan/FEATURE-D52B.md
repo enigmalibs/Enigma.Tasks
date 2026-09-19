@@ -1,6 +1,6 @@
 # FEATURE-D52B — English interface
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-d52b-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-09-19-english-ui-bigger-icons
@@ -53,7 +53,7 @@ the Core layer's error and warning messages, which surface verbatim in the InfoB
 
 ### PHASE01 — Core messages & default names
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-d52b-phase01-core-messages`
 
 Translate everything `Enigma.Tasks.Core` puts in front of a user, and the default names it

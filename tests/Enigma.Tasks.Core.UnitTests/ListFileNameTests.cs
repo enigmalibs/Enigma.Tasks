@@ -16,9 +16,9 @@ public sealed class ListFileNameTests
     [InlineData("  Vacances  d'été  ", "vacances-d-ete")]
     [InlineData("Été 2026", "ete-2026")]
     [InlineData("A/B\\C:D", "a-b-c-d")]
-    [InlineData("???", "liste")]
-    [InlineData("", "liste")]
-    [InlineData(null, "liste")]
+    [InlineData("???", "list")]
+    [InlineData("", "list")]
+    [InlineData(null, "list")]
     public void Slug_FoldsANameDownToSomethingEveryFileSystemAccepts(string? name, string expected)
         => Assert.Equal(expected, ListFileName.Slug(name));
 

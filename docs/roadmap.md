@@ -3,21 +3,21 @@
 Every tracked work item of this repository. Details live in the linked plan file;
 completion records live in `docs/done/`.
 
-| ID           | Title                                   | Status | Plan                      |
-|--------------|-----------------------------------------|--------|---------------------------|
-| FEATURE-5E3E | Avalonia desktop app for lists          | DONE   | docs/plan/FEATURE-5E3E.md |
-| - PHASE01    | Solution bootstrap & shared config      | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE02    | Core model, validation, JSON            | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE03    | Markdown import/export                  | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE04    | Workspace store & settings              | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE05    | App shell: host, theme, navigation      | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE06    | Lists page & file commands              | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE07    | Checklist page & progress               | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE08    | Edit mode & undo                        | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE09    | Drag & drop reordering                  | DONE   | (in FEATURE-5E3E.md)      |
-| - PHASE10    | Settings page & README                  | DONE   | (in FEATURE-5E3E.md)      |
-| BUG-2D8B     | Import fails: settings event off-thread | DONE   | docs/plan/BUG-2D8B.md     |
-| FEATURE-D52B | English interface                       | TODO   | docs/plan/FEATURE-D52B.md |
-| - PHASE01    | Core messages & default names           | TODO   | (in FEATURE-D52B.md)      |
-| - PHASE02    | App strings, messages & README          | TODO   | (in FEATURE-D52B.md)      |
-| FEATURE-79FE | Larger icon buttons                     | TODO   | docs/plan/FEATURE-79FE.md |
+| ID           | Title                                   | Status      | Plan                      |
+|--------------|-----------------------------------------|-------------|---------------------------|
+| FEATURE-5E3E | Avalonia desktop app for lists          | DONE        | docs/plan/FEATURE-5E3E.md |
+| - PHASE01    | Solution bootstrap & shared config      | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE02    | Core model, validation, JSON            | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE03    | Markdown import/export                  | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE04    | Workspace store & settings              | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE05    | App shell: host, theme, navigation      | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE06    | Lists page & file commands              | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE07    | Checklist page & progress               | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE08    | Edit mode & undo                        | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE09    | Drag & drop reordering                  | DONE        | (in FEATURE-5E3E.md)      |
+| - PHASE10    | Settings page & README                  | DONE        | (in FEATURE-5E3E.md)      |
+| BUG-2D8B     | Import fails: settings event off-thread | DONE        | docs/plan/BUG-2D8B.md     |
+| FEATURE-D52B | English interface                       | IN PROGRESS | docs/plan/FEATURE-D52B.md |
+| - PHASE01    | Core messages & default names           | DONE        | (in FEATURE-D52B.md)      |
+| - PHASE02    | App strings, messages & README          | TODO        | (in FEATURE-D52B.md)      |
+| FEATURE-79FE | Larger icon buttons                     | TODO        | docs/plan/FEATURE-79FE.md |
