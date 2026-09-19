@@ -64,7 +64,7 @@ is reported and **left exactly where it is** — never overwritten.
 | Shortcut | What it does |
 |---|---|
 | `Ctrl+N` | New list |
-| `Ctrl+O` | Open a file and add it to your lists |
+| `Ctrl+O` | Import a file into your lists |
 | `Ctrl+S` | Export the open list as JSON |
 | `Ctrl+Shift+S` | Export the open list as Markdown |
 | `Ctrl+E` | Edit mode on or off |
