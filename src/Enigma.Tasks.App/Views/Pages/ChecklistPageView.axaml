@@ -7,6 +7,7 @@
              x:DataType="vm:ChecklistPageViewModel">
 
   <Panel>
+
     <!-- Nothing open: say so, and say what to do about it. -->
     <StackPanel Classes="emptystate" IsVisible="{Binding HasNoList}">
       <ei:Icon Kind="ListChecks"
@@ -18,20 +19,151 @@
     </StackPanel>
 
     <DockPanel IsVisible="{Binding HasList}">
+
+      <!-- The header: which list, how far through it is, and the two commands that reuse it. -->
       <Border DockPanel.Dock="Top"
               Background="{DynamicResource EnigmaSurfaceBrush}"
               BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
               BorderThickness="0,0,0,1"
               Padding="20,14">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <TextBlock Grid.Column="0" Classes="pagetitle" Text="{Binding Title}" />
-          <TextBlock Grid.Column="1" Classes="caption" Text="{Binding ProgressText}" />
-        </Grid>
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Classes="pagetitle" Text="{Binding Title}" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+              <TextBlock Classes="caption"
+                         Text="{Binding ProgressText}"
+                         Margin="0,0,6,0" />
+              <Button Classes="toolbar"
+                      Command="{Binding CheckAllCommand}"
+                      ToolTip.Tip="{x:Static res:Strings.CheckAll}"
+                      AutomationProperties.Name="{x:Static res:Strings.CheckAll}">
+                <ei:Icon Kind="CheckSquare" Size="16" />
+              </Button>
+              <Button Classes="toolbar"
+                      Command="{Binding UncheckAllCommand}"
+                      ToolTip.Tip="{x:Static res:Strings.UncheckAll}"
+                      AutomationProperties.Name="{x:Static res:Strings.UncheckAll}">
+                <ei:Icon Kind="Square" Size="16" />
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <ProgressBar Value="{Binding ProgressPercent}"
+                       Minimum="0"
+                       Maximum="100"
+                       Height="4"
+                       CornerRadius="2"
+                       Foreground="{DynamicResource EnigmaAccentBrush}"
+                       Background="{DynamicResource EnigmaBackgroundBrush}" />
+        </StackPanel>
       </Border>
 
-      <ScrollViewer Padding="20">
-        <StackPanel Spacing="12" />
-      </ScrollViewer>
+      <Panel>
+        <StackPanel Classes="emptystate" IsVisible="{Binding IsEmptyList}">
+          <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.EmptyListTitle}" />
+          <TextBlock Classes="caption" Text="{x:Static res:Strings.EmptyListHint}" />
+        </StackPanel>
+
+        <ScrollViewer Padding="20">
+          <ItemsControl ItemsSource="{Binding Categories}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CategoryCardViewModel">
+                <Border Classes="card" Padding="0" ClipToBounds="True">
+                  <StackPanel>
+
+                    <!-- The whole header folds the card: on a list of eight categories, the name
+                         is a much bigger target than the chevron beside it. -->
+                    <Button Classes="cardheader"
+                            Command="{Binding ToggleCollapsedCommand}"
+                            AutomationProperties.Name="{Binding Name}">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                        <ei:Icon Grid.Column="0"
+                                 Size="14"
+                                 VerticalAlignment="Center"
+                                 Kind="CaretDown"
+                                 IsVisible="{Binding IsExpanded}"
+                                 Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+                        <ei:Icon Grid.Column="0"
+                                 Size="14"
+                                 VerticalAlignment="Center"
+                                 Kind="CaretRight"
+                                 IsVisible="{Binding IsCollapsed}"
+                                 Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Name}"
+                                   FontWeight="SemiBold"
+                                   FontSize="15"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource EnigmaForegroundBrush}" />
+
+                        <!-- A finished category says so in colour and in words: the count is the
+                             thing that is read, so it is the thing that changes. -->
+                        <TextBlock Grid.Column="2"
+                                   Classes="caption"
+                                   Text="{Binding ProgressText}"
+                                   VerticalAlignment="Center" />
+                        <ei:Icon Grid.Column="3"
+                                 Kind="CheckCircle"
+                                 Size="16"
+                                 VerticalAlignment="Center"
+                                 IsVisible="{Binding IsComplete}"
+                                 Foreground="{DynamicResource EnigmaSuccessBrush}" />
+                      </Grid>
+                    </Button>
+
+                    <Border Height="1"
+                            Background="{DynamicResource EnigmaBorderSubtleBrush}"
+                            IsVisible="{Binding IsExpanded}" />
+
+                    <StackPanel IsVisible="{Binding IsExpanded}" Margin="6,6,6,10" Spacing="0">
+                      <TextBlock Classes="caption"
+                                 Margin="12,6"
+                                 Text="{x:Static res:Strings.EmptyCategory}"
+                                 IsVisible="{Binding IsEmpty}" />
+
+                      <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ItemRowViewModel">
+                            <CheckBox Classes="row"
+                                      IsChecked="{Binding IsDone, Mode=TwoWay}"
+                                      Content="{Binding Text}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+
+                      <StackPanel Orientation="Horizontal"
+                                  Spacing="4"
+                                  Margin="8,6,0,0"
+                                  IsVisible="{Binding !IsEmpty}">
+                        <Button Classes="toolbar"
+                                Command="{Binding CheckAllCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.CheckAll}"
+                                AutomationProperties.Name="{x:Static res:Strings.CheckAll}">
+                          <ei:Icon Kind="CheckSquare" Size="14" />
+                        </Button>
+                        <Button Classes="toolbar"
+                                Command="{Binding UncheckAllCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.UncheckAll}"
+                                AutomationProperties.Name="{x:Static res:Strings.UncheckAll}">
+                          <ei:Icon Kind="Square" Size="14" />
+                        </Button>
+                      </StackPanel>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
     </DockPanel>
   </Panel>
 </UserControl>

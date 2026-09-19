@@ -83,6 +83,47 @@
     <Setter Property="Padding" Value="16" />
   </Style>
 
+  <!-- A category card's header, which is also the control that folds it: a button that looks
+       like a heading rather than like a button. -->
+  <Style Selector="Button.cardheader">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8,8,0,0" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.cardheader /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8,8,0,0" />
+  </Style>
+
+  <Style Selector="Button.cardheader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource EnigmaHoverBrush}" />
+  </Style>
+
+  <!-- A checklist row. The label is part of the target: on a phone-sized window a 16-pixel box
+       is a miss waiting to happen, and on a desktop it is simply tedious. -->
+  <Style Selector="CheckBox.row">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="10,0,0,0" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <Style Selector="CheckBox.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource EnigmaHoverBrush}" />
+  </Style>
+
+  <!-- A ticked row steps back: what is left to do is what the page is for. -->
+  <Style Selector="CheckBox.row:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </Style>
+
   <!-- The empty state every page falls back to. -->
   <Style Selector="StackPanel.emptystate">
     <Setter Property="HorizontalAlignment" Value="Center" />

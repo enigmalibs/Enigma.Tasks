@@ -278,7 +278,7 @@ Acceptance criteria:
 
 ## PHASE07 — Checklist page & progress
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. `ChecklistPageView` / `ChecklistPageViewModel` — header (list name, overall progress bar

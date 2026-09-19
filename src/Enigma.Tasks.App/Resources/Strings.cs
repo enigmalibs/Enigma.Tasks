@@ -48,6 +48,30 @@ public static class Strings
     /// <summary>What to do about it.</summary>
     public const string NoListHint = "Choisissez une liste dans « Listes », ou créez-en une.";
 
+    /// <summary>Label of the command that ticks everything.</summary>
+    public const string CheckAll = "Tout cocher";
+
+    /// <summary>Label of the command that unticks everything — the one that reuses a list.</summary>
+    public const string UncheckAll = "Tout décocher";
+
+    /// <summary>Label of the control that folds a category.</summary>
+    public const string Collapse = "Replier";
+
+    /// <summary>Label of the control that unfolds a category.</summary>
+    public const string Expand = "Déplier";
+
+    /// <summary>Label of the menu holding a category's actions.</summary>
+    public const string CategoryActions = "Actions de la catégorie";
+
+    /// <summary>What an empty category says.</summary>
+    public const string EmptyCategory = "Cette catégorie est vide.";
+
+    /// <summary>Title of the empty-list state.</summary>
+    public const string EmptyListTitle = "Liste vide";
+
+    /// <summary>What to do about an empty list.</summary>
+    public const string EmptyListHint = "Ajoutez une première catégorie pour commencer.";
+
     /* -------------------------------------------------------------------- settings */
 
     /// <summary>Title of the preferences page.</summary>

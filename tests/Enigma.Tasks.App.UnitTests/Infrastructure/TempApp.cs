@@ -31,6 +31,7 @@ public sealed class TempApp : IDisposable
         IListIdGenerator ids = new ListIdGenerator();
         Operations = new ListOperations(ids);
         ListJsonSerializer json = new(ids);
+        Json = json;
 
         Settings = new SettingsService(new SettingsLocation(Path.Combine(_installation, "settings.json"), Root));
         Store = new WorkspaceStore(Settings, Operations, json, new ListTextReader(json, new MarkdownListSerializer(Operations)));
@@ -47,6 +48,11 @@ public sealed class TempApp : IDisposable
     /// Gets the model operations.
     /// </summary>
     public ListOperations Operations { get; }
+
+    /// <summary>
+    /// Gets the JSON serializer, for a test that wants to read a written file back.
+    /// </summary>
+    public ListJsonSerializer Json { get; }
 
     /// <summary>
     /// Gets the settings service.
