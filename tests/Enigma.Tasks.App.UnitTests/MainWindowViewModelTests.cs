@@ -118,6 +118,46 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public void TheKeyboardShortcuts_DoWhatTheySay()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingInfoBarService infoBar = new();
+            ScriptedFilePicker picker = new();
+            RecordingShellNavigation shell = new();
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(picker, infoBar));
+
+            // Ctrl+N
+            await viewModel.NewListCommand.ExecuteAsync(null);
+            Assert.Single(app.Lists.Entries);
+            Assert.Equal(ShellPage.Checklist, shell.Current);
+
+            // Ctrl+O
+            picker.OpenPath = TestLists.JudithJsonPath;
+            await viewModel.ImportFileCommand.ExecuteAsync(null);
+            Assert.Equal(2, app.Lists.Entries.Count);
+
+            // Ctrl+S, on the list that import left open
+            string destination = System.IO.Path.Combine(app.Root, "..", "export.json");
+            picker.SavePath = destination;
+            await viewModel.ExportJsonCommand.ExecuteAsync(null);
+            Assert.Equal(
+                TestLists.ReadJudithJson().TrimEnd('\n'),
+                await System.IO.File.ReadAllTextAsync(destination));
+
+            // Ctrl+Shift+S
+            string markdown = System.IO.Path.Combine(app.Root, "..", "export.md");
+            picker.SavePath = markdown;
+            await viewModel.ExportMarkdownCommand.ExecuteAsync(null);
+            Assert.StartsWith(
+                "# Liste Judith",
+                await System.IO.File.ReadAllTextAsync(markdown),
+                System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void ImportDroppedAsync_OfSomethingThatIsNotAList_ReportsItAndAddsNothing()
     {
         _avalonia.RunAsync(async () =>
