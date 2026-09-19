@@ -36,7 +36,7 @@ Every list is one `.json` file in the workspace folder:
 | Linux | `~/.config/Enigma.Tasks/lists` |
 | Windows | `%APPDATA%\Enigma.Tasks\lists` |
 
-The **Paramètres** page shows the folder, opens it in your file manager, and lets you point the
+The **Settings** page shows the folder, opens it in your file manager, and lets you point the
 application at another one — a synced drive, for instance, which is all it takes to have the same
 lists on two machines. Preferences live beside it in `settings.json`.
 
@@ -48,7 +48,7 @@ is reported and **left exactly where it is** — never overwritten.
 
 - **Tick things off.** Click a row, anywhere on it. The header counts the whole list, each card
   counts its own, and a finished category is marked.
-- **Reset a list** for the next trip with *Tout décocher*, on one category or on all of them.
+- **Reset a list** for the next trip with *Untick everything*, on one category or on all of them.
 - **Fold a category** by clicking its heading. Which cards are folded is remembered per list.
 - **Edit mode** (the pencil, `Ctrl+E`) reveals everything structural: add, rename in place,
   delete, the move buttons, a quick-add box per category, and a grip to drag rows and cards
@@ -119,7 +119,7 @@ Reading is forgiving in the same ways the web app is:
 
 Accepted on import (also `*` and `+` bullets, missing checkboxes, `###` headings, Windows line
 endings, and prose around the list; items before the first heading land in *Uncategorized*), and
-produced by *Exporter en Markdown*. Markdown carries no identifiers, which is why JSON is what a
+produced by *Export as Markdown*. Markdown carries no identifiers, which is why JSON is what a
 list is saved as.
 
 ## Working on it

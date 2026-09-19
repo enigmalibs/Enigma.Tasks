@@ -279,7 +279,7 @@ public sealed class ListActions : IListActions
         {
             await ReportAsync(
                 Strings.WorkspaceProblemTitle,
-                $"« {Path.GetFileName(problems[0].Path)} » : {problems[0].Message}",
+                Messages.FileProblem(Path.GetFileName(problems[0].Path), problems[0].Message),
                 InfoBarSeverity.Warning);
         }
     }
@@ -315,7 +315,7 @@ public sealed class ListActions : IListActions
         {
             await ReportAsync(
                 Strings.ImportFailedTitle,
-                $"« {Path.GetFileName(path)} » : {exception.Message}",
+                Messages.FileProblem(Path.GetFileName(path), exception.Message),
                 InfoBarSeverity.Error);
 
             return null;

@@ -654,7 +654,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
         OnPropertyChanged(nameof(IsEmptyList));
         RefreshCards();
 
-        // Straight into renaming it: a category called "Nouvelle catégorie" is never what anyone
+        // Straight into renaming it: a category called "New category" is never what anyone
         // wanted, and the next thing they would do is rename it anyway.
         card.BeginRenameCommand.Execute(null);
     }

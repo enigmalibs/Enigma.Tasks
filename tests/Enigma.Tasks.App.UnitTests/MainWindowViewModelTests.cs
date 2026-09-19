@@ -41,7 +41,7 @@ public sealed class MainWindowViewModelTests
             Assert.True(shell.Started);
             Assert.Equal(ShellPage.Lists, shell.Current);
             Assert.Empty(infoBar.Shown);
-            Assert.Equal("Listes", viewModel.WindowTitle);
+            Assert.Equal("Lists", viewModel.WindowTitle);
         });
     }
 
@@ -60,7 +60,7 @@ public sealed class MainWindowViewModelTests
             await viewModel.InitializeAsync();
 
             Assert.Equal(ShellPage.Checklist, shell.Current);
-            Assert.Equal("Liste Judith — Listes", viewModel.WindowTitle);
+            Assert.Equal("Liste Judith — Lists", viewModel.WindowTitle);
         });
     }
 
@@ -84,7 +84,7 @@ public sealed class MainWindowViewModelTests
 
             InfoBar bar = Assert.Single(infoBar.Shown);
             Assert.Equal(InfoBarSeverity.Warning, bar.Severity);
-            Assert.Equal("Fichiers illisibles", bar.Title);
+            Assert.Equal("Unreadable files", bar.Title);
             Assert.Contains("cassee.json", bar.Message, System.StringComparison.Ordinal);
         });
     }
@@ -113,7 +113,7 @@ public sealed class MainWindowViewModelTests
             // Two files, one sentence.
             InfoBar bar = Assert.Single(infoBar.Shown);
             Assert.Equal(InfoBarSeverity.Success, bar.Severity);
-            Assert.Contains("2 listes", bar.Message, System.StringComparison.Ordinal);
+            Assert.Contains("2 lists", bar.Message, System.StringComparison.Ordinal);
         });
     }
 

@@ -32,7 +32,7 @@ public sealed class SettingsPageViewModelTests
         {
             Assert.Equal(context.App.Root, context.Page.WorkspacePath);
             Assert.Equal(context.App.Settings.SettingsPath, context.Page.SettingsPath);
-            Assert.Equal(["Système", "Sombre", "Clair"], context.Page.Themes.Select(option => option.Label));
+            Assert.Equal(["System", "Dark", "Light"], context.Page.Themes.Select(option => option.Label));
             Assert.Equal(ThemePreference.Dark, context.Page.SelectedTheme.Value);
             Assert.False(string.IsNullOrWhiteSpace(context.Page.Version));
 
