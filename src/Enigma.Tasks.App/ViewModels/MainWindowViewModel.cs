@@ -21,6 +21,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly IShellNavigation _shell;
     private readonly IActiveListService _lists;
     private readonly IInfoBarService _infoBar;
+    private readonly IListActions _actions;
 
     /// <summary>
     /// Initialises a new instance.
@@ -28,15 +29,22 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="shell">The navigation rail.</param>
     /// <param name="lists">The lists the application knows about.</param>
     /// <param name="infoBar">Where a problem is reported.</param>
-    public MainWindowViewModel(IShellNavigation shell, IActiveListService lists, IInfoBarService infoBar)
+    /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
+    public MainWindowViewModel(
+        IShellNavigation shell,
+        IActiveListService lists,
+        IInfoBarService infoBar,
+        IListActions actions)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(actions);
 
         _shell = shell;
         _lists = lists;
         _infoBar = infoBar;
+        _actions = actions;
 
         _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
         _lists.SaveFailed += OnSaveFailed;
@@ -88,6 +96,26 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             await ReportAsync(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
         }
+    }
+
+    /// <summary>
+    /// Adds the files dropped on the window to the workspace, and shows the last one.
+    /// </summary>
+    /// <param name="paths">The dropped files.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>How many lists were added.</returns>
+    public async Task<int> ImportDroppedAsync(
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken = default)
+    {
+        int added = await _actions.ImportPathsAsync(paths, cancellationToken);
+
+        if (added > 0)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+
+        return added;
     }
 
     private static string Describe(IReadOnlyList<WorkspaceProblem> problems)

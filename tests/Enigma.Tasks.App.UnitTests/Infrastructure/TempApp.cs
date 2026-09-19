@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.App.Services;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
@@ -66,6 +67,19 @@ public sealed class TempApp : IDisposable
     /// Gets the service the pages observe.
     /// </summary>
     public IActiveListService Lists { get; }
+
+    /// <summary>
+    /// Builds the action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <param name="system">What "show me the folder" does.</param>
+    /// <returns>The actions.</returns>
+    public IListActions BuildActions(
+        IFilePicker picker,
+        IInfoBarService infoBar,
+        ISystemInterop? system = null)
+        => new ListActions(Store, Lists, picker, infoBar, system ?? new RecordingSystemInterop());
 
     /// <summary>
     /// Writes a file straight into the workspace folder, bypassing the store.
