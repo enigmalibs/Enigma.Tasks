@@ -107,6 +107,12 @@ public static class Strings
     /// <summary>Label of the command that deletes an item.</summary>
     public const string DeleteItem = "Supprimer l’élément";
 
+    /// <summary>Tooltip of an item's drag handle.</summary>
+    public const string DragItem = "Déplacer l’élément (glisser), ou utiliser les flèches";
+
+    /// <summary>Tooltip of a category's drag handle.</summary>
+    public const string DragCategory = "Déplacer la catégorie (glisser), ou utiliser les flèches";
+
     /// <summary>Label of the command that moves something up.</summary>
     public const string MoveUp = "Monter";
 

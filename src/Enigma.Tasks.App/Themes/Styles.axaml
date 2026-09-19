@@ -150,6 +150,28 @@
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
   </Style>
 
+  <!-- The grip a row or a card is dragged by. Transparent rather than unpainted: a control
+       with no background gets no pointer events over its empty area. -->
+  <Style Selector="Border.draghandle">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="6,4" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="SizeNorthSouth" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+  </Style>
+
+  <Style Selector="Border.draghandle:pointerover">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
+  </Style>
+
+  <!-- Where the thing being dragged would land. -->
+  <Style Selector="Border.dropline">
+    <Setter Property="Height" Value="2" />
+    <Setter Property="CornerRadius" Value="1" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
+  </Style>
+
   <!-- The empty state every page falls back to. -->
   <Style Selector="StackPanel.emptystate">
     <Setter Property="HorizontalAlignment" Value="Center" />

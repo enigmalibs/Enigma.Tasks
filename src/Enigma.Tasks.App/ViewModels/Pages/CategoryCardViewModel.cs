@@ -44,6 +44,7 @@ public sealed class CategoryCardViewModel : ViewModelBase
         CheckAllCommand = new RelayCommand(() => _page.SetAllDone(this, done: true));
         UncheckAllCommand = new RelayCommand(() => _page.SetAllDone(this, done: false));
 
+        BeginDragCommand = new RelayCommand(() => _page.BeginDrag(this));
         BeginRenameCommand = new RelayCommand(BeginRename);
         CommitRenameCommand = new RelayCommand(CommitRename);
         CancelRenameCommand = new RelayCommand(CancelRename);
@@ -169,6 +170,26 @@ public sealed class CategoryCardViewModel : ViewModelBase
     public bool IsComplete => ListProgress.Of(Category).IsComplete;
 
     /// <summary>
+    /// Gets or sets a value indicating whether this card is the one being dragged.
+    /// </summary>
+    public bool IsDragged { get; set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a dragged card would land above this one.
+    /// </summary>
+    public bool DropAbove { get; set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a dragged card would land below this one.
+    /// </summary>
+    public bool DropBelow { get; set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a dragged row would land in this (empty) card.
+    /// </summary>
+    public bool DropInto { get; set => SetProperty(ref field, value); }
+
+    /// <summary>
     /// Gets a value indicating whether this card can move up.
     /// </summary>
     public bool CanMoveUp => _page.CanMoveCategory(this, -1);
@@ -186,6 +207,9 @@ public sealed class CategoryCardViewModel : ViewModelBase
 
     /// <summary>Gets the command that unticks everything in this category.</summary>
     public RelayCommand UncheckAllCommand { get; }
+
+    /// <summary>Gets the command that picks this card up for a reorder.</summary>
+    public RelayCommand BeginDragCommand { get; }
 
     /// <summary>Gets the command that starts renaming the category in place.</summary>
     public RelayCommand BeginRenameCommand { get; }
@@ -275,6 +299,12 @@ public sealed class CategoryCardViewModel : ViewModelBase
 
         return _page.CanMoveItem(row.Item, delta);
     }
+
+    /// <summary>
+    /// Picks a row up, so the next pointer move decides where it lands.
+    /// </summary>
+    /// <param name="row">The row being dragged.</param>
+    public void BeginDrag(ItemRowViewModel row) => _page.BeginDrag(row);
 
     /// <summary>
     /// Raises the property changes every indicator on the card depends on.

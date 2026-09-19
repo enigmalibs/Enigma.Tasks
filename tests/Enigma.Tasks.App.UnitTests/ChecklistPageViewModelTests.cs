@@ -558,6 +558,222 @@ public sealed class ChecklistPageViewModelTests
         });
     }
 
+    /* --------------------------------------------------------------- drag & drop */
+
+    [Fact]
+    public void DraggingARow_BelowAnother_InTheSameCategory()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            ItemRowViewModel first = habits.Items[0];
+            string second = habits.Items[1].Text;
+            string third = habits.Items[2].Text;
+
+            context.Page.BeginDrag(first);
+            Assert.True(context.Page.IsDragging);
+            Assert.True(first.IsDragged);
+
+            context.Page.DragOver(habits.Items[2], below: false);
+            Assert.True(habits.Items[2].DropAbove);
+            Assert.False(habits.Items[2].DropBelow);
+
+            Assert.True(context.Page.Drop());
+            Assert.False(context.Page.IsDragging);
+
+            // Dropped into the gap above the third row: second, first, third.
+            Assert.Equal(
+                [second, first.Text, third],
+                context.Card("Habits").Items.Take(3).Select(row => row.Text));
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void DroppingARowBackIntoItsOwnGap_ChangesNothing()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            ItemRowViewModel first = habits.Items[0];
+
+            context.Page.BeginDrag(first);
+            context.Page.DragOver(first, below: false);
+
+            Assert.False(context.Page.Drop());
+            Assert.Equal(first.Text, context.Card("Habits").Items[0].Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void DraggingARow_OntoARowOfAnotherCategory()
+    {
+        Run(context =>
+        {
+            ItemRowViewModel bodys = context.Card("Habits").Items[0];
+            string text = bodys.Text;
+            CategoryCardViewModel dormir = context.Card("Dormir");
+
+            context.Page.BeginDrag(bodys);
+            context.Page.DragOver(dormir.Items[0], below: true);
+
+            Assert.True(context.Page.Drop());
+
+            Assert.Equal(17, context.Card("Habits").Items.Count);
+            Assert.Equal(text, context.Card("Dormir").Items[1].Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void DraggingARow_OntoACardItself_PutsItAtTheEnd()
+    {
+        Run(context =>
+        {
+            ItemRowViewModel bodys = context.Card("Habits").Items[0];
+            string text = bodys.Text;
+            CategoryCardViewModel jouets = context.Card("Jouets");
+
+            context.Page.BeginDrag(bodys);
+            context.Page.DragOver(jouets, below: false);
+            Assert.True(jouets.DropInto);
+
+            Assert.True(context.Page.Drop());
+
+            Assert.Equal(5, context.Card("Jouets").Items.Count);
+            Assert.Equal(text, context.Card("Jouets").Items[^1].Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void DraggingARow_IntoAnEmptyCategory()
+    {
+        Run(context =>
+        {
+            context.Page.AddCategoryCommand.Execute(null);
+            CategoryCardViewModel empty = context.Page.Categories[^1];
+            empty.CancelRenameCommand.Execute(null);
+
+            ItemRowViewModel bodys = context.Card("Habits").Items[0];
+            string text = bodys.Text;
+
+            context.Page.BeginDrag(bodys);
+            context.Page.DragOver(empty, below: false);
+
+            Assert.True(context.Page.Drop());
+
+            CategoryCardViewModel after = context.Page.Categories[^1];
+            Assert.Equal(text, Assert.Single(after.Items).Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void DraggingACard_LandsItAboveOrBelowAnother()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Page.Categories[0];
+
+            context.Page.BeginDrag(habits);
+            context.Page.DragOver(context.Page.Categories[2], below: true);
+            Assert.True(context.Page.Categories[2].DropBelow);
+
+            Assert.True(context.Page.Drop());
+
+            Assert.Equal(
+                ["Dormir", "Change / bain", "Habits", "Pharmacie"],
+                context.Page.Categories.Take(4).Select(card => card.Name));
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void ADraggedCard_IgnoresRowsUnderThePointer()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Page.Categories[0];
+            context.Page.BeginDrag(habits);
+
+            // A card being dragged over a row is not a drop target: the view walks up to the
+            // card, and the page refuses the row outright.
+            context.Page.DragOver(context.Card("Dormir").Items[0], below: true);
+
+            Assert.False(context.Card("Dormir").Items[0].DropBelow);
+            Assert.False(context.Page.Drop());
+            Assert.Equal("Habits", context.Page.Categories[0].Name);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void CancellingADrag_LeavesEverythingWhereItWas()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            ItemRowViewModel first = habits.Items[0];
+            string before = ListJsonSerializer.Serialize(context.App.Lists.Current!.List);
+
+            context.Page.BeginDrag(first);
+            context.Page.DragOver(habits.Items[3], below: true);
+            context.Page.CancelDrag();
+
+            Assert.False(context.Page.IsDragging);
+            Assert.False(first.IsDragged);
+            Assert.False(habits.Items[3].DropBelow);
+            Assert.False(context.Page.Drop());
+            Assert.Equal(before, ListJsonSerializer.Serialize(context.App.Lists.Current.List));
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void ADropIsWrittenToTheFile_Once()
+    {
+        Run(async context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            ItemRowViewModel first = habits.Items[0];
+            string text = first.Text;
+
+            context.Page.BeginDrag(first);
+            context.Page.DragOver(habits.Items[4], below: true);
+            context.Page.Drop();
+
+            TaskList written = await context.ReadFileAsync();
+            Assert.Equal(text, written.Categories[0].Items[4].Text);
+        });
+    }
+
+    [Fact]
+    public void TheKeyboardPath_StillWorksWhileDragAndDropExists()
+    {
+        Run(context =>
+        {
+            // PHASE08's buttons are the accessible way to reorder, and they stay that way.
+            CategoryCardViewModel habits = context.Card("Habits");
+            string second = habits.Items[1].Text;
+
+            habits.Items[1].MoveUpCommand.Execute(null);
+
+            Assert.Equal(second, context.Card("Habits").Items[0].Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
     /* ------------------------------------------------------------------ plumbing */
 
     private void Run(Func<ChecklistContext, Task> body)
