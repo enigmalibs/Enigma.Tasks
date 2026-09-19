@@ -68,7 +68,7 @@ its icon so the application appears in the KDE Plasma application launcher.
 
 ## PHASE02 — Linux install & uninstall scripts
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-393d-phase02-linux-installer`
 
 ### Steps

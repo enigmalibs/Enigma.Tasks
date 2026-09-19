@@ -24,5 +24,5 @@ completion records live in `docs/done/`.
 | FEATURE-41F1 | Import a file button                    | DONE        | docs/plan/FEATURE-41F1.md |
 | FEATURE-393D | Release 1.0.0 & Linux installer         | IN PROGRESS | docs/plan/FEATURE-393D.md |
 | - PHASE01    | Version 1.0.0 & release notes           | DONE        | (in FEATURE-393D.md)      |
-| - PHASE02    | Linux install & uninstall scripts       | TODO        | (in FEATURE-393D.md)      |
+| - PHASE02    | Linux install & uninstall scripts       | DONE        | (in FEATURE-393D.md)      |
 | - PHASE03    | Release runbook & README                | TODO        | (in FEATURE-393D.md)      |
