@@ -1,6 +1,6 @@
 # FEATURE-79FE — Larger icon buttons
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-79fe-icon-scale`
 **Run:** feature/2026-09-19-english-ui-bigger-icons

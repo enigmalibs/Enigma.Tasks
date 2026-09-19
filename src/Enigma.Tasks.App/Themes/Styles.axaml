@@ -4,6 +4,38 @@
   <!-- Application-wide styles. Merged after FluentTheme so these win, and written against the
        Enigma* brushes so they follow a theme switch. -->
 
+  <Styles.Resources>
+    <!--
+      The icon scale. Every ei:Icon in the application takes its Size from one of these keys
+      rather than from a number written at the call site, which is how the same kind of button
+      ended up with 13, 14, 16 and 18 pixel glyphs.
+
+      A style setter cannot do this job: a Size written locally in a view beats it, so the two
+      would silently disagree. A named double is the one mechanism a view has to opt into — and
+      because an unresolved {StaticResource} is silent (the property simply keeps its default),
+      IconScaleTests asserts what each page actually renders at.
+    -->
+
+    <!-- Inside something that already has a label: a menu entry, a button with text beside it.
+         The glyph is an ornament there, and the text sets the size. -->
+    <x:Double x:Key="IconSizeSmall">16</x:Double>
+
+    <!-- The standard: an icon-only button, a drag grip, a fold caret, a state marker. This is
+         what the application means by "an icon". -->
+    <x:Double x:Key="IconSizeMedium">20</x:Double>
+
+    <!-- An affordance that has to read as more than its neighbours — the overflow menu. -->
+    <x:Double x:Key="IconSizeLarge">24</x:Double>
+
+    <!-- The glyph an empty page is built around. -->
+    <x:Double x:Key="IconSizeEmptyState">48</x:Double>
+
+    <!-- The square an icon-only button occupies, glyph and padding together. Below this a
+         pointer target starts costing misses, and a 20-pixel glyph in 8 pixels of padding does
+         not reach it on its own. -->
+    <x:Double x:Key="IconButtonSize">36</x:Double>
+  </Styles.Resources>
+
   <!-- A page's title strip: the one place a page says what it is. -->
   <Style Selector="TextBlock.pagetitle">
     <Setter Property="FontSize" Value="20" />
@@ -23,12 +55,19 @@
     Toolbar buttons: icon-only actions sitting on a surface strip. FluentTheme's default button
     paints a filled plate in every state, which reads as a box floating on the strip; a toolbar
     button should be invisible until it is hovered.
+
+    The square is the minimum rather than the padding: an icon-only button has no text to give it
+    a size, so with padding alone every glyph size produces a different target.
   -->
   <Style Selector="Button.toolbar">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="MinWidth" Value="{StaticResource IconButtonSize}" />
+    <Setter Property="MinHeight" Value="{StaticResource IconButtonSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
   </Style>
 
@@ -124,12 +163,17 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
   </Style>
 
-  <!-- A toggle that reads as a state rather than as a button: edit mode. -->
+  <!-- A toggle that reads as a state rather than as a button: edit mode. It sits in the same
+       toolbar row as Button.toolbar, so it takes the same square. -->
   <Style Selector="ToggleButton.segment">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="MinWidth" Value="{StaticResource IconButtonSize}" />
+    <Setter Property="MinHeight" Value="{StaticResource IconButtonSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
   </Style>
 
@@ -154,7 +198,7 @@
        with no background gets no pointer events over its empty area. -->
   <Style Selector="Border.draghandle">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Padding" Value="6,4" />
+    <Setter Property="Padding" Value="6" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Cursor" Value="SizeNorthSouth" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
