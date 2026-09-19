@@ -1,6 +1,6 @@
 # FEATURE-5E3E — Avalonia desktop app for lists
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-5e3e-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-09-19-avalonia-tasks-app
@@ -95,7 +95,7 @@ random>`, e.g. `i-mtzxeu79-3-9zk2` — so files written by either app are indist
 
 ## PHASE01 — Solution bootstrap & shared config
 
-**Status:** TODO
+**Status:** DONE
 
 Every root artifact, in the order `dotnet-solution-setup`'s bootstrap checklist gives.
 
