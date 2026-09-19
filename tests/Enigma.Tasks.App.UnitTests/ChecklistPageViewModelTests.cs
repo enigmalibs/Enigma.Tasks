@@ -193,7 +193,7 @@ public sealed class ChecklistPageViewModelTests
 
             Assert.True(empty.HasNoList);
             Assert.False(empty.IsEmptyList);
-            Assert.Equal("Aucune liste ouverte", empty.Title);
+            Assert.Equal("No list open", empty.Title);
             Assert.Equal("0 / 0", empty.ProgressText);
             Assert.Equal(0, empty.SetAllDone(null, done: true));
             empty.Toggle(new TaskItem("i-1", "Fantôme"), true);
@@ -210,12 +210,12 @@ public sealed class ChecklistPageViewModelTests
         Run(async context =>
         {
             Assert.False(context.Page.IsEditing);
-            Assert.Equal("Modifier la liste", context.Page.EditLabel);
+            Assert.Equal("Edit the list", context.Page.EditLabel);
 
             context.Page.ToggleEditCommand.Execute(null);
 
             Assert.True(context.Page.IsEditing);
-            Assert.Equal("Terminer les modifications", context.Page.EditLabel);
+            Assert.Equal("Finish editing", context.Page.EditLabel);
             Assert.True(context.Card("Habits").IsEditing);
             Assert.True(context.Card("Habits").Items[0].IsEditing);
 
@@ -328,7 +328,7 @@ public sealed class ChecklistPageViewModelTests
 
             CategoryCardViewModel card = context.Page.Categories[^1];
             Assert.Equal(9, context.Page.Categories.Count);
-            Assert.Equal("Nouvelle catégorie", card.Name);
+            Assert.Equal("New category", card.Name);
             Assert.True(card.IsRenaming);
             Assert.True(card.IsEmpty);
 
@@ -429,8 +429,8 @@ public sealed class ChecklistPageViewModelTests
             await jouets.DeleteCommand.ExecuteAsync(null);
 
             Assert.Equal(8, context.Page.Categories.Count);
-            Assert.Equal("Supprimer cette catégorie ?", context.Dialogs.Last?.Title);
-            Assert.Equal("« Jouets » contient 4 éléments. Ils seront supprimés avec la catégorie.", asked);
+            Assert.Equal("Delete this category?", context.Dialogs.Last?.Title);
+            Assert.Equal("\"Jouets\" holds 4 items. They will be deleted with the category.", asked);
         });
     }
 

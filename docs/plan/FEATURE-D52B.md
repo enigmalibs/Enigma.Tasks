@@ -1,6 +1,6 @@
 # FEATURE-D52B — English interface
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-d52b-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-09-19-english-ui-bigger-icons
@@ -82,7 +82,7 @@ invents.
 
 ### PHASE02 — App strings, messages & README
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-d52b-phase02-app-strings`
 
 Translate the interface itself, and close the four leaks in the wording seam.

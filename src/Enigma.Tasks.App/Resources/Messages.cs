@@ -17,7 +17,7 @@ public static class Messages
     public static string Imported(WorkspaceEntry entry)
         => string.Create(
             CultureInfo.CurrentCulture,
-            $"« {entry.List.Name} » a été ajoutée à vos listes ({entry.FileName}).");
+            $"\"{entry.List.Name}\" was added to your lists ({entry.FileName}).");
 
     /// <summary>
     /// Says how many lists a drop added.
@@ -25,7 +25,7 @@ public static class Messages
     /// <param name="count">How many were added.</param>
     /// <returns>The sentence.</returns>
     public static string ImportedSeveral(int count)
-        => string.Create(CultureInfo.CurrentCulture, $"{count} listes ont été ajoutées à vos listes.");
+        => string.Create(CultureInfo.CurrentCulture, $"{count} lists were added to your lists.");
 
     /// <summary>
     /// Says a list was written somewhere.
@@ -33,7 +33,7 @@ public static class Messages
     /// <param name="path">Where it went.</param>
     /// <returns>The sentence.</returns>
     public static string Exported(string path)
-        => string.Create(CultureInfo.CurrentCulture, $"Liste enregistrée dans « {path} ».");
+        => string.Create(CultureInfo.CurrentCulture, $"List saved to \"{path}\".");
 
     /// <summary>
     /// Says a list was copied.
@@ -41,7 +41,7 @@ public static class Messages
     /// <param name="entry">The copy.</param>
     /// <returns>The sentence.</returns>
     public static string Duplicated(WorkspaceEntry entry)
-        => string.Create(CultureInfo.CurrentCulture, $"« {entry.List.Name} » a été créée.");
+        => string.Create(CultureInfo.CurrentCulture, $"\"{entry.List.Name}\" was created.");
 
     /// <summary>
     /// Says a list was deleted.
@@ -49,7 +49,7 @@ public static class Messages
     /// <param name="name">Its name.</param>
     /// <returns>The sentence.</returns>
     public static string Deleted(string name)
-        => string.Create(CultureInfo.CurrentCulture, $"« {name} » a été supprimée.");
+        => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" was deleted.");
 
     /// <summary>
     /// Warns what deleting a list would take with it.
@@ -60,9 +60,9 @@ public static class Messages
     public static string ConfirmDeleteList(string name, int items)
         => items switch
         {
-            0 => string.Create(CultureInfo.CurrentCulture, $"« {name} » est vide et son fichier sera supprimé."),
-            1 => string.Create(CultureInfo.CurrentCulture, $"« {name} » contient 1 élément. Toute la liste sera supprimée."),
-            _ => string.Create(CultureInfo.CurrentCulture, $"« {name} » contient {items} éléments. Toute la liste sera supprimée."),
+            0 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" is empty, and its file will be deleted."),
+            1 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds 1 item. The whole list will be deleted."),
+            _ => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds {items} items. The whole list will be deleted."),
         };
 
     /// <summary>
@@ -71,7 +71,7 @@ public static class Messages
     /// <param name="text">Its label.</param>
     /// <returns>The sentence.</returns>
     public static string ItemDeleted(string text)
-        => string.Create(CultureInfo.CurrentCulture, $"« {text} » supprimé. Ctrl+Z pour annuler.");
+        => string.Create(CultureInfo.CurrentCulture, $"\"{text}\" deleted. Ctrl+Z to undo.");
 
     /// <summary>
     /// Says a category was deleted, and how to get it back.
@@ -79,7 +79,7 @@ public static class Messages
     /// <param name="name">Its name.</param>
     /// <returns>The sentence.</returns>
     public static string CategoryDeleted(string name)
-        => string.Create(CultureInfo.CurrentCulture, $"Catégorie « {name} » supprimée. Ctrl+Z pour annuler.");
+        => string.Create(CultureInfo.CurrentCulture, $"Category \"{name}\" deleted. Ctrl+Z to undo.");
 
     /// <summary>
     /// Says something deleted was put back.
@@ -87,7 +87,7 @@ public static class Messages
     /// <param name="label">What came back.</param>
     /// <returns>The sentence.</returns>
     public static string Restored(string label)
-        => string.Create(CultureInfo.CurrentCulture, $"« {label} » a été rétabli.");
+        => string.Create(CultureInfo.CurrentCulture, $"\"{label}\" is back.");
 
     /// <summary>
     /// Warns what deleting a category would take with it.
@@ -97,8 +97,8 @@ public static class Messages
     /// <returns>The sentence.</returns>
     public static string ConfirmDeleteCategory(string name, int items)
         => items == 1
-            ? string.Create(CultureInfo.CurrentCulture, $"« {name} » contient 1 élément. Il sera supprimé avec la catégorie.")
-            : string.Create(CultureInfo.CurrentCulture, $"« {name} » contient {items} éléments. Ils seront supprimés avec la catégorie.");
+            ? string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds 1 item. It will be deleted with the category.")
+            : string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds {items} items. They will be deleted with the category.");
 
     /// <summary>
     /// The "12 / 94" a progress indicator shows.
@@ -118,5 +118,29 @@ public static class Messages
     public static string Composition(int categories, int items)
         => string.Create(
             CultureInfo.CurrentCulture,
-            $"{categories} catégorie{(categories > 1 ? "s" : string.Empty)} · {items} élément{(items > 1 ? "s" : string.Empty)}");
+            $"{categories} {(categories == 1 ? "category" : "categories")} · {items} {(items == 1 ? "item" : "items")}");
+
+    /// <summary>
+    /// Names the file something went wrong with, and says what.
+    /// </summary>
+    /// <param name="fileName">The file's name — not its whole path, which is the workspace's.</param>
+    /// <param name="message">What the model layer reported, already in the interface's language.</param>
+    /// <returns>The sentence.</returns>
+    /// <remarks>
+    /// The four places that report a file problem used to format this themselves, which is how a
+    /// French fragment survives a translation of everything else. There is one of them now.
+    /// </remarks>
+    public static string FileProblem(string fileName, string message)
+        => string.Create(CultureInfo.CurrentCulture, $"\"{fileName}\": {message}");
+
+    /// <summary>
+    /// Adds "and N more" to a problem reported for the first of several files.
+    /// </summary>
+    /// <param name="head">The sentence about the first file, from <see cref="FileProblem"/>.</param>
+    /// <param name="others">How many other files had a problem — at least one.</param>
+    /// <returns>The sentence.</returns>
+    public static string MoreFiles(string head, int others)
+        => string.Create(
+            CultureInfo.CurrentCulture,
+            $"{head} (and {others} more {(others == 1 ? "file" : "files")})");
 }

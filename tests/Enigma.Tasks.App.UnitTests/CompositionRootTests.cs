@@ -101,8 +101,8 @@ public sealed class CompositionRootTests
 
             INavigationService navigation = provider.GetRequiredService<IShellNavigation>().Service;
 
-            Assert.Equal(["Liste", "Listes"], navigation.Items.Select(item => item.Header));
-            Assert.Equal(["Paramètres"], navigation.FooterItems.Select(item => item.Header));
+            Assert.Equal(["Checklist", "Lists"], navigation.Items.Select(item => item.Header));
+            Assert.Equal(["Settings"], navigation.FooterItems.Select(item => item.Header));
             Assert.All(navigation.Items, item => Assert.NotNull(item.IconData));
         });
     }

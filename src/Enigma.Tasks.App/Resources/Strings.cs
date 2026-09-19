@@ -4,288 +4,287 @@ namespace Enigma.Tasks.App.Resources;
 /// Every word the application shows, in one place.
 /// </summary>
 /// <remarks>
-/// The interface is French because the lists, the household using them and the web app this one
-/// replaces are. Keeping the strings together rather than scattered through the XAML is what
-/// makes that a one-file decision rather than a rewrite — the same choice the web app made with
-/// its <c>STRINGS</c> object.
+/// The interface is English. Keeping the strings together rather than scattered through the XAML
+/// is what made changing that a one-file decision rather than a rewrite — the same choice the web
+/// app made with its <c>STRINGS</c> object, and the reason this file still exists.
 /// </remarks>
 public static class Strings
 {
     /// <summary>The application's name.</summary>
-    public const string AppName = "Listes";
+    public const string AppName = "Lists";
 
     /* ------------------------------------------------------------------ navigation */
 
     /// <summary>The rail entry for the open list.</summary>
-    public const string PageChecklist = "Liste";
+    public const string PageChecklist = "Checklist";
 
     /// <summary>The rail entry for the library.</summary>
-    public const string PageLists = "Listes";
+    public const string PageLists = "Lists";
 
     /// <summary>The rail entry for the preferences.</summary>
-    public const string PageSettings = "Paramètres";
+    public const string PageSettings = "Settings";
 
     /* ----------------------------------------------------------------------- lists */
 
     /// <summary>Title of the library page.</summary>
-    public const string ListsTitle = "Mes listes";
+    public const string ListsTitle = "My lists";
 
     /// <summary>What the library page says when the workspace is empty.</summary>
-    public const string ListsEmptyTitle = "Aucune liste";
+    public const string ListsEmptyTitle = "No lists yet";
 
     /// <summary>What to do about an empty workspace.</summary>
     public const string ListsEmptyHint =
-        "Créez une liste, ou ouvrez un fichier enregistré depuis l’application web.";
+        "Create a list, or open a file saved from the web app.";
 
     /// <summary>The name a new list gets.</summary>
-    public const string NewListName = "Nouvelle liste";
+    public const string NewListName = "New list";
 
     /* ------------------------------------------------------------------- checklist */
 
     /// <summary>What the checklist page says when no list is open.</summary>
-    public const string NoListTitle = "Aucune liste ouverte";
+    public const string NoListTitle = "No list open";
 
     /// <summary>What to do about it.</summary>
-    public const string NoListHint = "Choisissez une liste dans « Listes », ou créez-en une.";
+    public const string NoListHint = "Pick a list under \"Lists\", or create one.";
 
     /// <summary>Label of the command that ticks everything.</summary>
-    public const string CheckAll = "Tout cocher";
+    public const string CheckAll = "Tick everything";
 
     /// <summary>Label of the command that unticks everything — the one that reuses a list.</summary>
-    public const string UncheckAll = "Tout décocher";
+    public const string UncheckAll = "Untick everything";
 
     /// <summary>Label of the control that folds a category.</summary>
-    public const string Collapse = "Replier";
+    public const string Collapse = "Collapse";
 
     /// <summary>Label of the control that unfolds a category.</summary>
-    public const string Expand = "Déplier";
+    public const string Expand = "Expand";
 
     /// <summary>Label of the menu holding a category's actions.</summary>
-    public const string CategoryActions = "Actions de la catégorie";
+    public const string CategoryActions = "Category actions";
 
     /// <summary>What an empty category says.</summary>
-    public const string EmptyCategory = "Cette catégorie est vide.";
+    public const string EmptyCategory = "This category is empty.";
 
     /// <summary>Title of the empty-list state.</summary>
-    public const string EmptyListTitle = "Liste vide";
+    public const string EmptyListTitle = "Empty list";
 
     /// <summary>What to do about an empty list.</summary>
-    public const string EmptyListHint = "Ajoutez une première catégorie pour commencer.";
+    public const string EmptyListHint = "Add a first category to get started.";
 
     /* ------------------------------------------------------------------ edit mode */
 
     /// <summary>Label of the control that turns editing on.</summary>
-    public const string EditOn = "Modifier la liste";
+    public const string EditOn = "Edit the list";
 
     /// <summary>Label of the control that turns editing off.</summary>
-    public const string EditOff = "Terminer les modifications";
+    public const string EditOff = "Finish editing";
 
     /// <summary>Label of the command that undoes the last deletion.</summary>
-    public const string Undo = "Annuler la suppression";
+    public const string Undo = "Undo the deletion";
 
     /// <summary>Label of the command that adds a category.</summary>
-    public const string AddCategory = "Ajouter une catégorie";
+    public const string AddCategory = "Add a category";
 
     /// <summary>Label of the command that adds an item.</summary>
-    public const string AddItem = "Ajouter un élément";
+    public const string AddItem = "Add an item";
 
     /// <summary>Placeholder of the quick-add box.</summary>
-    public const string AddItemPlaceholder = "Ajouter un élément…";
+    public const string AddItemPlaceholder = "Add an item…";
 
     /// <summary>Label of the command that renames the list.</summary>
-    public const string RenameList = "Renommer la liste";
+    public const string RenameList = "Rename the list";
 
     /// <summary>Label of the command that renames a category.</summary>
-    public const string RenameCategory = "Renommer la catégorie";
+    public const string RenameCategory = "Rename the category";
 
     /// <summary>Label of the command that renames an item.</summary>
-    public const string RenameItem = "Renommer l’élément";
+    public const string RenameItem = "Rename the item";
 
     /// <summary>Label of the command that deletes a category.</summary>
-    public const string DeleteCategory = "Supprimer la catégorie";
+    public const string DeleteCategory = "Delete the category";
 
     /// <summary>Label of the command that deletes an item.</summary>
-    public const string DeleteItem = "Supprimer l’élément";
+    public const string DeleteItem = "Delete the item";
 
     /// <summary>Tooltip of an item's drag handle.</summary>
-    public const string DragItem = "Déplacer l’élément (glisser), ou utiliser les flèches";
+    public const string DragItem = "Move the item (drag), or use the arrows";
 
     /// <summary>Tooltip of a category's drag handle.</summary>
-    public const string DragCategory = "Déplacer la catégorie (glisser), ou utiliser les flèches";
+    public const string DragCategory = "Move the category (drag), or use the arrows";
 
     /// <summary>Label of the command that moves something up.</summary>
-    public const string MoveUp = "Monter";
+    public const string MoveUp = "Move up";
 
     /// <summary>Label of the command that moves something down.</summary>
-    public const string MoveDown = "Descendre";
+    public const string MoveDown = "Move down";
 
     /// <summary>Title of the category delete confirmation.</summary>
-    public const string ConfirmDeleteCategoryTitle = "Supprimer cette catégorie ?";
+    public const string ConfirmDeleteCategoryTitle = "Delete this category?";
 
     /// <summary>Title of the notification announcing a deletion.</summary>
-    public const string DeletedTitle = "Supprimé";
+    public const string DeletedTitle = "Deleted";
 
     /// <summary>The name a new category gets.</summary>
-    public const string NewCategoryName = "Nouvelle catégorie";
+    public const string NewCategoryName = "New category";
 
     /* -------------------------------------------------------------------- settings */
 
     /// <summary>Title of the preferences page.</summary>
-    public const string SettingsTitle = "Paramètres";
+    public const string SettingsTitle = "Settings";
 
 
     /* --------------------------------------------------------------- file actions */
 
     /// <summary>Label of the command that creates a list.</summary>
-    public const string NewList = "Nouvelle liste";
+    public const string NewList = "New list";
 
     /// <summary>Label of the command that reads a list from a file.</summary>
-    public const string OpenFile = "Ouvrir un fichier…";
+    public const string OpenFile = "Open a file…";
 
     /// <summary>Title of the open dialog.</summary>
-    public const string OpenFileTitle = "Ouvrir une liste";
+    public const string OpenFileTitle = "Open a list";
 
     /// <summary>Label of the command that reads a pasted list.</summary>
-    public const string PasteList = "Coller une liste…";
+    public const string PasteList = "Paste a list…";
 
     /// <summary>Label of the command that shows the workspace folder.</summary>
-    public const string RevealFolder = "Ouvrir le dossier";
+    public const string RevealFolder = "Open the folder";
 
     /// <summary>Label of the command that re-reads the workspace folder.</summary>
-    public const string Refresh = "Actualiser";
+    public const string Refresh = "Refresh";
 
     /// <summary>Label of the command that opens a list.</summary>
-    public const string Open = "Ouvrir";
+    public const string Open = "Open";
 
     /// <summary>Label of the command that copies a list.</summary>
-    public const string Duplicate = "Dupliquer";
+    public const string Duplicate = "Duplicate";
 
     /// <summary>Label of the command that renames a list.</summary>
-    public const string Rename = "Renommer…";
+    public const string Rename = "Rename…";
 
     /// <summary>Label of the command that writes a list as JSON.</summary>
-    public const string ExportJson = "Exporter en JSON…";
+    public const string ExportJson = "Export as JSON…";
 
     /// <summary>Label of the command that writes a list as Markdown.</summary>
-    public const string ExportMarkdown = "Exporter en Markdown…";
+    public const string ExportMarkdown = "Export as Markdown…";
 
     /// <summary>Title of the JSON export dialog.</summary>
-    public const string ExportJsonTitle = "Exporter la liste en JSON";
+    public const string ExportJsonTitle = "Export the list as JSON";
 
     /// <summary>Title of the Markdown export dialog.</summary>
-    public const string ExportMarkdownTitle = "Exporter la liste en Markdown";
+    public const string ExportMarkdownTitle = "Export the list as Markdown";
 
     /// <summary>Label of the command that deletes a list.</summary>
-    public const string Delete = "Supprimer…";
+    public const string Delete = "Delete…";
 
     /// <summary>Label of the menu holding a list's actions.</summary>
-    public const string ListActions = "Actions de la liste";
+    public const string ListActions = "List actions";
 
     /* --------------------------------------------------------------- file filters */
 
     /// <summary>The picker entry covering both formats.</summary>
-    public const string FileTypeLists = "Listes (JSON ou Markdown)";
+    public const string FileTypeLists = "Lists (JSON or Markdown)";
 
     /// <summary>The picker entry for the application's own format.</summary>
-    public const string FileTypeJson = "Liste JSON";
+    public const string FileTypeJson = "JSON list";
 
     /// <summary>The picker entry for Markdown.</summary>
-    public const string FileTypeMarkdown = "Liste Markdown";
+    public const string FileTypeMarkdown = "Markdown list";
 
     /* -------------------------------------------------------------------- dialogs */
 
     /// <summary>Title of the rename dialog.</summary>
-    public const string RenameListTitle = "Renommer la liste";
+    public const string RenameListTitle = "Rename the list";
 
     /// <summary>Title of the paste dialog.</summary>
-    public const string PasteTitle = "Coller une liste";
+    public const string PasteTitle = "Paste a list";
 
     /// <summary>What the paste dialog explains.</summary>
     public const string PasteHint =
-        "Collez une liste écrite en Markdown — « # Titre », « ## Catégorie », « - [ ] élément » — " +
-        "ou le contenu d’un fichier JSON de l’application.";
+        "Paste a list written in Markdown — \"# Title\", \"## Category\", " +
+        "\"- [ ] item\" — or the contents of one of the application's JSON files.";
 
     /// <summary>Placeholder of the paste box.</summary>
-    public const string PastePlaceholder = "# Ma liste\n\n## Une catégorie\n\n- [ ] Un élément";
+    public const string PastePlaceholder = "# My list\n\n## A category\n\n- [ ] An item";
 
     /// <summary>Title of the delete confirmation.</summary>
-    public const string ConfirmDeleteListTitle = "Supprimer cette liste ?";
+    public const string ConfirmDeleteListTitle = "Delete this list?";
 
     /// <summary>Label of the button that confirms a deletion.</summary>
-    public const string ConfirmDelete = "Supprimer";
+    public const string ConfirmDelete = "Delete";
 
     /// <summary>Label of the button that cancels.</summary>
-    public const string Cancel = "Annuler";
+    public const string Cancel = "Cancel";
 
     /// <summary>Label of the button that confirms.</summary>
     public const string Ok = "OK";
 
     /// <summary>Label of the button that imports.</summary>
-    public const string Import = "Importer";
+    public const string Import = "Import";
 
     /* ---------------------------------------------------------------- notifications */
 
     /// <summary>Title of a notification announcing something went well.</summary>
-    public const string DoneTitle = "C’est fait";
+    public const string DoneTitle = "Done";
 
     /// <summary>Title of a notification announcing a file could not be read.</summary>
-    public const string ImportFailedTitle = "Importation impossible";
+    public const string ImportFailedTitle = "Import failed";
 
     /// <summary>Title of a notification announcing a file could not be written.</summary>
-    public const string ExportFailedTitle = "Exportation impossible";
+    public const string ExportFailedTitle = "Export failed";
 
     /// <summary>Title of a notification announcing a list could not be deleted.</summary>
-    public const string DeleteFailedTitle = "Suppression impossible";
+    public const string DeleteFailedTitle = "Delete failed";
 
     /// <summary>Header of the theme card.</summary>
-    public const string ThemeHeader = "Thème";
+    public const string ThemeHeader = "Theme";
 
     /// <summary>Description of the theme card.</summary>
-    public const string ThemeDescription = "Clair, sombre, ou celui du système.";
+    public const string ThemeDescription = "Light, dark, or the system's.";
 
     /// <summary>Label of the theme that follows the operating system.</summary>
-    public const string ThemeSystem = "Système";
+    public const string ThemeSystem = "System";
 
     /// <summary>Label of the dark theme.</summary>
-    public const string ThemeDark = "Sombre";
+    public const string ThemeDark = "Dark";
 
     /// <summary>Label of the light theme.</summary>
-    public const string ThemeLight = "Clair";
+    public const string ThemeLight = "Light";
 
     /// <summary>Header of the workspace card.</summary>
-    public const string WorkspaceHeader = "Dossier des listes";
+    public const string WorkspaceHeader = "Lists folder";
 
     /// <summary>Description of the workspace card.</summary>
     public const string WorkspaceDescription =
-        "Chaque liste est un fichier .json dans ce dossier. Placez-le dans un dossier synchronisé " +
-        "pour retrouver vos listes sur une autre machine.";
+        "Every list is one .json file in this folder. Put it on a synced drive to have the same " +
+        "lists on another machine.";
 
     /// <summary>Label of the command that picks another workspace folder.</summary>
-    public const string ChangeFolder = "Changer…";
+    public const string ChangeFolder = "Change…";
 
     /// <summary>Title of the folder picker.</summary>
-    public const string ChooseFolderTitle = "Choisir le dossier des listes";
+    public const string ChooseFolderTitle = "Choose the lists folder";
 
     /// <summary>Header of the preferences-file card.</summary>
-    public const string SettingsFileHeader = "Fichier de préférences";
+    public const string SettingsFileHeader = "Preferences file";
 
     /// <summary>Header of the about card.</summary>
-    public const string AboutHeader = "À propos";
+    public const string AboutHeader = "About";
 
     /// <summary>Header of the format card.</summary>
-    public const string FormatHeader = "Format des fichiers";
+    public const string FormatHeader = "File format";
 
     /// <summary>Description of the format card.</summary>
     public const string FormatDescription =
-        "Les listes sont enregistrées au format JSON de l’application web Listes (schemaVersion 1), " +
-        "à l’octet près : un fichier écrit ici s’ouvre là-bas, et inversement. L’import et l’export " +
-        "acceptent aussi le Markdown « # Titre / ## Catégorie / - [ ] élément ».";
+        "Lists are saved in the Listes web app's own JSON format (schemaVersion 1), byte for " +
+        "byte: a file written here opens there, and the other way round. Import and export also " +
+        "accept Markdown — \"# Title / ## Category / - [ ] item\".";
 
     /* ---------------------------------------------------------------------- errors */
 
     /// <summary>Title of the notification shown when the workspace could not be read.</summary>
-    public const string WorkspaceProblemTitle = "Fichiers illisibles";
+    public const string WorkspaceProblemTitle = "Unreadable files";
 
     /// <summary>Title of the notification shown when a list could not be written.</summary>
-    public const string SaveFailedTitle = "Enregistrement impossible";
+    public const string SaveFailedTitle = "Save failed";
 }
