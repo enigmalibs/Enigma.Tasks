@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.App.Resources;
 using Enigma.Tasks.App.Services;
 using Enigma.Tasks.Core.Model;
@@ -13,34 +15,65 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.App.ViewModels.Pages;
 
 /// <summary>
-/// The open list: its name, how far through it is, and a card per category to tick off.
+/// The open list: its name, how far through it is, a card per category to tick off — and, once
+/// edit mode is on, everything that changes its shape.
 /// </summary>
 /// <remarks>
-/// Every change goes through <see cref="ListOperations"/> and then asks
-/// <see cref="IActiveListService.Touch"/> for a save. Nothing here writes a file itself, and
-/// nothing here decides what a move or a toggle means — that is the model's job, and the model
-/// is shared with the web app this list may come from.
+/// <para>
+/// Every change goes through the model and then asks <see cref="IActiveListService.Touch"/> for a
+/// save. Nothing here writes a file itself, and nothing here decides what a move or a toggle
+/// means — that is the model's job, and the model is shared with the web app a list may come
+/// from.
+/// </para>
+/// <para>
+/// Structural controls are hidden until edit mode is on. A packing list is read far more often
+/// than it is restructured, and ninety rows carrying five buttons each is not a list anyone can
+/// read.
+/// </para>
 /// </remarks>
 public sealed class ChecklistPageViewModel : PageViewModelBase
 {
     private readonly IActiveListService _lists;
     private readonly ISettingsService _settings;
+    private readonly IListEditor _editor;
+    private readonly IContentDialogService _dialogs;
+    private readonly IListActions _actions;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="settings">Remembers which cards are folded.</param>
-    public ChecklistPageViewModel(IActiveListService lists, ISettingsService settings)
+    /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
+    /// <param name="editor">Changes the list's structure, and remembers the last deletion.</param>
+    /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
+    /// <param name="actions">Renames the list, which renames its file too.</param>
+    public ChecklistPageViewModel(
+        IActiveListService lists,
+        ISettingsService settings,
+        IListEditor editor,
+        IContentDialogService dialogs,
+        IListActions actions)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(actions);
 
         _lists = lists;
         _settings = settings;
+        _editor = editor;
+        _dialogs = dialogs;
+        _actions = actions;
+
+        IsEditing = settings.Current.EditMode;
 
         CheckAllCommand = new RelayCommand(() => SetAllDone(category: null, done: true));
         UncheckAllCommand = new RelayCommand(() => SetAllDone(category: null, done: false));
+        ToggleEditCommand = new RelayCommand(() => IsEditing = !IsEditing);
+        AddCategoryCommand = new RelayCommand(AddCategory);
+        RenameListCommand = new AsyncRelayCommand(RenameListAsync);
+        UndoCommand = new RelayCommand(Undo, () => _editor.CanUndo);
 
         _lists.CurrentChanged += (_, _) => Rebuild();
 
@@ -66,6 +99,33 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     /// Gets a value indicating whether a list is open but holds no category yet.
     /// </summary>
     public bool IsEmptyList => HasList && Categories.Count == 0;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the structural controls are shown.
+    /// </summary>
+    /// <remarks>
+    /// Remembered between runs: someone who is building a list is usually still building it the
+    /// next time they open the application.
+    /// </remarks>
+    public bool IsEditing
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(EditLabel));
+                RefreshCards();
+
+                _ = _settings.UpdateAsync(settings => settings with { EditMode = value });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets what the edit-mode button says it will do.
+    /// </summary>
+    public string EditLabel => IsEditing ? Strings.EditOff : Strings.EditOn;
 
     /// <summary>
     /// Gets the open list's name, or the empty state's title.
@@ -95,18 +155,32 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     /// </summary>
     public bool IsComplete => Progress.IsComplete;
 
+    /// <summary>
+    /// Gets the list being edited, if any.
+    /// </summary>
+    public WorkspaceEntry? Entry => _lists.Current;
+
     /// <summary>Gets the command that ticks the whole list.</summary>
     public RelayCommand CheckAllCommand { get; }
 
     /// <summary>Gets the command that unticks the whole list — the one that makes a list reusable.</summary>
     public RelayCommand UncheckAllCommand { get; }
 
-    /// <summary>
-    /// Gets the list being edited, if any.
-    /// </summary>
-    public WorkspaceEntry? Entry => _lists.Current;
+    /// <summary>Gets the command that shows or hides the structural controls.</summary>
+    public RelayCommand ToggleEditCommand { get; }
+
+    /// <summary>Gets the command that adds a category at the end of the list.</summary>
+    public RelayCommand AddCategoryCommand { get; }
+
+    /// <summary>Gets the command that renames the list, and its file with it.</summary>
+    public AsyncRelayCommand RenameListCommand { get; }
+
+    /// <summary>Gets the command that puts back the last thing deleted.</summary>
+    public RelayCommand UndoCommand { get; }
 
     private ListProgress Progress => _lists.Current is { } entry ? ListProgress.Of(entry.List) : default;
+
+    /* ------------------------------------------------------------------- ticking */
 
     /// <summary>
     /// Ticks or unticks one item and schedules a save.
@@ -159,6 +233,171 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
         return changed;
     }
 
+    /* --------------------------------------------------------------- structure */
+
+    /// <summary>
+    /// Adds an item to a category.
+    /// </summary>
+    /// <param name="card">The card to add to.</param>
+    /// <param name="text">The item's label; a blank one is refused.</param>
+    /// <returns>The new item, or <see langword="null"/> when nothing was added.</returns>
+    public TaskItem? AddItem(CategoryCardViewModel card, string? text)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        TaskItem? item = _editor.AddItem(card.Category, text);
+
+        if (item is not null)
+        {
+            RaiseProgressChanged();
+        }
+
+        return item;
+    }
+
+    /// <summary>
+    /// Renames an item.
+    /// </summary>
+    /// <param name="item">The item to rename.</param>
+    /// <param name="text">Its new label.</param>
+    /// <returns><see langword="true"/> when the label actually changed.</returns>
+    public bool RenameItem(TaskItem item, string? text) => _editor.RenameItem(item, text);
+
+    /// <summary>
+    /// Deletes an item, keeping it for undo.
+    /// </summary>
+    /// <param name="item">The item to delete.</param>
+    /// <returns><see langword="true"/> when it was deleted.</returns>
+    public bool RemoveItem(TaskItem item)
+    {
+        if (!_editor.RemoveItem(item))
+        {
+            return false;
+        }
+
+        RaiseProgressChanged();
+        UndoCommand.NotifyCanExecuteChanged();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Moves an item up or down, hopping into the neighbouring category at a bound.
+    /// </summary>
+    /// <param name="item">The item to move.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    public void MoveItem(TaskItem item, int delta)
+    {
+        if (_editor.MoveItem(item, delta))
+        {
+            Rebuild();
+        }
+    }
+
+    /// <summary>
+    /// Says whether an item can move in a direction.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    /// <returns><see langword="true"/> when the move would do something.</returns>
+    public bool CanMoveItem(TaskItem item, int delta)
+    {
+        if (_lists.Current is not { } entry || ListOperations.Locate(entry.List, item?.Id) is not { } found)
+        {
+            return false;
+        }
+
+        int next = found.Index + delta;
+
+        if (next >= 0 && next < found.Category.Items.Count)
+        {
+            return true;
+        }
+
+        int neighbour = found.CategoryIndex + delta;
+
+        return neighbour >= 0 && neighbour < entry.List.Categories.Count;
+    }
+
+    /// <summary>
+    /// Renames a category.
+    /// </summary>
+    /// <param name="category">The category to rename.</param>
+    /// <param name="name">Its new name.</param>
+    /// <returns><see langword="true"/> when the name actually changed.</returns>
+    public bool RenameCategory(TaskCategory category, string? name) => _editor.RenameCategory(category, name);
+
+    /// <summary>
+    /// Deletes a category, asking first when it would take items with it.
+    /// </summary>
+    /// <param name="card">The card to delete.</param>
+    /// <returns>A task that completes once the category is gone, or the dialog dismissed.</returns>
+    public async Task DeleteCategoryAsync(CategoryCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        int items = card.Items.Count;
+
+        if (items > 0)
+        {
+            bool confirmed = await Dialogs.ConfirmAsync(
+                _dialogs,
+                Strings.ConfirmDeleteCategoryTitle,
+                Messages.ConfirmDeleteCategory(card.Category.Name, items),
+                Strings.ConfirmDelete);
+
+            if (!confirmed)
+            {
+                return;
+            }
+        }
+
+        if (_editor.RemoveCategory(card.Category))
+        {
+            Categories.Remove(card);
+            OnPropertyChanged(nameof(IsEmptyList));
+            RaiseProgressChanged();
+            RefreshCards();
+            UndoCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>
+    /// Moves a category up or down.
+    /// </summary>
+    /// <param name="card">The card to move.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    public void MoveCategory(CategoryCardViewModel card, int delta)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        if (_editor.MoveCategory(card.Category, delta))
+        {
+            Rebuild();
+        }
+    }
+
+    /// <summary>
+    /// Says whether a card can move in a direction.
+    /// </summary>
+    /// <param name="card">The card.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    /// <returns><see langword="true"/> when the move would do something.</returns>
+    public bool CanMoveCategory(CategoryCardViewModel card, int delta)
+    {
+        if (_lists.Current is not { } entry || card is null)
+        {
+            return false;
+        }
+
+        int index = entry.List.Categories.IndexOf(card.Category);
+        int next = index + delta;
+
+        return index >= 0 && next >= 0 && next < entry.List.Categories.Count;
+    }
+
+    /* -------------------------------------------------------------------- state */
+
     /// <summary>
     /// Writes the folded cards of the open list into the settings.
     /// </summary>
@@ -182,7 +421,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
 
     /// <summary>
     /// Rebuilds the cards from the open list — after a different list is opened, or after its
-    /// structure changed.
+    /// structure changed in a way that moved things between cards.
     /// </summary>
     public void Rebuild()
     {
@@ -204,6 +443,57 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Entry));
         RaiseProgressChanged();
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    private void AddCategory()
+    {
+        if (_editor.AddCategory(Strings.NewCategoryName) is not { } category)
+        {
+            return;
+        }
+
+        CategoryCardViewModel card = new(category, this, collapsed: false);
+        Categories.Add(card);
+
+        OnPropertyChanged(nameof(IsEmptyList));
+        RefreshCards();
+
+        // Straight into renaming it: a category called "Nouvelle catégorie" is never what anyone
+        // wanted, and the next thing they would do is rename it anyway.
+        card.BeginRenameCommand.Execute(null);
+    }
+
+    private async Task RenameListAsync()
+    {
+        if (_lists.Current is not { } entry)
+        {
+            return;
+        }
+
+        string? name = await Dialogs.PromptAsync(_dialogs, Strings.RenameList, entry.List.Name);
+
+        if (!string.IsNullOrWhiteSpace(name) && await _actions.RenameAsync(entry, name))
+        {
+            OnPropertyChanged(nameof(Title));
+        }
+    }
+
+    private void Undo()
+    {
+        if (_editor.Undo())
+        {
+            Rebuild();
+        }
+    }
+
+    private void RefreshCards()
+    {
+        foreach (CategoryCardViewModel card in Categories)
+        {
+            card.Refresh();
+            card.RefreshItems();
+        }
     }
 
     private void RaiseProgressChanged()

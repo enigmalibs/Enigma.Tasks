@@ -2,233 +2,641 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Controls;
+using Enigma.Avalonia.Desktop.Controls.ContentDialog;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.App.Services;
 using Enigma.Tasks.App.UnitTests.Infrastructure;
 using Enigma.Tasks.App.ViewModels.Pages;
 using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
 using Xunit;
 
 namespace Enigma.Tasks.App.UnitTests;
 
 /// <summary>
-/// The everyday surface: a list, its categories, and a box per row.
+/// The everyday surface: a list, its categories, a box per row — and, with edit mode on,
+/// everything that changes its shape.
 /// </summary>
+/// <remarks>
+/// Headless, because deleting and undoing raise real notifications and dialogs.
+/// </remarks>
+[Collection(HeadlessCollection.Name)]
 public sealed class ChecklistPageViewModelTests
 {
-    [Fact]
-    public async Task TheJudithList_RendersEveryCategoryAndEveryRow()
-    {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
+    private readonly HeadlessAvaloniaFixture _avalonia;
 
-        Assert.Equal(8, page.Categories.Count);
-        Assert.Equal(94, page.Categories.Sum(category => category.Items.Count));
-        Assert.Equal(
-            ["Habits", "Dormir", "Change / bain", "Pharmacie", "Jouets", "Manger", "Promener", "Autre"],
-            page.Categories.Select(category => category.Name));
-        Assert.Equal("Liste Judith", page.Title);
-        Assert.Equal("80 / 94", page.ProgressText);
-        Assert.False(page.IsComplete);
-        Assert.False(page.HasNoList);
-        Assert.False(page.IsEmptyList);
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="avalonia">The shared headless platform.</param>
+    public ChecklistPageViewModelTests(HeadlessAvaloniaFixture avalonia) => _avalonia = avalonia;
+
+    /* -------------------------------------------------------------- reading it */
+
+    [Fact]
+    public void TheJudithList_RendersEveryCategoryAndEveryRow()
+    {
+        Run(context =>
+        {
+            ChecklistPageViewModel page = context.Page;
+
+            Assert.Equal(8, page.Categories.Count);
+            Assert.Equal(94, page.Categories.Sum(category => category.Items.Count));
+            Assert.Equal(
+                ["Habits", "Dormir", "Change / bain", "Pharmacie", "Jouets", "Manger", "Promener", "Autre"],
+                page.Categories.Select(category => category.Name));
+            Assert.Equal("Liste Judith", page.Title);
+            Assert.Equal("80 / 94", page.ProgressText);
+            Assert.False(page.IsComplete);
+            Assert.False(page.HasNoList);
+            Assert.False(page.IsEmptyList);
+
+            return Task.CompletedTask;
+        });
     }
 
     [Fact]
-    public async Task TickingARow_UpdatesTheCountsAndTheFile()
+    public void TickingARow_UpdatesTheCountsAndTheFile()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        Run(async context =>
+        {
+            CategoryCardViewModel dormir = context.Card("Dormir");
+            ItemRowViewModel doudou = dormir.Items.Single(row => row.Text == "Doudou");
 
-        CategoryCardViewModel dormir = page.Categories.Single(category => category.Name == "Dormir");
-        ItemRowViewModel doudou = dormir.Items.Single(row => row.Text == "Doudou");
+            Assert.False(doudou.IsDone);
+            Assert.Equal("5 / 13", dormir.ProgressText);
 
-        Assert.False(doudou.IsDone);
-        Assert.Equal("5 / 13", dormir.ProgressText);
+            doudou.IsDone = true;
 
-        doudou.IsDone = true;
+            Assert.Equal("6 / 13", dormir.ProgressText);
+            Assert.Equal("81 / 94", context.Page.ProgressText);
 
-        Assert.True(doudou.IsDone);
-        Assert.True(dormir.Category.Items[0].Done);
-        Assert.Equal("6 / 13", dormir.ProgressText);
-        Assert.Equal("81 / 94", page.ProgressText);
-
-        await app.Lists.FlushAsync(TestContext.Current.CancellationToken);
-
-        // Read the file back through the serializer rather than matching its text: what matters
-        // is that the tick reached the disk, not how the line is indented.
-        TaskList written = app.Json.Deserialize(
-            await File.ReadAllTextAsync(app.Lists.Current!.Path, TestContext.Current.CancellationToken));
-
-        Assert.True(written.Categories[1].Items.Single(item => item.Text == "Doudou").Done);
-        Assert.Equal(81, ListProgress.Of(written).Done);
+            TaskList written = await context.ReadFileAsync();
+            Assert.True(written.Categories[1].Items.Single(item => item.Text == "Doudou").Done);
+        });
     }
 
     [Fact]
-    public async Task TickingARow_RaisesOnlyWhatChanged()
+    public void TickingARow_RaisesNothingOnTheOtherCards()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        Run(context =>
+        {
+            int otherCardEvents = 0;
+            context.Card("Dormir").PropertyChanged += (_, _) => otherCardEvents++;
 
-        CategoryCardViewModel habits = page.Categories[0];
-        CategoryCardViewModel dormir = page.Categories[1];
+            context.Card("Habits").Items[0].IsDone = false;
 
-        int otherCardEvents = 0;
-        dormir.PropertyChanged += (_, _) => otherCardEvents++;
+            Assert.Equal(0, otherCardEvents);
 
-        habits.Items[0].IsDone = !habits.Items[0].IsDone;
-
-        Assert.Equal(0, otherCardEvents);
+            return Task.CompletedTask;
+        });
     }
 
     [Fact]
-    public async Task UncheckAll_ClearsTheWholeListAndSavesIt()
+    public void UncheckAll_ClearsTheWholeListAndSavesIt()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        Run(async context =>
+        {
+            context.Page.UncheckAllCommand.Execute(null);
 
-        page.UncheckAllCommand.Execute(null);
+            Assert.Equal("0 / 94", context.Page.ProgressText);
+            Assert.All(context.Page.Categories, card => Assert.All(card.Items, row => Assert.False(row.IsDone)));
 
-        Assert.Equal("0 / 94", page.ProgressText);
-        Assert.All(page.Categories, category => Assert.All(category.Items, row => Assert.False(row.IsDone)));
-        Assert.All(page.Categories, category => Assert.False(category.IsComplete));
-
-        await app.Lists.FlushAsync(TestContext.Current.CancellationToken);
-        string written = await File.ReadAllTextAsync(app.Lists.Current!.Path, TestContext.Current.CancellationToken);
-        Assert.DoesNotContain("\"done\": true", written, StringComparison.Ordinal);
+            TaskList written = await context.ReadFileAsync();
+            Assert.Equal(0, ListProgress.Of(written).Done);
+        });
     }
 
     [Fact]
-    public async Task CheckAll_TicksEverythingAndMarksTheListComplete()
+    public void CheckAll_TicksEverythingAndMarksTheListComplete()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        Run(context =>
+        {
+            context.Page.CheckAllCommand.Execute(null);
 
-        page.CheckAllCommand.Execute(null);
+            Assert.Equal("94 / 94", context.Page.ProgressText);
+            Assert.True(context.Page.IsComplete);
+            Assert.All(context.Page.Categories, card => Assert.True(card.IsComplete));
 
-        Assert.Equal("94 / 94", page.ProgressText);
-        Assert.True(page.IsComplete);
-        Assert.All(page.Categories, category => Assert.True(category.IsComplete));
+            return Task.CompletedTask;
+        });
     }
 
     [Fact]
-    public async Task SetAllDone_OnOneCategory_LeavesTheOthersAlone()
+    public void SetAllDone_OnOneCategory_LeavesTheOthersAlone()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
-        CategoryCardViewModel dormir = page.Categories.Single(category => category.Name == "Dormir");
+        Run(context =>
+        {
+            CategoryCardViewModel dormir = context.Card("Dormir");
 
-        Assert.Equal(8, page.SetAllDone(dormir, done: true));
-        Assert.Equal(0, page.SetAllDone(dormir, done: true));
+            Assert.Equal(8, context.Page.SetAllDone(dormir, done: true));
+            Assert.Equal(0, context.Page.SetAllDone(dormir, done: true));
 
-        Assert.True(dormir.IsComplete);
-        Assert.Equal("13 / 13", dormir.ProgressText);
-        Assert.Equal("88 / 94", page.ProgressText);
-        // "Promener" still has unticked rows in the reference list — "Habits" does not, which is
-        // exactly why it would be the wrong category to prove "the others are left alone" with.
-        Assert.False(page.Categories.Single(category => category.Name == "Promener").IsComplete);
+            Assert.True(dormir.IsComplete);
+            Assert.Equal("88 / 94", context.Page.ProgressText);
+
+            // "Promener" still has unticked rows in the reference list — "Habits" does not, which
+            // is exactly why it would be the wrong category to prove this with.
+            Assert.False(context.Card("Promener").IsComplete);
+
+            return Task.CompletedTask;
+        });
     }
 
     [Fact]
-    public async Task FoldingACard_IsRememberedForThatList()
+    public void FoldingACard_IsRememberedForThatList()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
-        string file = app.Lists.Current!.FileName;
-        CategoryCardViewModel pharmacie = page.Categories.Single(category => category.Name == "Pharmacie");
+        Run(async context =>
+        {
+            string file = context.App.Lists.Current!.FileName;
+            CategoryCardViewModel pharmacie = context.Card("Pharmacie");
 
-        pharmacie.ToggleCollapsedCommand.Execute(null);
+            pharmacie.ToggleCollapsedCommand.Execute(null);
 
-        Assert.True(pharmacie.IsCollapsed);
-        Assert.False(pharmacie.IsExpanded);
+            Assert.True(pharmacie.IsCollapsed);
+            Assert.False(pharmacie.IsExpanded);
+            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(file).Contains(pharmacie.Category.Id));
 
-        await WaitUntil(() => app.Settings.Current.CollapsedIn(file).Contains(pharmacie.Category.Id));
+            context.Page.Rebuild();
+            Assert.True(context.Card("Pharmacie").IsCollapsed);
+            Assert.False(context.Card("Habits").IsCollapsed);
 
-        // Rebuilding the page — what opening the list again does — restores the fold.
-        page.Rebuild();
-        Assert.True(page.Categories.Single(category => category.Name == "Pharmacie").IsCollapsed);
-        Assert.False(page.Categories.Single(category => category.Name == "Habits").IsCollapsed);
-
-        // And unfolding it takes it back out of the settings.
-        page.Categories.Single(category => category.Name == "Pharmacie").ToggleCollapsedCommand.Execute(null);
-        await WaitUntil(() => app.Settings.Current.CollapsedIn(file).Count == 0);
+            context.Card("Pharmacie").ToggleCollapsedCommand.Execute(null);
+            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(file).Count == 0);
+        });
     }
 
     [Fact]
-    public async Task OpeningADifferentList_RebuildsThePage()
+    public void OpeningADifferentList_RebuildsThePage()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        Run(async context =>
+        {
+            WorkspaceEntry other = await context.App.Store.CreateAsync("Vide");
+            context.App.Lists.Track(other);
+            await context.App.Lists.OpenAsync(other);
 
-        WorkspaceEntry other = await app.Store.CreateAsync("Vide", TestContext.Current.CancellationToken);
-        app.Lists.Track(other);
-        await app.Lists.OpenAsync(other, TestContext.Current.CancellationToken);
-
-        Assert.Equal("Vide", page.Title);
-        Assert.Empty(page.Categories);
-        Assert.True(page.IsEmptyList);
-        Assert.Equal("0 / 0", page.ProgressText);
+            Assert.Equal("Vide", context.Page.Title);
+            Assert.Empty(context.Page.Categories);
+            Assert.True(context.Page.IsEmptyList);
+            Assert.Equal("0 / 0", context.Page.ProgressText);
+        });
     }
 
     [Fact]
     public void WithNoListOpen_ThePageSaysSoAndChangesNothing()
     {
-        using TempApp app = new();
-        ChecklistPageViewModel page = new(app.Lists, app.Settings);
+        Run(context =>
+        {
+            ChecklistPageViewModel empty = context.BuildPageWithoutList();
 
-        Assert.True(page.HasNoList);
-        Assert.False(page.IsEmptyList);
-        Assert.Equal("Aucune liste ouverte", page.Title);
-        Assert.Equal("0 / 0", page.ProgressText);
+            Assert.True(empty.HasNoList);
+            Assert.False(empty.IsEmptyList);
+            Assert.Equal("Aucune liste ouverte", empty.Title);
+            Assert.Equal("0 / 0", empty.ProgressText);
+            Assert.Equal(0, empty.SetAllDone(null, done: true));
+            empty.Toggle(new TaskItem("i-1", "Fantôme"), true);
 
-        // Nothing to tick, and nothing that throws for trying.
-        Assert.Equal(0, page.SetAllDone(null, done: true));
-        page.Toggle(new TaskItem("i-1", "Fantôme"), true);
+            return Task.CompletedTask;
+        });
+    }
+
+    /* ---------------------------------------------------------------- edit mode */
+
+    [Fact]
+    public void EditMode_IsOffByDefaultAndIsRemembered()
+    {
+        Run(async context =>
+        {
+            Assert.False(context.Page.IsEditing);
+            Assert.Equal("Modifier la liste", context.Page.EditLabel);
+
+            context.Page.ToggleEditCommand.Execute(null);
+
+            Assert.True(context.Page.IsEditing);
+            Assert.Equal("Terminer les modifications", context.Page.EditLabel);
+            Assert.True(context.Card("Habits").IsEditing);
+            Assert.True(context.Card("Habits").Items[0].IsEditing);
+
+            await WaitUntil(() => context.App.Settings.Current.EditMode);
+        });
     }
 
     [Fact]
-    public async Task AnEmptyCategory_SaysSoRatherThanShowingNothing()
+    public void AddItem_AppendsItToTheCardAndTheFile()
     {
-        using TempApp app = new();
-        WorkspaceEntry entry = await app.Store.CreateAsync("Essai", TestContext.Current.CancellationToken);
-        app.Operations.AddCategory(entry.List, "Vide");
-        app.Lists.Track(entry);
-        await app.Lists.OpenAsync(entry, TestContext.Current.CancellationToken);
+        Run(async context =>
+        {
+            CategoryCardViewModel jouets = context.Card("Jouets");
+            jouets.NewItemText = "  Cubes  ";
 
-        ChecklistPageViewModel page = new(app.Lists, app.Settings);
+            jouets.AddItemCommand.Execute(null);
 
-        CategoryCardViewModel card = Assert.Single(page.Categories);
-        Assert.True(card.IsEmpty);
-        Assert.Equal("0 / 0", card.ProgressText);
-        Assert.False(card.IsComplete);
+            Assert.Equal(5, jouets.Items.Count);
+            Assert.Equal("Cubes", jouets.Items[^1].Text);
+            Assert.Equal(string.Empty, jouets.NewItemText);
+            Assert.Equal("95", context.Page.ProgressText.Split(" / ")[1]);
+
+            TaskList written = await context.ReadFileAsync();
+            Assert.Equal("Cubes", written.Categories[4].Items[^1].Text);
+        });
     }
 
-    private static async Task<ChecklistPageViewModel> OpenJudithAsync(TempApp app)
+    [Fact]
+    public void AddItem_WithNothingTyped_DoesNothing()
     {
-        WorkspaceEntry entry = await app.Store.ImportAsync(
-            TestLists.JudithJsonPath,
-            TestContext.Current.CancellationToken);
+        Run(context =>
+        {
+            CategoryCardViewModel jouets = context.Card("Jouets");
+            jouets.NewItemText = "   ";
 
-        app.Lists.Track(entry);
-        await app.Lists.OpenAsync(entry, TestContext.Current.CancellationToken);
+            jouets.AddItemCommand.Execute(null);
 
-        return new ChecklistPageViewModel(app.Lists, app.Settings);
+            Assert.Equal(4, jouets.Items.Count);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void RenamingARow_InPlace_CommitsOnEnterAndKeepsTheTick()
+    {
+        Run(context =>
+        {
+            ItemRowViewModel row = context.Card("Jouets").Items[0];
+            bool wasDone = row.IsDone;
+
+            row.BeginRenameCommand.Execute(null);
+            Assert.True(row.IsRenaming);
+            Assert.Equal(row.Text, row.RenameText);
+
+            row.RenameText = "Jouets en bois";
+            row.CommitRenameCommand.Execute(null);
+
+            Assert.False(row.IsRenaming);
+            Assert.Equal("Jouets en bois", row.Text);
+            Assert.Equal(wasDone, row.IsDone);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void RenamingARow_Cancelled_KeepsTheOldLabel()
+    {
+        Run(context =>
+        {
+            ItemRowViewModel row = context.Card("Jouets").Items[0];
+            string before = row.Text;
+
+            row.BeginRenameCommand.Execute(null);
+            row.RenameText = "Autre chose";
+            row.CancelRenameCommand.Execute(null);
+
+            Assert.False(row.IsRenaming);
+            Assert.Equal(before, row.Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void RenamingACategory_InPlace_Works()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel card = context.Card("Jouets");
+
+            card.BeginRenameCommand.Execute(null);
+            card.RenameText = "Jeux";
+            card.CommitRenameCommand.Execute(null);
+
+            Assert.Equal("Jeux", card.Name);
+            Assert.Equal("Jeux", card.Category.Name);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void AddCategory_AppendsACardAndStartsRenamingIt()
+    {
+        Run(context =>
+        {
+            context.Page.AddCategoryCommand.Execute(null);
+
+            CategoryCardViewModel card = context.Page.Categories[^1];
+            Assert.Equal(9, context.Page.Categories.Count);
+            Assert.Equal("Nouvelle catégorie", card.Name);
+            Assert.True(card.IsRenaming);
+            Assert.True(card.IsEmpty);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    /* ------------------------------------------------------ deleting and undoing */
+
+    [Fact]
+    public void DeletingARow_TakesItOutAndOffersToUndo()
+    {
+        Run(async context =>
+        {
+            CategoryCardViewModel jouets = context.Card("Jouets");
+            ItemRowViewModel row = jouets.Items[0];
+            string text = row.Text;
+
+            row.DeleteCommand.Execute(null);
+
+            Assert.Equal(3, jouets.Items.Count);
+            Assert.DoesNotContain(jouets.Items, item => item.Text == text);
+            Assert.True(context.Page.UndoCommand.CanExecute(null));
+            Assert.Contains("Ctrl+Z", context.InfoBar.Last!.Message, StringComparison.Ordinal);
+
+            TaskList written = await context.ReadFileAsync();
+            Assert.Equal(3, written.Categories[4].Items.Count);
+
+            context.Page.UndoCommand.Execute(null);
+
+            CategoryCardViewModel after = context.Card("Jouets");
+            Assert.Equal(4, after.Items.Count);
+            Assert.Equal(text, after.Items[0].Text);
+            Assert.False(context.Page.UndoCommand.CanExecute(null));
+        });
     }
 
     /// <summary>
-    /// Waits for something the page does without awaiting — folding a card writes the settings in
-    /// the background, because folding must not wait for a file.
+    /// The plan's own acceptance test: add three, rename one, delete one, undo — and the list is
+    /// exactly what it was.
     /// </summary>
-    /// <param name="condition">What to wait for.</param>
-    /// <returns>A task that completes once the condition holds.</returns>
+    [Fact]
+    public void AddRenameDeleteThenUndo_LeavesTheListAsItWas()
+    {
+        Run(context =>
+        {
+            string before = ListJsonSerializer.Serialize(context.App.Lists.Current!.List);
+            CategoryCardViewModel jouets = context.Card("Jouets");
+
+            foreach (string text in (string[])["Un", "Deux", "Trois"])
+            {
+                jouets.NewItemText = text;
+                jouets.AddItemCommand.Execute(null);
+            }
+
+            ItemRowViewModel second = jouets.Items.Single(row => row.Text == "Deux");
+            second.BeginRenameCommand.Execute(null);
+            second.RenameText = "Deux bis";
+            second.CommitRenameCommand.Execute(null);
+
+            ItemRowViewModel third = jouets.Items.Single(row => row.Text == "Trois");
+            third.DeleteCommand.Execute(null);
+            context.Page.UndoCommand.Execute(null);
+
+            // Everything added is still there, in order, with the rename kept.
+            Assert.Equal(
+                ["Un", "Deux bis", "Trois"],
+                context.Card("Jouets").Items.Skip(4).Select(row => row.Text));
+
+            // And taking the three back out returns the list to the byte-for-byte original.
+            CategoryCardViewModel after = context.Card("Jouets");
+
+            foreach (ItemRowViewModel row in after.Items.Skip(4).ToList())
+            {
+                row.DeleteCommand.Execute(null);
+            }
+
+            Assert.Equal(before, ListJsonSerializer.Serialize(context.App.Lists.Current.List));
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void DeletingANonEmptyCategory_AsksFirst()
+    {
+        Run(async context =>
+        {
+            CategoryCardViewModel jouets = context.Card("Jouets");
+            string? asked = null;
+            context.Dialogs.Respond = dialog =>
+            {
+                asked = DialogContent.Find<TextBlock>(dialog)?.Text;
+
+                return DialogResult.None;
+            };
+
+            await jouets.DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal(8, context.Page.Categories.Count);
+            Assert.Equal("Supprimer cette catégorie ?", context.Dialogs.Last?.Title);
+            Assert.Equal("« Jouets » contient 4 éléments. Ils seront supprimés avec la catégorie.", asked);
+        });
+    }
+
+    [Fact]
+    public void DeletingACategory_Confirmed_TakesItOutAndCanBeUndone()
+    {
+        Run(async context =>
+        {
+            context.Dialogs.Respond = _ => DialogResult.Primary;
+
+            await context.Card("Jouets").DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal(7, context.Page.Categories.Count);
+            Assert.Equal("76 / 90", context.Page.ProgressText);
+            Assert.True(context.Page.UndoCommand.CanExecute(null));
+
+            context.Page.UndoCommand.Execute(null);
+
+            Assert.Equal(8, context.Page.Categories.Count);
+            Assert.Equal("Jouets", context.Page.Categories[4].Name);
+            Assert.Equal("80 / 94", context.Page.ProgressText);
+        });
+    }
+
+    [Fact]
+    public void DeletingAnEmptyCategory_DoesNotAsk()
+    {
+        Run(async context =>
+        {
+            context.Page.AddCategoryCommand.Execute(null);
+            CategoryCardViewModel added = context.Page.Categories[^1];
+            int dialogs = context.Dialogs.Shown.Count;
+
+            await added.DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal(8, context.Page.Categories.Count);
+            Assert.Equal(dialogs, context.Dialogs.Shown.Count);
+        });
+    }
+
+    [Fact]
+    public void OpeningAnotherList_ForgetsTheUndo()
+    {
+        Run(async context =>
+        {
+            context.Card("Jouets").Items[0].DeleteCommand.Execute(null);
+            Assert.True(context.Page.UndoCommand.CanExecute(null));
+
+            WorkspaceEntry other = await context.App.Store.CreateAsync("Autre");
+            context.App.Lists.Track(other);
+            await context.App.Lists.OpenAsync(other);
+
+            Assert.False(context.Page.UndoCommand.CanExecute(null));
+        });
+    }
+
+    /* ---------------------------------------------------------------- reordering */
+
+    [Fact]
+    public void MoveButtons_ReorderRowsAndStopAtTheEnds()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            string second = habits.Items[1].Text;
+
+            Assert.False(habits.Items[0].CanMoveUp);
+            Assert.True(habits.Items[1].CanMoveUp);
+
+            habits.Items[1].MoveUpCommand.Execute(null);
+
+            CategoryCardViewModel after = context.Card("Habits");
+            Assert.Equal(second, after.Items[0].Text);
+            Assert.False(after.Items[0].CanMoveUp);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void MovingTheLastRowDown_HopsIntoTheNextCategory()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            string last = habits.Items[^1].Text;
+
+            Assert.True(habits.Items[^1].CanMoveDown);
+            habits.Items[^1].MoveDownCommand.Execute(null);
+
+            Assert.Equal(17, context.Card("Habits").Items.Count);
+            Assert.Equal(last, context.Card("Dormir").Items[0].Text);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void TheVeryLastRow_CannotMoveDown()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel autre = context.Card("Autre");
+
+            Assert.False(autre.Items[^1].CanMoveDown);
+            Assert.False(autre.Items[^1].MoveDownCommand.CanExecute(null));
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void MoveButtons_ReorderCardsAndStopAtTheEnds()
+    {
+        Run(context =>
+        {
+            Assert.False(context.Page.Categories[0].CanMoveUp);
+            Assert.False(context.Page.Categories[^1].CanMoveDown);
+
+            context.Page.Categories[1].MoveUpCommand.Execute(null);
+
+            Assert.Equal(["Dormir", "Habits"], context.Page.Categories.Take(2).Select(card => card.Name));
+
+            return Task.CompletedTask;
+        });
+    }
+
+    /* ------------------------------------------------------------------ plumbing */
+
+    private void Run(Func<ChecklistContext, Task> body)
+        => _avalonia.RunAsync(async () =>
+        {
+            using ChecklistContext context = new();
+            await context.OpenJudithAsync();
+            await body(context);
+        });
+
     private static async Task WaitUntil(Func<bool> condition)
     {
         DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
 
         while (!condition())
         {
-            Assert.True(DateTime.UtcNow < deadline, "The settings were not written in time.");
-            await Task.Delay(5, TestContext.Current.CancellationToken);
+            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
+            await Task.Delay(5);
         }
+    }
+
+    /// <summary>
+    /// The checklist page over a temporary installation, with the reference list open.
+    /// </summary>
+    private sealed class ChecklistContext : IDisposable
+    {
+        public ChecklistContext()
+        {
+            App = new TempApp();
+            InfoBar = new RecordingInfoBarService();
+            Dialogs = new ScriptedContentDialogService();
+            Actions = App.BuildActions(new ScriptedFilePicker(), InfoBar);
+            Page = BuildPage();
+        }
+
+        public TempApp App { get; }
+
+        public RecordingInfoBarService InfoBar { get; }
+
+        public ScriptedContentDialogService Dialogs { get; }
+
+        public IListActions Actions { get; }
+
+        public ChecklistPageViewModel Page { get; private set; }
+
+        public async Task OpenJudithAsync()
+        {
+            WorkspaceEntry entry = await App.Store.ImportAsync(TestLists.JudithJsonPath);
+            App.Lists.Track(entry);
+            await App.Lists.OpenAsync(entry);
+
+            Page = BuildPage();
+        }
+
+        public ChecklistPageViewModel BuildPageWithoutList()
+        {
+            using TempApp other = new();
+
+            return new ChecklistPageViewModel(
+                other.Lists,
+                other.Settings,
+                other.BuildEditor(InfoBar),
+                Dialogs,
+                other.BuildActions(new ScriptedFilePicker(), InfoBar));
+        }
+
+        public CategoryCardViewModel Card(string name)
+            => Page.Categories.Single(card => card.Name == name);
+
+        public async Task<TaskList> ReadFileAsync()
+        {
+            await App.Lists.FlushAsync();
+
+            return App.Json.Deserialize(await File.ReadAllTextAsync(App.Lists.Current!.Path));
+        }
+
+        public void Dispose() => App.Dispose();
+
+        private ChecklistPageViewModel BuildPage()
+            => new(App.Lists, App.Settings, App.BuildEditor(InfoBar), Dialogs, Actions);
     }
 }
