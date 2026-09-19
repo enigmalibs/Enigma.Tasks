@@ -302,7 +302,7 @@ Acceptance criteria:
 
 ## PHASE08 — Edit mode & undo
 
-**Status:** TODO
+**Status:** DONE
 
 Steps:
 1. An edit-mode toggle in the page header (pencil icon, `Ctrl+E`, persisted) that reveals

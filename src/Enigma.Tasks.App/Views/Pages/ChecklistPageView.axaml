@@ -6,6 +6,11 @@
              x:Class="Enigma.Tasks.App.Views.Pages.ChecklistPageView"
              x:DataType="vm:ChecklistPageViewModel">
 
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Ctrl+E" Command="{Binding ToggleEditCommand}" />
+    <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
+  </UserControl.KeyBindings>
+
   <Panel>
 
     <!-- Nothing open: say so, and say what to do about it. -->
@@ -20,7 +25,7 @@
 
     <DockPanel IsVisible="{Binding HasList}">
 
-      <!-- The header: which list, how far through it is, and the two commands that reuse it. -->
+      <!-- The header: which list, how far through it is, and the commands that reuse it. -->
       <Border DockPanel.Dock="Top"
               Background="{DynamicResource EnigmaSurfaceBrush}"
               BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
@@ -30,10 +35,9 @@
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Grid.Column="0" Classes="pagetitle" Text="{Binding Title}" />
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-              <TextBlock Classes="caption"
-                         Text="{Binding ProgressText}"
-                         Margin="0,0,6,0" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption" Text="{Binding ProgressText}" Margin="0,0,6,0" />
+
               <Button Classes="toolbar"
                       Command="{Binding CheckAllCommand}"
                       ToolTip.Tip="{x:Static res:Strings.CheckAll}"
@@ -46,6 +50,37 @@
                       AutomationProperties.Name="{x:Static res:Strings.UncheckAll}">
                 <ei:Icon Kind="Square" Size="16" />
               </Button>
+
+              <Border Width="1" Margin="4,6" Background="{DynamicResource EnigmaBorderSubtleBrush}" />
+
+              <Button Classes="toolbar"
+                      Command="{Binding UndoCommand}"
+                      ToolTip.Tip="{x:Static res:Strings.Undo}"
+                      AutomationProperties.Name="{x:Static res:Strings.Undo}">
+                <ei:Icon Kind="ArrowCounterClockwise" Size="16" />
+              </Button>
+              <Button Classes="toolbar"
+                      Command="{Binding RenameListCommand}"
+                      IsVisible="{Binding IsEditing}"
+                      ToolTip.Tip="{x:Static res:Strings.RenameList}"
+                      AutomationProperties.Name="{x:Static res:Strings.RenameList}">
+                <ei:Icon Kind="TextAa" Size="16" />
+              </Button>
+              <Button Classes="toolbar"
+                      Command="{Binding AddCategoryCommand}"
+                      IsVisible="{Binding IsEditing}"
+                      ToolTip.Tip="{x:Static res:Strings.AddCategory}"
+                      AutomationProperties.Name="{x:Static res:Strings.AddCategory}">
+                <ei:Icon Kind="FolderPlus" Size="16" />
+              </Button>
+
+              <!-- Edit mode is the one switch on this page, so it gets the one accented control. -->
+              <ToggleButton Classes="segment"
+                            IsChecked="{Binding IsEditing, Mode=TwoWay}"
+                            ToolTip.Tip="{Binding EditLabel}"
+                            AutomationProperties.Name="{Binding EditLabel}">
+                <ei:Icon Kind="PencilSimple" Size="16" />
+              </ToggleButton>
             </StackPanel>
           </Grid>
 
@@ -77,47 +112,98 @@
                 <Border Classes="card" Padding="0" ClipToBounds="True">
                   <StackPanel>
 
-                    <!-- The whole header folds the card: on a list of eight categories, the name
-                         is a much bigger target than the chevron beside it. -->
-                    <Button Classes="cardheader"
-                            Command="{Binding ToggleCollapsedCommand}"
-                            AutomationProperties.Name="{Binding Name}">
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                        <ei:Icon Grid.Column="0"
-                                 Size="14"
-                                 VerticalAlignment="Center"
-                                 Kind="CaretDown"
-                                 IsVisible="{Binding IsExpanded}"
-                                 Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
-                        <ei:Icon Grid.Column="0"
-                                 Size="14"
-                                 VerticalAlignment="Center"
-                                 Kind="CaretRight"
-                                 IsVisible="{Binding IsCollapsed}"
-                                 Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+                    <Grid ColumnDefinitions="*,Auto">
 
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding Name}"
-                                   FontWeight="SemiBold"
-                                   FontSize="15"
+                      <!-- The whole header folds the card: on a list of eight categories, the
+                           name is a much bigger target than the chevron beside it. -->
+                      <Button Grid.Column="0"
+                              Classes="cardheader"
+                              Command="{Binding ToggleCollapsedCommand}"
+                              IsVisible="{Binding IsNotRenaming}"
+                              AutomationProperties.Name="{Binding Name}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                          <ei:Icon Grid.Column="0"
+                                   Size="14"
                                    VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis"
-                                   Foreground="{DynamicResource EnigmaForegroundBrush}" />
+                                   Kind="CaretDown"
+                                   IsVisible="{Binding IsExpanded}"
+                                   Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+                          <ei:Icon Grid.Column="0"
+                                   Size="14"
+                                   VerticalAlignment="Center"
+                                   Kind="CaretRight"
+                                   IsVisible="{Binding IsCollapsed}"
+                                   Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
 
-                        <!-- A finished category says so in colour and in words: the count is the
-                             thing that is read, so it is the thing that changes. -->
-                        <TextBlock Grid.Column="2"
-                                   Classes="caption"
-                                   Text="{Binding ProgressText}"
-                                   VerticalAlignment="Center" />
-                        <ei:Icon Grid.Column="3"
-                                 Kind="CheckCircle"
-                                 Size="16"
-                                 VerticalAlignment="Center"
-                                 IsVisible="{Binding IsComplete}"
-                                 Foreground="{DynamicResource EnigmaSuccessBrush}" />
-                      </Grid>
-                    </Button>
+                          <TextBlock Grid.Column="1"
+                                     Text="{Binding Name}"
+                                     FontWeight="SemiBold"
+                                     FontSize="15"
+                                     VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource EnigmaForegroundBrush}" />
+
+                          <TextBlock Grid.Column="2"
+                                     Classes="caption"
+                                     Text="{Binding ProgressText}"
+                                     VerticalAlignment="Center" />
+                          <ei:Icon Grid.Column="3"
+                                   Kind="CheckCircle"
+                                   Size="16"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding IsComplete}"
+                                   Foreground="{DynamicResource EnigmaSuccessBrush}" />
+                        </Grid>
+                      </Button>
+
+                      <!-- Renaming in place: the heading becomes the box that edits it. -->
+                      <TextBox Grid.Column="0"
+                               Margin="16,10"
+                               Text="{Binding RenameText, Mode=TwoWay}"
+                               IsVisible="{Binding IsRenaming}"
+                               AcceptsReturn="False"
+                               AttachedToVisualTree="OnRenameBoxAttached"
+                               LostFocus="OnRenameBoxLostFocus"
+                               AutomationProperties.Name="{x:Static res:Strings.RenameCategory}">
+                        <TextBox.KeyBindings>
+                          <KeyBinding Gesture="Enter" Command="{Binding CommitRenameCommand}" />
+                          <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}" />
+                        </TextBox.KeyBindings>
+                      </TextBox>
+
+                      <!-- The card's structural controls, hidden until edit mode is on. -->
+                      <StackPanel Grid.Column="1"
+                                  Orientation="Horizontal"
+                                  Spacing="2"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsEditing}">
+                        <Button Classes="toolbar"
+                                Command="{Binding BeginRenameCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.RenameCategory}"
+                                AutomationProperties.Name="{x:Static res:Strings.RenameCategory}">
+                          <ei:Icon Kind="TextAa" Size="14" />
+                        </Button>
+                        <Button Classes="toolbar"
+                                Command="{Binding MoveUpCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.MoveUp}"
+                                AutomationProperties.Name="{x:Static res:Strings.MoveUp}">
+                          <ei:Icon Kind="ArrowUp" Size="14" />
+                        </Button>
+                        <Button Classes="toolbar"
+                                Command="{Binding MoveDownCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.MoveDown}"
+                                AutomationProperties.Name="{x:Static res:Strings.MoveDown}">
+                          <ei:Icon Kind="ArrowDown" Size="14" />
+                        </Button>
+                        <Button Classes="toolbar"
+                                Command="{Binding DeleteCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.DeleteCategory}"
+                                AutomationProperties.Name="{x:Static res:Strings.DeleteCategory}">
+                          <ei:Icon Kind="Trash" Size="14" />
+                        </Button>
+                      </StackPanel>
+                    </Grid>
 
                     <Border Height="1"
                             Background="{DynamicResource EnigmaBorderSubtleBrush}"
@@ -132,17 +218,90 @@
                       <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ItemRowViewModel">
-                            <CheckBox Classes="row"
-                                      IsChecked="{Binding IsDone, Mode=TwoWay}"
-                                      Content="{Binding Text}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                              <CheckBox Grid.Column="0"
+                                        Classes="row"
+                                        IsVisible="{Binding IsNotRenaming}"
+                                        IsChecked="{Binding IsDone, Mode=TwoWay}"
+                                        Content="{Binding Text}" />
+
+                              <TextBox Grid.Column="0"
+                                       Margin="10,2"
+                                       Text="{Binding RenameText, Mode=TwoWay}"
+                                       IsVisible="{Binding IsRenaming}"
+                                       AcceptsReturn="False"
+                                       AttachedToVisualTree="OnRenameBoxAttached"
+                                       LostFocus="OnRenameBoxLostFocus"
+                                       AutomationProperties.Name="{x:Static res:Strings.RenameItem}">
+                                <TextBox.KeyBindings>
+                                  <KeyBinding Gesture="Enter" Command="{Binding CommitRenameCommand}" />
+                                  <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}" />
+                                </TextBox.KeyBindings>
+                              </TextBox>
+
+                              <StackPanel Grid.Column="1"
+                                          Orientation="Horizontal"
+                                          Spacing="2"
+                                          VerticalAlignment="Center"
+                                          IsVisible="{Binding IsEditing}">
+                                <Button Classes="toolbar"
+                                        Command="{Binding BeginRenameCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.RenameItem}"
+                                        AutomationProperties.Name="{x:Static res:Strings.RenameItem}">
+                                  <ei:Icon Kind="TextAa" Size="13" />
+                                </Button>
+                                <Button Classes="toolbar"
+                                        Command="{Binding MoveUpCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.MoveUp}"
+                                        AutomationProperties.Name="{x:Static res:Strings.MoveUp}">
+                                  <ei:Icon Kind="ArrowUp" Size="13" />
+                                </Button>
+                                <Button Classes="toolbar"
+                                        Command="{Binding MoveDownCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.MoveDown}"
+                                        AutomationProperties.Name="{x:Static res:Strings.MoveDown}">
+                                  <ei:Icon Kind="ArrowDown" Size="13" />
+                                </Button>
+                                <Button Classes="toolbar"
+                                        Command="{Binding DeleteCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.DeleteItem}"
+                                        AutomationProperties.Name="{x:Static res:Strings.DeleteItem}">
+                                  <ei:Icon Kind="Trash" Size="13" />
+                                </Button>
+                              </StackPanel>
+                            </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
 
+                      <!-- The quick-add box keeps the focus after Enter, so a category can be
+                           filled in one go without touching the pointer. -->
+                      <Grid ColumnDefinitions="*,Auto"
+                            ColumnSpacing="6"
+                            Margin="10,8,4,0"
+                            IsVisible="{Binding IsEditing}">
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding NewItemText, Mode=TwoWay}"
+                                 PlaceholderText="{x:Static res:Strings.AddItemPlaceholder}"
+                                 AcceptsReturn="False"
+                                 AutomationProperties.Name="{x:Static res:Strings.AddItem}">
+                          <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AddItemCommand}" />
+                          </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1"
+                                Classes="toolbar"
+                                Command="{Binding AddItemCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.AddItem}"
+                                AutomationProperties.Name="{x:Static res:Strings.AddItem}">
+                          <ei:Icon Kind="Plus" Size="14" />
+                        </Button>
+                      </Grid>
+
                       <StackPanel Orientation="Horizontal"
                                   Spacing="4"
                                   Margin="8,6,0,0"
-                                  IsVisible="{Binding !IsEmpty}">
+                                  IsVisible="{Binding IsNotEmpty}">
                         <Button Classes="toolbar"
                                 Command="{Binding CheckAllCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.CheckAll}"

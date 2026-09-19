@@ -81,6 +81,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ISystemInterop, SystemInterop>();
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();
+            services.AddSingleton<IListEditor, ListEditor>();
 
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainWindowViewModel>();

@@ -88,6 +88,13 @@ public sealed class TempApp : IDisposable
         => new ListActions(Store, Lists, picker, infoBar, system ?? new RecordingSystemInterop());
 
     /// <summary>
+    /// Builds the structural editor over this installation.
+    /// </summary>
+    /// <param name="infoBar">Where a deletion is announced.</param>
+    /// <returns>The editor.</returns>
+    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, infoBar);
+
+    /// <summary>
     /// Writes a file straight into the workspace folder, bypassing the store.
     /// </summary>
     /// <param name="fileName">The file's name.</param>

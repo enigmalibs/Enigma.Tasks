@@ -66,6 +66,41 @@ public static class Messages
         };
 
     /// <summary>
+    /// Says an item was deleted, and how to get it back.
+    /// </summary>
+    /// <param name="text">Its label.</param>
+    /// <returns>The sentence.</returns>
+    public static string ItemDeleted(string text)
+        => string.Create(CultureInfo.CurrentCulture, $"« {text} » supprimé. Ctrl+Z pour annuler.");
+
+    /// <summary>
+    /// Says a category was deleted, and how to get it back.
+    /// </summary>
+    /// <param name="name">Its name.</param>
+    /// <returns>The sentence.</returns>
+    public static string CategoryDeleted(string name)
+        => string.Create(CultureInfo.CurrentCulture, $"Catégorie « {name} » supprimée. Ctrl+Z pour annuler.");
+
+    /// <summary>
+    /// Says something deleted was put back.
+    /// </summary>
+    /// <param name="label">What came back.</param>
+    /// <returns>The sentence.</returns>
+    public static string Restored(string label)
+        => string.Create(CultureInfo.CurrentCulture, $"« {label} » a été rétabli.");
+
+    /// <summary>
+    /// Warns what deleting a category would take with it.
+    /// </summary>
+    /// <param name="name">The category's name.</param>
+    /// <param name="items">How many items it holds.</param>
+    /// <returns>The sentence.</returns>
+    public static string ConfirmDeleteCategory(string name, int items)
+        => items == 1
+            ? string.Create(CultureInfo.CurrentCulture, $"« {name} » contient 1 élément. Il sera supprimé avec la catégorie.")
+            : string.Create(CultureInfo.CurrentCulture, $"« {name} » contient {items} éléments. Ils seront supprimés avec la catégorie.");
+
+    /// <summary>
     /// The "12 / 94" a progress indicator shows.
     /// </summary>
     /// <param name="done">How many are ticked.</param>

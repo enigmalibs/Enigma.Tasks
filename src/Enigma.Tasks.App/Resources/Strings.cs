@@ -72,6 +72,56 @@ public static class Strings
     /// <summary>What to do about an empty list.</summary>
     public const string EmptyListHint = "Ajoutez une première catégorie pour commencer.";
 
+    /* ------------------------------------------------------------------ edit mode */
+
+    /// <summary>Label of the control that turns editing on.</summary>
+    public const string EditOn = "Modifier la liste";
+
+    /// <summary>Label of the control that turns editing off.</summary>
+    public const string EditOff = "Terminer les modifications";
+
+    /// <summary>Label of the command that undoes the last deletion.</summary>
+    public const string Undo = "Annuler la suppression";
+
+    /// <summary>Label of the command that adds a category.</summary>
+    public const string AddCategory = "Ajouter une catégorie";
+
+    /// <summary>Label of the command that adds an item.</summary>
+    public const string AddItem = "Ajouter un élément";
+
+    /// <summary>Placeholder of the quick-add box.</summary>
+    public const string AddItemPlaceholder = "Ajouter un élément…";
+
+    /// <summary>Label of the command that renames the list.</summary>
+    public const string RenameList = "Renommer la liste";
+
+    /// <summary>Label of the command that renames a category.</summary>
+    public const string RenameCategory = "Renommer la catégorie";
+
+    /// <summary>Label of the command that renames an item.</summary>
+    public const string RenameItem = "Renommer l’élément";
+
+    /// <summary>Label of the command that deletes a category.</summary>
+    public const string DeleteCategory = "Supprimer la catégorie";
+
+    /// <summary>Label of the command that deletes an item.</summary>
+    public const string DeleteItem = "Supprimer l’élément";
+
+    /// <summary>Label of the command that moves something up.</summary>
+    public const string MoveUp = "Monter";
+
+    /// <summary>Label of the command that moves something down.</summary>
+    public const string MoveDown = "Descendre";
+
+    /// <summary>Title of the category delete confirmation.</summary>
+    public const string ConfirmDeleteCategoryTitle = "Supprimer cette catégorie ?";
+
+    /// <summary>Title of the notification announcing a deletion.</summary>
+    public const string DeletedTitle = "Supprimé";
+
+    /// <summary>The name a new category gets.</summary>
+    public const string NewCategoryName = "Nouvelle catégorie";
+
     /* -------------------------------------------------------------------- settings */
 
     /// <summary>Title of the preferences page.</summary>
