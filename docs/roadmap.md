@@ -8,7 +8,7 @@ completion records live in `docs/done/`.
 | FEATURE-5E3E | Avalonia desktop app for lists     | IN PROGRESS | docs/plan/FEATURE-5E3E.md |
 | - PHASE01    | Solution bootstrap & shared config | DONE        | (in FEATURE-5E3E.md)      |
 | - PHASE02    | Core model, validation, JSON       | DONE        | (in FEATURE-5E3E.md)      |
-| - PHASE03    | Markdown import/export             | TODO        | (in FEATURE-5E3E.md)      |
+| - PHASE03    | Markdown import/export             | DONE        | (in FEATURE-5E3E.md)      |
 | - PHASE04    | Workspace store & settings         | TODO        | (in FEATURE-5E3E.md)      |
 | - PHASE05    | App shell: host, theme, navigation | TODO        | (in FEATURE-5E3E.md)      |
 | - PHASE06    | Lists page & file commands         | TODO        | (in FEATURE-5E3E.md)      |
