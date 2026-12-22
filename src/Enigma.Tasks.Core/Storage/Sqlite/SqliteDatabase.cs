@@ -55,6 +55,15 @@ public sealed class SqliteDatabase
         );
 
         CREATE INDEX ix_items_category ON items (list_id, category_id);
+
+        -- What the one-time import of the JSON files has already dealt with. An empty file name is the
+        -- folder itself: it is finished with. The list may have been deleted since, hence no reference.
+        CREATE TABLE legacy_imports (
+            kind    TEXT NOT NULL,
+            file    TEXT NOT NULL,
+            list_id TEXT NOT NULL,
+            PRIMARY KEY (kind, file)
+        );
         """,
     ];
 

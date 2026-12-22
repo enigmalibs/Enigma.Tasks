@@ -29,7 +29,7 @@ completion records live in `docs/done/`.
 | FEATURE-2B3B | Rename the app to Enigma.Tasks.Desktop  | DONE        | docs/plan/FEATURE-2B3B.md |
 | FEATURE-E6CB | SQLite repository instead of files      | IN PROGRESS | docs/plan/FEATURE-E6CB.md |
 | - PHASE01    | SQLite list repository                  | DONE        | (in FEATURE-E6CB.md)      |
-| - PHASE02    | One-time import of JSON files           | TODO        | (in FEATURE-E6CB.md)      |
+| - PHASE02    | One-time import of JSON files           | DONE        | (in FEATURE-E6CB.md)      |
 | - PHASE03    | Desktop on the database                 | TODO        | (in FEATURE-E6CB.md)      |
 | FEATURE-DFE6 | Android app in this repository          | TODO        | docs/plan/FEATURE-DFE6.md |
 | - PHASE01    | Catalog model & streams in Core         | TODO        | (in FEATURE-DFE6.md)      |

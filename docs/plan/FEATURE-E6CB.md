@@ -49,7 +49,7 @@ from a newer version and a file that is not a database are refused with a messag
 
 ## PHASE02 — One-time import of JSON files
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e6cb-phase02-legacy-import`
 
 1. `Storage/Legacy/LegacyFileImporter`: every `*.json` of a folder into the repository, each file

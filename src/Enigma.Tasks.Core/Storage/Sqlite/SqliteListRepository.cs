@@ -245,7 +245,12 @@ public sealed class SqliteListRepository : IListRepository
         return command;
     }
 
-    private static string KindName(ListKind kind) => kind switch
+    /// <summary>
+    /// What the database calls a kind.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>Its name in the <c>kind</c> columns.</returns>
+    internal static string KindName(ListKind kind) => kind switch
     {
         ListKind.List => "list",
         ListKind.Catalog => "catalog",

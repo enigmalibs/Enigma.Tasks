@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage.Legacy;
 using Enigma.Tasks.Core.Storage.Sqlite;
 
 namespace Enigma.Tasks.Core.UnitTests.Infrastructure;
@@ -39,6 +42,13 @@ public sealed class TempDatabase : IDisposable
     /// </summary>
     /// <returns>A repository that remembers nothing.</returns>
     public SqliteListRepository Reopen() => new(new SqliteDatabase(File));
+
+    /// <summary>
+    /// Builds an importer of earlier versions' files, as the next start of the application does.
+    /// </summary>
+    /// <returns>The importer.</returns>
+    public LegacyFileImporter Importer()
+        => new(new SqliteDatabase(File), new ListJsonSerializer(new ListIdGenerator()));
 
     /// <inheritdoc />
     public void Dispose()
