@@ -4,7 +4,7 @@ Reusable checklist for cutting a new **Enigma.Tasks** version.
 
 Replace `X.Y.Z` with the version being released (e.g. `1.1.0`) throughout. The version lives in
 `Directory.Build.props` (`<Version>`) and covers the whole solution: `Enigma.Tasks.Core` and
-`Enigma.Tasks.App` ship as one application, so they never carry separate numbers.
+`Enigma.Tasks.Desktop` ship as one application, so they never carry separate numbers.
 
 **Nothing here is published to NuGet.** Neither project has a `PackageId`, so there is no `pack`
 step, no `nuget push`, and no package metadata to keep in order. What a release produces is a
@@ -31,7 +31,7 @@ Run from the repository root, on the branch that will be merged:
       build instead (needs `strings`, from binutils; it prints the four-part assembly version, so
       `1.2.0` shows as `1.2.0.0`):
       ```bash
-      strings src/Enigma.Tasks.App/bin/Release/net10.0/Enigma.Tasks.App.dll | grep -m1 '^X\.Y\.Z'
+      strings src/Enigma.Tasks.Desktop/bin/Release/net10.0/Enigma.Tasks.Desktop.dll | grep -m1 '^X\.Y\.Z'
       ```
 
 ## 2. Merge to the default branch
@@ -61,7 +61,7 @@ A release build for a specific platform, with the .NET runtime bundled so the re
 machine that has no .NET installed:
 
 ```bash
-dotnet publish src/Enigma.Tasks.App -c Release -r linux-x64 --self-contained true -o ./artifacts
+dotnet publish src/Enigma.Tasks.Desktop -c Release -r linux-x64 --self-contained true -o ./artifacts
 ```
 
 Substitute the runtime identifier for the target platform — `linux-arm64`, `win-x64`, `osx-arm64`.

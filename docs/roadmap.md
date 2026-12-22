@@ -26,7 +26,7 @@ completion records live in `docs/done/`.
 | - PHASE01    | Version 1.0.0 & release notes           | DONE   | (in FEATURE-393D.md)      |
 | - PHASE02    | Linux install & uninstall scripts       | DONE   | (in FEATURE-393D.md)      |
 | - PHASE03    | Release runbook & README                | DONE   | (in FEATURE-393D.md)      |
-| FEATURE-2B3B | Rename the app to Enigma.Tasks.Desktop  | TODO   | docs/plan/FEATURE-2B3B.md |
+| FEATURE-2B3B | Rename the app to Enigma.Tasks.Desktop  | DONE   | docs/plan/FEATURE-2B3B.md |
 | FEATURE-E6CB | SQLite repository instead of files      | TODO   | docs/plan/FEATURE-E6CB.md |
 | - PHASE01    | SQLite list repository                  | TODO   | (in FEATURE-E6CB.md)      |
 | - PHASE02    | One-time import of JSON files           | TODO   | (in FEATURE-E6CB.md)      |

@@ -1,0 +1,128 @@
+using System;
+using System.IO;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+
+/// <summary>
+/// The application's services over a temporary installation, so a test never touches the real
+/// settings file or the real workspace folder.
+/// </summary>
+public sealed class TempApp : IDisposable
+{
+    private readonly string _installation;
+
+    /// <summary>
+    /// Initialises a new instance and creates the folders.
+    /// </summary>
+    /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
+    public TempApp(TimeSpan? saveDelay = null)
+    {
+        _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
+        Root = Path.Combine(_installation, "lists");
+        Directory.CreateDirectory(Root);
+
+        IListIdGenerator ids = new ListIdGenerator();
+        Operations = new ListOperations(ids);
+        ListJsonSerializer json = new(ids);
+        Json = json;
+
+        Settings = new SettingsService(new SettingsLocation(Path.Combine(_installation, "settings.json"), Root));
+        Store = new WorkspaceStore(Settings, Operations, json, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
+        Lists = new ActiveListService(Store, Scheduler, Settings);
+    }
+
+    /// <summary>
+    /// Gets the folder the lists live in.
+    /// </summary>
+    public string Root { get; }
+
+    /// <summary>
+    /// Gets the model operations.
+    /// </summary>
+    public ListOperations Operations { get; }
+
+    /// <summary>
+    /// Gets the JSON serializer, for a test that wants to read a written file back.
+    /// </summary>
+    public ListJsonSerializer Json { get; }
+
+    /// <summary>
+    /// Gets the settings service.
+    /// </summary>
+    public ISettingsService Settings { get; }
+
+    /// <summary>
+    /// Gets the workspace store.
+    /// </summary>
+    public IWorkspaceStore Store { get; }
+
+    /// <summary>
+    /// Gets the save scheduler.
+    /// </summary>
+    public SaveScheduler Scheduler { get; }
+
+    /// <summary>
+    /// Gets the service the pages observe.
+    /// </summary>
+    public IActiveListService Lists { get; }
+
+    /// <summary>
+    /// Builds the action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <param name="system">What "show me the folder" does.</param>
+    /// <returns>The actions.</returns>
+    public IListActions BuildActions(
+        IFilePicker picker,
+        IInfoBarService infoBar,
+        ISystemInterop? system = null)
+        => new ListActions(Store, Lists, picker, infoBar, system ?? new RecordingSystemInterop());
+
+    /// <summary>
+    /// Builds the structural editor over this installation.
+    /// </summary>
+    /// <param name="infoBar">Where a deletion is announced.</param>
+    /// <returns>The editor.</returns>
+    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, infoBar);
+
+    /// <summary>
+    /// Writes a file straight into the workspace folder, bypassing the store.
+    /// </summary>
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="content">Its content.</param>
+    /// <returns>The full path.</returns>
+    public string WriteRaw(string fileName, string content)
+    {
+        string path = Path.Combine(Root, fileName);
+        File.WriteAllText(path, content);
+
+        return path;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Scheduler.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+        try
+        {
+            if (Directory.Exists(_installation))
+            {
+                Directory.Delete(_installation, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // A temporary directory that survives a test run is the operating system's problem.
+        }
+    }
+}

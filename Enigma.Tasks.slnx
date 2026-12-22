@@ -1,10 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Enigma.Tasks.Core/Enigma.Tasks.Core.csproj" />
-    <Project Path="src/Enigma.Tasks.App/Enigma.Tasks.App.csproj" />
+    <Project Path="src/Enigma.Tasks.Desktop/Enigma.Tasks.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enigma.Tasks.Core.UnitTests/Enigma.Tasks.Core.UnitTests.csproj" />
-    <Project Path="tests/Enigma.Tasks.App.UnitTests/Enigma.Tasks.App.UnitTests.csproj" />
+    <Project Path="tests/Enigma.Tasks.Desktop.UnitTests/Enigma.Tasks.Desktop.UnitTests.csproj" />
   </Folder>
 </Solution>

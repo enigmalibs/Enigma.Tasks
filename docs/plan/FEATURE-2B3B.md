@@ -1,6 +1,6 @@
 # FEATURE-2B3B — Rename the app to Enigma.Tasks.Desktop
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-2b3b-rename-desktop`
 **Run:** feature/2026-12-22-android-sqlite-catalogs

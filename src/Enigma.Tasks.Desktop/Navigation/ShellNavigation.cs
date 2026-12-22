@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Icons.Avalonia;
+using Enigma.Icons.Phosphor;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Desktop.Views.Pages;
+using Microsoft.Extensions.Logging;
+
+namespace Enigma.Tasks.Desktop.Navigation;
+
+/// <summary>
+/// Default <see cref="IShellNavigation"/>. Builds the rail once and resolves every page from the
+/// container.
+/// </summary>
+public sealed class ShellNavigation : IShellNavigation
+{
+    private readonly Dictionary<ShellPage, NavigationItem> _items = [];
+
+    /// <summary>
+    /// Initialises a new instance, building the rail.
+    /// </summary>
+    /// <param name="navigation">The navigation service to drive.</param>
+    /// <param name="services">The container pages are resolved from.</param>
+    /// <param name="logger">
+    /// Receives navigation failures, which the navigation service reports rather than throws —
+    /// not subscribing would make them invisible.
+    /// </param>
+    public ShellNavigation(
+        INavigationService navigation,
+        IServiceProvider services,
+        ILogger<ShellNavigation> logger)
+    {
+        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        Service = navigation;
+        navigation.PageFactory = new ContainerPageFactory(services).Create;
+        navigation.NavigationFailed += (_, e) =>
+            logger.LogError(e.Exception, "Navigation failed during {Phase}", e.Phase);
+
+        Add(
+            navigation.Items,
+            ShellPage.Checklist,
+            Strings.PageChecklist,
+            PhosphorIcon.ListChecks,
+            typeof(ChecklistPageView),
+            typeof(ChecklistPageViewModel));
+
+        Add(
+            navigation.Items,
+            ShellPage.Lists,
+            Strings.PageLists,
+            PhosphorIcon.Cards,
+            typeof(ListsPageView),
+            typeof(ListsPageViewModel));
+
+        Add(
+            navigation.FooterItems,
+            ShellPage.Settings,
+            Strings.PageSettings,
+            PhosphorIcon.Gear,
+            typeof(SettingsPageView),
+            typeof(SettingsPageViewModel));
+    }
+
+    /// <inheritdoc />
+    public INavigationService Service { get; }
+
+    /// <inheritdoc />
+    public ShellPage Current { get; private set; } = ShellPage.Checklist;
+
+    /// <inheritdoc />
+    public void Start(ShellPage page) => GoTo(page);
+
+    /// <inheritdoc />
+    public void GoTo(ShellPage page)
+    {
+        if (_items.TryGetValue(page, out NavigationItem? item))
+        {
+            Service.SelectedItem = item;
+            Current = page;
+        }
+    }
+
+    private void Add(
+        ICollection<NavigationItem> target,
+        ShellPage page,
+        string header,
+        PhosphorIcon icon,
+        Type pageType,
+        Type viewModelType)
+    {
+        NavigationItem item = new()
+        {
+            Header = header,
+            IconData = PhosphorIconSet.Instance.GetGlyph(icon, PhosphorWeight.Regular).ToGeometry(),
+            PageType = pageType,
+            PageViewModelType = viewModelType,
+        };
+
+        _items[page] = item;
+        target.Add(item);
+    }
+}

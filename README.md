@@ -47,14 +47,14 @@ packaging/linux/uninstall.sh        # removes all four; your lists are not touch
 ## Running it from the source tree
 
 ```bash
-dotnet run --project src/Enigma.Tasks.App
+dotnet run --project src/Enigma.Tasks.Desktop
 ```
 
 Or build a copy you can keep:
 
 ```bash
-dotnet publish src/Enigma.Tasks.App -c Release -r linux-x64 --self-contained true -o out
-./out/Enigma.Tasks.App          # out\Enigma.Tasks.App.exe on Windows, with -r win-x64
+dotnet publish src/Enigma.Tasks.Desktop -c Release -r linux-x64 --self-contained true -o out
+./out/Enigma.Tasks.Desktop          # out\Enigma.Tasks.Desktop.exe on Windows, with -r win-x64
 ```
 
 Pass `-r`: without a runtime identifier the publish carries the Skia and HarfBuzz natives for every
@@ -166,7 +166,7 @@ dotnet test --solution Enigma.Tasks.slnx       # 221 tests
 
 ```
 src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the workspace
-src/Enigma.Tasks.App      the Avalonia application: services, ViewModels, views, theme
+src/Enigma.Tasks.Desktop  the Avalonia application: services, ViewModels, views, theme
 tests/                    xUnit v3 suites for both, including headless Avalonia render tests
 packaging/linux/          the installer, the desktop entry and the icons
 docs/                     the roadmap, the plans, a record per completed piece of work, RELEASE.md

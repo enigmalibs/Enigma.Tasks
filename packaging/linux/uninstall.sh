@@ -9,7 +9,9 @@
 set -euo pipefail
 
 readonly APP_ID='enigma-tasks'
-readonly APP_EXE='Enigma.Tasks.App'
+readonly APP_EXE='Enigma.Tasks.Desktop'
+# What the launcher was called in 1.0.0, whose symlink is just as much ours to remove.
+readonly LEGACY_APP_EXE='Enigma.Tasks.App'
 readonly ICON_SIZES=(16 32 48 64 128 256)
 
 data_home=${XDG_DATA_HOME:-$HOME/.local/share}
@@ -77,7 +79,7 @@ fi
 if [[ -L ${symlink} ]]; then
     target=$(readlink -- "${symlink}")
 
-    if [[ ${target} = "${install_dir}/${APP_EXE}" ]]; then
+    if [[ ${target} = "${install_dir}/${APP_EXE}" || ${target} = "${install_dir}/${LEGACY_APP_EXE}" ]]; then
         rm -f -- "${symlink}"
         step "Removed ${symlink}"
         removed=$((removed + 1))
