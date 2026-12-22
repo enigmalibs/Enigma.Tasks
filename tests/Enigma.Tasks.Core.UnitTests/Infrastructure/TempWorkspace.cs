@@ -30,6 +30,7 @@ public sealed class TempWorkspace : IDisposable
 
         Root = Path.Combine(_installation, "lists");
         Directory.CreateDirectory(Root);
+        CatalogRoot = Path.Combine(_installation, "catalogs");
 
         Ids = new SequentialIdGenerator();
         Operations = new ListOperations(Ids);
@@ -38,16 +39,30 @@ public sealed class TempWorkspace : IDisposable
         Location = new DataLocation(
             Path.Combine(_installation, "settings.json"),
             Path.Combine(_installation, "tasks.db"),
-            Root);
+            Root)
+        {
+            LegacyCatalogsPath = CatalogRoot,
+        };
 
         Settings = new SettingsService(Location);
         Store = OpenStore();
+        CatalogStore = OpenCatalogStore();
     }
 
     /// <summary>
     /// Gets the folder an earlier version kept its list files in.
     /// </summary>
     public string Root { get; }
+
+    /// <summary>
+    /// Gets the folder an earlier version kept its catalog files in; not created.
+    /// </summary>
+    public string CatalogRoot { get; }
+
+    /// <summary>
+    /// Gets the store over the catalogs of the same database.
+    /// </summary>
+    public ICatalogStore CatalogStore { get; }
 
     /// <summary>
     /// Gets the folder the whole installation lives in.
@@ -90,6 +105,16 @@ public sealed class TempWorkspace : IDisposable
     /// <returns>A store that remembers nothing.</returns>
     public IWorkspaceStore OpenStore()
         => new WorkspaceStore(
+            new SqliteListRepository(new SqliteDatabase(Location.DatabasePath)),
+            Operations,
+            new ListTextReader(Json, new MarkdownListSerializer(Operations)));
+
+    /// <summary>
+    /// Builds a catalog store over the same database, as the next start of the application does.
+    /// </summary>
+    /// <returns>A store that remembers nothing.</returns>
+    public ICatalogStore OpenCatalogStore()
+        => new CatalogStore(
             new SqliteListRepository(new SqliteDatabase(Location.DatabasePath)),
             Operations,
             new ListTextReader(Json, new MarkdownListSerializer(Operations)));

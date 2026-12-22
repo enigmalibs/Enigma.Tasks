@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
@@ -14,8 +16,19 @@ namespace Enigma.Tasks.Core.Workspace;
 /// <summary>
 /// The default <see cref="IWorkspaceStore"/>, over an <see cref="IListRepository"/>.
 /// </summary>
-public sealed class WorkspaceStore : IWorkspaceStore
+/// <remarks>
+/// Not sealed so <see cref="CatalogStore"/> can reuse every operation over the other kind of list.
+/// </remarks>
+public class WorkspaceStore : IWorkspaceStore
 {
+    /// <summary>
+    /// The largest file an import reads. A list of a few hundred items is a few tens of kilobytes; the
+    /// bound is there so a video picked by mistake is refused instead of being read into memory whole.
+    /// </summary>
+    public const int MaxImportBytes = 4 * 1024 * 1024;
+
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private readonly IListRepository _repository;
     private readonly ListOperations _operations;
     private readonly ListTextReader _reader;
@@ -37,11 +50,16 @@ public sealed class WorkspaceStore : IWorkspaceStore
         _reader = reader;
     }
 
+    /// <summary>
+    /// Gets which kind of list this store holds.
+    /// </summary>
+    protected virtual ListKind Kind => ListKind.List;
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<WorkspaceEntry>> LoadAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<StoredList> stored = await _repository
-            .GetAllAsync(ListKind.List, cancellationToken)
+            .GetAllAsync(Kind, cancellationToken)
             .ConfigureAwait(false);
 
         return [.. stored
@@ -53,6 +71,20 @@ public sealed class WorkspaceStore : IWorkspaceStore
     /// <inheritdoc />
     public Task<WorkspaceEntry> CreateAsync(string? name = null, CancellationToken cancellationToken = default)
         => AddAsync(_operations.CreateList(name), cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+
+        Admit(list);
+
+        WorkspaceEntry entry = new(Guid.CreateVersion7().ToString(), list);
+
+        await _repository.InsertAsync(entry.Id, Kind, list, cancellationToken).ConfigureAwait(false);
+
+        return entry;
+    }
 
     /// <inheritdoc />
     public Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
@@ -67,7 +99,20 @@ public sealed class WorkspaceStore : IWorkspaceStore
     {
         ArgumentException.ThrowIfNullOrEmpty(sourcePath);
 
-        string text = await File.ReadAllTextAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        FileStream source = File.OpenRead(sourcePath);
+
+        await using (source.ConfigureAwait(false))
+        {
+            return await ImportAsync(source, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry> ImportAsync(Stream source, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        string text = await ReadBoundedAsync(source, cancellationToken).ConfigureAwait(false);
 
         return await ImportTextAsync(text, cancellationToken).ConfigureAwait(false);
     }
@@ -86,13 +131,23 @@ public sealed class WorkspaceStore : IWorkspaceStore
         ArgumentNullException.ThrowIfNull(list);
         ArgumentException.ThrowIfNullOrEmpty(destinationPath);
 
-        string content = format == ListFormat.Markdown
-            ? MarkdownListSerializer.Write(list)
-            : ListJsonSerializer.Serialize(list);
-
-        await AtomicFile.WriteAsync(destinationPath, content, cancellationToken).ConfigureAwait(false);
+        await AtomicFile.WriteAsync(destinationPath, Write(list, format), cancellationToken).ConfigureAwait(false);
 
         return destinationPath;
+    }
+
+    /// <inheritdoc />
+    public async Task ExportAsync(
+        TaskList list,
+        Stream destination,
+        ListFormat format,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        await destination.WriteAsync(Utf8NoBom.GetBytes(Write(list, format)), cancellationToken).ConfigureAwait(false);
+        await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -132,12 +187,50 @@ public sealed class WorkspaceStore : IWorkspaceStore
         return _repository.DeleteAsync(entry.Id, cancellationToken);
     }
 
-    private async Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken)
+    /// <summary>
+    /// Prepares a list on its way in — created, added, imported or duplicated — before it is first
+    /// stored. The lists keep one exactly as it comes.
+    /// </summary>
+    /// <param name="list">The incoming list, changed in place.</param>
+    protected virtual void Admit(TaskList list)
     {
-        WorkspaceEntry entry = new(Guid.CreateVersion7().ToString(), list);
+    }
 
-        await _repository.InsertAsync(entry.Id, ListKind.List, list, cancellationToken).ConfigureAwait(false);
+    private static string Write(TaskList list, ListFormat format)
+        => format == ListFormat.Markdown ? MarkdownListSerializer.Write(list) : ListJsonSerializer.Serialize(list);
 
-        return entry;
+    /// <summary>
+    /// Reads a stream as text, refusing it once it passes <see cref="MaxImportBytes"/>.
+    /// </summary>
+    /// <param name="source">The stream to read.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The text, a UTF-8 byte-order mark dropped if there was one.</returns>
+    /// <exception cref="ListValidationException">The stream is larger than the bound.</exception>
+    private static async Task<string> ReadBoundedAsync(Stream source, CancellationToken cancellationToken)
+    {
+        using MemoryStream buffer = new();
+        byte[] chunk = new byte[81920];
+        int read;
+
+        while ((read = await source.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            if (buffer.Length + read > MaxImportBytes)
+            {
+                throw new ListValidationException(new ListValidationError(
+                    "file-too-large",
+                    string.Empty,
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        buffer.Position = 0;
+
+        using StreamReader reader = new(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
     }
 }

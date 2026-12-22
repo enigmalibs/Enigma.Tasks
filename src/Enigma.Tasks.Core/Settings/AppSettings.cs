@@ -16,7 +16,7 @@ public sealed record AppSettings
     /// Gets the theme to paint in.
     /// </summary>
     /// <remarks>
-    /// Dark rather than System by default: the control library defines a Dark and a Light
+    /// Dark rather than System by default, for the desktop: its control library defines a Dark and a Light
     /// dictionary only, so on a desktop whose platform theme cannot be resolved, "follow the
     /// system" would leave the window with no colours at all.
     /// </remarks>

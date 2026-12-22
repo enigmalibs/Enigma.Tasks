@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
@@ -75,6 +76,22 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
 
     /// <inheritdoc />
     public Task<WorkspaceEntry> ImportAsync(string sourcePath, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task<WorkspaceEntry> ImportAsync(Stream source, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task ExportAsync(
+        TaskList list,
+        Stream destination,
+        ListFormat format,
+        CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 
     /// <inheritdoc />

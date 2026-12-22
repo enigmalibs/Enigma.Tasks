@@ -118,6 +118,27 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public async Task WhatTheFileDoesNotSay_IsThisApplicationsDefault()
+    {
+        using TempWorkspace workspace = new();
+        await File.WriteAllTextAsync(
+            workspace.Settings.SettingsPath,
+            """{ "editMode": true, "collapsedCategories": null }""",
+            TestContext.Current.CancellationToken);
+        SettingsService desktop = new(workspace.Location);
+        SettingsService phone = new(workspace.Location, new AppSettings { Theme = ThemePreference.System });
+
+        Assert.Equal(ThemePreference.System, phone.Current.Theme);
+        await desktop.LoadAsync(TestContext.Current.CancellationToken);
+        await phone.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ThemePreference.Dark, desktop.Current.Theme);
+        Assert.Equal(ThemePreference.System, phone.Current.Theme);
+        Assert.True(phone.Current.EditMode);
+        Assert.Empty(phone.Current.CollapsedIn("list-1"));
+    }
+
+    [Fact]
     public void WithCollapsed_RemovesTheEntryWhenNothingIsFolded()
     {
         AppSettings settings = new AppSettings().WithCollapsed("list-1", ["c-1"]);

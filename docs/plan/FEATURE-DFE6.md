@@ -1,6 +1,6 @@
 # FEATURE-DFE6 — Android app in this repository
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-dfe6-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-android-sqlite-catalogs
@@ -36,7 +36,7 @@ catalog", "add from a catalog".
 
 ## PHASE01 — Catalog model & streams in Core
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-dfe6-phase01-core-catalogs`
 
 1. Bump the shared packages.

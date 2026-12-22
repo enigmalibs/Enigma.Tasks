@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
@@ -99,6 +100,33 @@ public sealed class WorkspaceStoreTests : IDisposable
 
         Assert.Equal("Liste Judith", entry.List.Name);
         Assert.Equal(87, ListProgress.Of(Assert.Single(await ReloadAsync()).List).Total);
+    }
+
+    [Fact]
+    public async Task Streams_CarryAListInAndOut_AndAreLeftOpen()
+    {
+        using MemoryStream source = new(await File.ReadAllBytesAsync(TestLists.JudithJsonPath, Token));
+        WorkspaceEntry entry = await Store.ImportAsync(source, Token);
+
+        using MemoryStream destination = new();
+        await Store.ExportAsync(entry.List, destination, ListFormat.Json, Token);
+
+        Assert.Equal(TestLists.ReadJudithJson().TrimEnd('\n'), Encoding.UTF8.GetString(destination.ToArray()));
+        Assert.True(source.CanRead);
+        Assert.True(destination.CanWrite);
+    }
+
+    [Fact]
+    public async Task ImportAsync_RefusesAFileTooLargeToBeAList()
+    {
+        string path = Path.Combine(_workspace.Installation, "video.json");
+        await File.WriteAllBytesAsync(path, new byte[WorkspaceStore.MaxImportBytes + 1], Token);
+
+        ListValidationException refusal = await Assert.ThrowsAsync<ListValidationException>(
+            () => Store.ImportAsync(path, Token));
+
+        Assert.Contains("too large", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(await ReloadAsync());
     }
 
     [Fact]

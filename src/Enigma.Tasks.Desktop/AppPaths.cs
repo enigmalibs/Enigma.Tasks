@@ -1,7 +1,8 @@
 using System;
 using System.IO;
+using Enigma.Tasks.Core.Settings;
 
-namespace Enigma.Tasks.Core.Settings;
+namespace Enigma.Tasks.Desktop;
 
 /// <summary>
 /// Where the application keeps its data when nothing says otherwise.

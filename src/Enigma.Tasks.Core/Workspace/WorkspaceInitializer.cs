@@ -15,6 +15,12 @@ namespace Enigma.Tasks.Core.Workspace;
 /// </summary>
 public sealed class WorkspaceInitializer : IWorkspaceInitializer
 {
+    /// <summary>
+    /// What a catalog's file name was prefixed with where it was used as a key, a list and a catalog
+    /// being free to have files of the same name.
+    /// </summary>
+    private const string CatalogKeyPrefix = "catalog:";
+
     private readonly DataLocation _location;
     private readonly ISettingsService _settings;
     private readonly ILegacyImporter _importer;
@@ -54,23 +60,31 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
             .ImportAsync(new LegacyFolder(folder, ListKind.List), cancellationToken)
             .ConfigureAwait(false);
 
+        LegacyImportResult? catalogs = _location.LegacyCatalogsPath is { } catalogFolder
+            ? await _importer
+                .ImportAsync(new LegacyFolder(catalogFolder, ListKind.Catalog), cancellationToken)
+                .ConfigureAwait(false)
+            : null;
+
+        IReadOnlyList<WorkspaceProblem> problems = [.. lists.Problems, .. catalogs?.Problems ?? []];
+
         // Not only after an import: if the application stopped between the two, this is where the
         // settings catch up.
-        await _settings.UpdateAsync(settings => FollowLists(settings, lists), cancellationToken).ConfigureAwait(false);
+        await _settings.UpdateAsync(settings => Follow(settings, lists, catalogs), cancellationToken).ConfigureAwait(false);
 
         if (lists.IsFinished || folder == _location.LegacyListsPath || Directory.Exists(folder))
         {
-            return lists.Problems;
+            return problems;
         }
 
         // A chosen folder that is not there: a drive that is not mounted, most likely. Worth saying
         // while it explains an empty application, and not at every start for ever after.
         return (await _repository.GetAllAsync(ListKind.List, cancellationToken).ConfigureAwait(false)).Count > 0
-            ? lists.Problems
-            : [new WorkspaceProblem(folder, "This folder cannot be found. Its lists will be imported once it is back.")];
+            ? problems
+            : [.. problems, new WorkspaceProblem(folder, "This folder cannot be found. Its lists will be imported once it is back.")];
     }
 
-    private static AppSettings FollowLists(AppSettings settings, LegacyImportResult lists)
+    private static AppSettings Follow(AppSettings settings, LegacyImportResult lists, LegacyImportResult? catalogs)
     {
         AppSettings updated = settings;
 
@@ -86,11 +100,15 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
             }
         }
 
-        foreach ((string file, IReadOnlyList<string> folded) in settings.CollapsedCategories)
+        foreach ((string key, IReadOnlyList<string> folded) in settings.CollapsedCategories)
         {
-            if (Find(lists.Imported, file) is { } id)
+            string? id = key.StartsWith(CatalogKeyPrefix, StringComparison.Ordinal)
+                ? catalogs is null ? null : Find(catalogs.Imported, key[CatalogKeyPrefix.Length..])
+                : Find(lists.Imported, key);
+
+            if (id is not null)
             {
-                updated = updated.WithCollapsed(file, []).WithCollapsed(id, folded);
+                updated = updated.WithCollapsed(key, []).WithCollapsed(id, folded);
             }
         }
 

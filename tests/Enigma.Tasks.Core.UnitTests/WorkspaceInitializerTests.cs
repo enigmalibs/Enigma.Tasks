@@ -120,6 +120,28 @@ public sealed class WorkspaceInitializerTests : IDisposable
     }
 
     [Fact]
+    public async Task Catalogs_ComeInToo_WithTheirFoldedCategories()
+    {
+        _workspace.WriteRaw("trip.json", Trip);
+        Directory.CreateDirectory(_workspace.CatalogRoot);
+        await File.WriteAllTextAsync(
+            Path.Combine(_workspace.CatalogRoot, "trip.json"),
+            """{"name":"Trips","categories":[{"id":"c-7","name":"Bag","items":[{"text":"Book","done":true}]}]}""",
+            Token);
+        WriteSettings("""{ "collapsedCategories": { "trip.json": ["c-1"], "catalog:trip.json": ["c-7"] } }""");
+
+        (ISettingsService settings, _) = await StartAsync();
+
+        WorkspaceEntry list = Assert.Single(await ListsAsync());
+        WorkspaceEntry catalog = Assert.Single(await _workspace.OpenCatalogStore().LoadAsync(Token));
+        Assert.Equal("Trips", catalog.List.Name);
+        Assert.False(catalog.List.Categories[0].Items[0].Done);
+        Assert.Equal(["c-1"], settings.Current.CollapsedIn(list.Id));
+        Assert.Equal(["c-7"], settings.Current.CollapsedIn(catalog.Id));
+        Assert.Equal(2, settings.Current.CollapsedCategories.Count);
+    }
+
+    [Fact]
     public async Task AFileThatIsNotAList_IsReported()
     {
         string broken = _workspace.WriteRaw("broken.json", "{ nope");

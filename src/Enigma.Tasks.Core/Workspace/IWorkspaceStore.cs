@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
@@ -31,6 +32,14 @@ public interface IWorkspaceStore
     Task<WorkspaceEntry> CreateAsync(string? name = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Adds a list built elsewhere.
+    /// </summary>
+    /// <param name="list">The list; the new entry holds it, not a copy.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>The new entry.</returns>
+    Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Stores what an entry's list holds now. A list deleted in the meantime stays deleted.
     /// </summary>
     /// <param name="entry">The entry to write.</param>
@@ -46,6 +55,14 @@ public interface IWorkspaceStore
     /// <returns>The new entry.</returns>
     /// <remarks>The source file is read and never touched again.</remarks>
     Task<WorkspaceEntry> ImportAsync(string sourcePath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads a list from a stream and adds it to the workspace.
+    /// </summary>
+    /// <param name="source">The file's content, in either format. The caller closes it.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>The new entry.</returns>
+    Task<WorkspaceEntry> ImportAsync(Stream source, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds a list pasted as text to the workspace.
@@ -66,6 +83,20 @@ public interface IWorkspaceStore
     Task<string> ExportAsync(
         TaskList list,
         string destinationPath,
+        ListFormat format,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes a list to a stream.
+    /// </summary>
+    /// <param name="list">The list to export.</param>
+    /// <param name="destination">Where to write it. The caller closes it.</param>
+    /// <param name="format">Which format to write.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>A task that completes once everything is written.</returns>
+    Task ExportAsync(
+        TaskList list,
+        Stream destination,
         ListFormat format,
         CancellationToken cancellationToken = default);
 
