@@ -78,6 +78,27 @@ folder you were using, reopens the one that was open, and leaves the files exact
 are not read or updated after that, so they are yours to keep or delete. A file that is not a list is
 reported and skipped.
 
+## Remote database
+
+On the desktop, the **Settings** page has a *Remote database* card, which saves and tests a connection to a PostgreSQL
+server such as [Neon](https://neon.com), Supabase or your own. **That is all it does for now**: your lists
+stay in the local database, and nothing is sent to the server but the connection test.
+
+- **Paste the connection string** your provider shows, such as
+  `postgresql://user:password@host/database?sslmode=require`, and *Fill in* spreads it over the fields.
+  Or type the host, port, database, user name and password yourself. *Additional parameters* takes
+  anything else in [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as
+  `Timeout=15`.
+- **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
+  pasted string only says `sslmode=require`. For a server without a trusted certificate, set `SSL Mode`
+  yourself in the additional parameters.
+- **The password is never in `settings.json`.** Windows encrypts it for your account (DPAPI). On Linux it
+  goes to the desktop's keyring (GNOME Keyring, KWallet) through the `secret-tool` command: install
+  `libsecret`, or `libsecret-tools` on Debian and Ubuntu. Without it, and on macOS, the password is kept
+  until you close the application and asked for again next time.
+- A saved password is only used for the host, port and user name it was entered for. Change one of them
+  and it is asked for again.
+
 ## Using it on the desktop
 
 - **Tick things off.** Click a row, anywhere on it. The header counts the whole list, each card
@@ -127,8 +148,14 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Add from a catalog…**, in the open list's ⋮ menu, picks more items for it. What the list already
   holds is shown, and cannot be picked twice.
 
-Lists and catalogs are in a SQLite database in the application's private storage, so no permission is
-asked for. To move one between the phone and the desktop, export it on one and import it on the other;
+- **Remote database**, under *Settings*, saves and tests a connection to a PostgreSQL server, as the
+  desktop does: see *Remote database* above. The lists stay on the phone for now. The password is
+  encrypted with a key that never leaves the phone's Android Keystore, so a backup restored on another
+  phone asks for it again.
+
+Lists and catalogs are in a SQLite database in the application's private storage, so Android asks you
+nothing. The application's one permission, network access, is granted at installation and used only for
+the remote database. To move one between the phone and the desktop, export it on one and import it on the other;
 a catalog travels as a list file with nothing ticked. **Uninstalling the application deletes its
 lists**: export the ones you want to keep first.
 
@@ -207,7 +234,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 442 tests
+dotnet test --solution Enigma.Tasks.slnx       # 550 tests
 ```
 
 ```

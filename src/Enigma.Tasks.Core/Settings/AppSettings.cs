@@ -50,6 +50,11 @@ public sealed record AppSettings
         = new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>
+    /// Gets the connection to the remote database; <see langword="null"/> when none is set up.
+    /// </summary>
+    public RemoteDatabaseSettings? RemoteDatabase { get; init; }
+
+    /// <summary>
     /// Returns these settings with one list's folded categories replaced.
     /// </summary>
     /// <param name="listId">The list's identity.</param>

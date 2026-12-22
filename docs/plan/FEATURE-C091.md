@@ -1,8 +1,9 @@
 # FEATURE-C091 — Remote database connection
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-c091-phaseNN-<slug>` (one per phase)
+**Run:** feature/2026-12-22-feature-c091
 
 ## Objective
 
@@ -74,7 +75,7 @@ which is allowed only while host (ignoring case), port and user name equal the s
 
 ## PHASE01 — Connection settings & string builder
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase01-connection-settings`
 
 Core only; neither application changes.
@@ -148,7 +149,7 @@ green, here and in every phase):
 
 ## PHASE02 — Secret store, service & connection test
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase02-secrets-and-test`
 
 Core, plus three registrations in each application. Nothing is visible yet.
@@ -246,7 +247,7 @@ Acceptance:
 
 ## PHASE03 — Desktop password stores
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase03-desktop-password-stores`
 
 1. `Directory.Packages.props`: a new group, commented as Windows password protection (DPAPI), with
@@ -296,7 +297,7 @@ Acceptance:
 
 ## PHASE04 — Desktop settings card
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase04-desktop-settings-card`
 
 1. New `src/Enigma.Tasks.Desktop/ViewModels/Pages/RemoteDatabaseViewModel.cs : ViewModelBase`,
@@ -373,7 +374,7 @@ Acceptance:
 
 ## PHASE05 — Phone remote database page
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase05-phone-page`
 
 `Enigma.Tasks.Mobile` only; it builds and tests without the Android workload.
@@ -431,7 +432,7 @@ Acceptance:
 
 ## PHASE06 — Android Keystore & network permission
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase06-android-keystore`
 
 The head is not built by the solution: build it explicitly (`README.md`, *Building it*).

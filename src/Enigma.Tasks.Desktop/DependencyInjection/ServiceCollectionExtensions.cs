@@ -1,16 +1,19 @@
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.Services.Secrets;
 using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,6 +75,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ICatalogStore, CatalogStore>();
             services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
 
+            services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
+            services.AddSingleton(provider => DesktopSecretStore.Create(
+                provider.GetRequiredService<DataLocation>(),
+                provider.GetRequiredService<ICommandRunner>()));
+            services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();
+            services.AddSingleton<IRemoteDatabaseService, RemoteDatabaseService>();
+
             return services;
         }
 
@@ -111,6 +121,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<CatalogEditorViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<PickItemsPageViewModel>();
+            services.AddSingleton<RemoteDatabaseViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
 
             return services;

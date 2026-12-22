@@ -17,6 +17,11 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   list made from the items you pick in one, *Save as catalog* on a list, and *Add from a catalog…* on
   the open list.
 - **The phone also imports Markdown lists**, as the desktop does.
+- **A connection to a remote PostgreSQL database**, such as Neon, can be saved and tested from the
+  *Settings* page, on the desktop and on the phone. The lists stay in the local database for now. The
+  password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
+- **The Android application now has the network permission** (`INTERNET`), for that connection only.
+  Android grants it at installation, without a question.
 
 ## Breaking Changes
 
@@ -30,6 +35,7 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
 ## Dependencies
 
 - `Microsoft.Data.Sqlite` 10.0.16 and `Enigma.Avalonia.Mobile` 1.3.0 added.
+- `Npgsql` 10.0.4 and `System.Security.Cryptography.ProtectedData` 10.0.16 (desktop) added.
 - The Avalonia packages: 12.1.1 → **12.1.6**, as one set, with `Avalonia.Android`.
 - `Microsoft.Extensions.Hosting` **10.0.15**; `xunit.v3` **4.0.3** and
   `Microsoft.Testing.Extensions.CodeCoverage` **18.12.0** (tests).

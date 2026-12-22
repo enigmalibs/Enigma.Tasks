@@ -139,6 +139,46 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public async Task RemoteDatabase_SurvivesARestartAndHoldsNoPassword()
+    {
+        using TempWorkspace workspace = new();
+        RemoteDatabaseSettings remote = new()
+        {
+            Host = "h",
+            Port = 6543,
+            Database = "d",
+            Username = "u",
+            Parameters = "Timeout=5",
+            PasswordSaved = true,
+        };
+
+        await workspace.Settings.UpdateAsync(
+            settings => settings with { RemoteDatabase = remote },
+            TestContext.Current.CancellationToken);
+
+        SettingsService reopened = new(workspace.Location);
+        Assert.Null(await reopened.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(remote, reopened.Current.RemoteDatabase);
+
+        string file = await File.ReadAllTextAsync(workspace.Settings.SettingsPath, TestContext.Current.CancellationToken);
+        Assert.Contains("\"passwordSaved\"", file, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"password\":", file, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RemoteDatabase_IsNullInAFileThatDoesNotMentionIt()
+    {
+        using TempWorkspace workspace = new();
+        await File.WriteAllTextAsync(
+            workspace.Settings.SettingsPath,
+            """{ "theme": "Light" }""",
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(workspace.Settings.Current.RemoteDatabase);
+    }
+
+    [Fact]
     public void WithCollapsed_RemovesTheEntryWhenNothingIsFolded()
     {
         AppSettings settings = new AppSettings().WithCollapsed("list-1", ["c-1"]);

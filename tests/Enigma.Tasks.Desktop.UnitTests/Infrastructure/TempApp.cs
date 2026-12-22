@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
@@ -11,7 +12,9 @@ using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sqlite;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
@@ -53,6 +56,7 @@ public sealed class TempApp : IDisposable
         Lists = new ActiveListService(Store, Scheduler, Settings);
         CatalogStore = new CatalogStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Catalogs = new ActiveCatalogService(CatalogStore, Settings);
+        Remote = new RemoteDatabaseService(Settings, Secrets, Tester);
     }
 
     /// <summary>
@@ -119,6 +123,30 @@ public sealed class TempApp : IDisposable
     /// Gets the service the catalog pages observe.
     /// </summary>
     public IActiveCatalogService Catalogs { get; }
+
+    /// <summary>
+    /// Gets where the remote database's password is kept: in memory, never in the real keyring.
+    /// </summary>
+    public RecordingSecretStore Secrets { get; } = new();
+
+    /// <summary>
+    /// Gets what answers a connection test.
+    /// </summary>
+    public ScriptedConnectionTester Tester { get; } = new();
+
+    /// <summary>
+    /// Gets the remote connection.
+    /// </summary>
+    public IRemoteDatabaseService Remote { get; }
+
+    /// <summary>
+    /// Builds the remote database card's form over this installation.
+    /// </summary>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <param name="dialogs">What the user answers.</param>
+    /// <returns>The form.</returns>
+    public RemoteDatabaseViewModel BuildRemoteForm(IInfoBarService infoBar, IContentDialogService dialogs)
+        => new(Remote, infoBar, dialogs);
 
     /// <summary>
     /// Builds the action layer over this installation.

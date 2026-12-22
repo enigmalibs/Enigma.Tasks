@@ -40,6 +40,17 @@ public partial class App : Application
     private IHost? _host;
     private string? _settingsWarning;
 
+    /// <summary>
+    /// Gets or sets what the platform's head adds to the container, after the application's own
+    /// registrations so that its win. Set before Avalonia starts.
+    /// </summary>
+    /// <remarks>
+    /// Static because Avalonia constructs this class itself: there is no constructor to hand anything to,
+    /// and a value set before the builder runs cannot arrive too late. It is only a hand-over;
+    /// <see cref="BuildHost"/> reads it once and passes it on as a parameter.
+    /// </remarks>
+    public static Action<IServiceCollection>? PlatformServices { get; set; }
+
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -78,7 +89,7 @@ public partial class App : Application
     {
         HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
 
-        ConfigureServices(builder.Services);
+        ConfigureServices(builder.Services, PlatformServices);
 
         return builder.Build();
     }
@@ -87,12 +98,14 @@ public partial class App : Application
     /// Registers everything the application needs.
     /// </summary>
     /// <param name="services">The collection to register into.</param>
-    internal static void ConfigureServices(IServiceCollection services)
+    /// <param name="platform">What the platform's head adds, last so that its registrations win.</param>
+    internal static void ConfigureServices(IServiceCollection services, Action<IServiceCollection>? platform = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddTasksCore();
         services.AddTasksMobile();
+        platform?.Invoke(services);
     }
 
     /// <summary>

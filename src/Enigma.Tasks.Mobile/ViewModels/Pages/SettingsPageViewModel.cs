@@ -2,7 +2,10 @@ using System;
 using System.Globalization;
 using System.Reflection;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Settings;
@@ -10,7 +13,8 @@ using Enigma.Tasks.Core.Settings;
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
 /// <summary>
-/// Backs the Settings page: the theme, where the lists live, and which version this is.
+/// Backs the Settings page: the theme, where the lists live, the remote database, and which version
+/// this is.
 /// </summary>
 /// <remarks>
 /// <see cref="Theme"/> is the single source of truth; the three <c>Is…Theme</c> properties are its
@@ -30,17 +34,28 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <param name="settings">Where the theme is remembered.</param>
     /// <param name="lists">The lists on the phone, for the storage summary.</param>
     /// <param name="catalogs">The catalogs on the phone, for the storage summary.</param>
-    public SettingsPageViewModel(ISettingsService settings, IActiveListService lists, IActiveCatalogService catalogs)
+    /// <param name="navigation">Opens the Remote database page.</param>
+    public SettingsPageViewModel(
+        ISettingsService settings,
+        IActiveListService lists,
+        IActiveCatalogService catalogs,
+        INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(navigation);
 
         _settings = settings;
         _lists = lists;
         _catalogs = catalogs;
         _lists.EntriesChanged += (_, _) => OnPropertyChanged(nameof(StorageSummary));
         _catalogs.EntriesChanged += (_, _) => OnPropertyChanged(nameof(StorageSummary));
+
+        RemoteDatabaseCommand = new AsyncRelayCommand(() => navigation.PushAsync(ShellPage.RemoteDatabase));
+
+        // Changed is raised on whichever thread wrote the file.
+        _settings.Changed += (_, _) => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(RemoteSummary)));
     }
 
     /// <summary>
@@ -84,6 +99,16 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// </summary>
     public string StorageSummary
         => string.Format(CultureInfo.CurrentCulture, Strings.StorageSummary, _lists.Entries.Count, _catalogs.Entries.Count);
+
+    /// <summary>
+    /// Gets which remote connection is saved, if any.
+    /// </summary>
+    public string RemoteSummary => _settings.Current.RemoteDatabase is { } remote
+        ? RemoteDatabasePageViewModel.Summarise(remote)
+        : Strings.RemoteNotSetUp;
+
+    /// <summary>Gets the command that opens the Remote database page.</summary>
+    public AsyncRelayCommand RemoteDatabaseCommand { get; }
 
     /// <summary>
     /// Gets the version line.

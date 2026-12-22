@@ -39,4 +39,9 @@ public enum ShellPage
     /// The chosen catalog's items, to pick from.
     /// </summary>
     PickItems,
+
+    /// <summary>
+    /// The connection to a remote database.
+    /// </summary>
+    RemoteDatabase,
 }

@@ -11,6 +11,7 @@ using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage.Remote;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -137,6 +138,38 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
         string version = typeof(SettingsPageViewModelTests).Assembly.GetName().Version!.ToString(3);
 
         Assert.Equal("Enigma tasks " + version, app.Get<SettingsPageViewModel>().VersionText);
+    }
+
+    [Fact]
+    public async Task SetUp_OpensTheRemoteDatabasePage()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+
+        await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
+
+        Assert.Equal([ShellPage.RemoteDatabase], ((RecordingNavigation)app.Get<INavigationService>()).Pushed);
+    }
+
+    [Fact]
+    public void TheRemoteSummary_FollowsASave()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+
+        fixture.RunAsync(async () =>
+        {
+            SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+            List<string?> changed = [];
+            page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            Assert.Equal("Not set up.", page.RemoteSummary);
+
+            await app.Get<IRemoteDatabaseService>().SaveAsync(
+                new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u" },
+                "secret");
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("u@h/d", page.RemoteSummary);
+            Assert.Contains(nameof(SettingsPageViewModel.RemoteSummary), changed);
+        });
     }
 
     [Fact]

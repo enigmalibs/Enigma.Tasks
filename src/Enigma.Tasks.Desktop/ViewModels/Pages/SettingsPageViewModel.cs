@@ -34,15 +34,22 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// <param name="settings">What the application remembers.</param>
     /// <param name="location">Where the database is.</param>
     /// <param name="system">Opens the folder it is in.</param>
-    public SettingsPageViewModel(ISettingsService settings, DataLocation location, ISystemInterop system)
+    /// <param name="remote">The remote database card.</param>
+    public SettingsPageViewModel(
+        ISettingsService settings,
+        DataLocation location,
+        ISystemInterop system,
+        RemoteDatabaseViewModel remote)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(system);
+        ArgumentNullException.ThrowIfNull(remote);
 
         _settings = settings;
         _location = location;
         _system = system;
+        Remote = remote;
 
         RevealFolderCommand = new RelayCommand(OnRevealFolder);
 
@@ -87,6 +94,11 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// Gets the file the preferences are kept in.
     /// </summary>
     public string SettingsPath => _settings.SettingsPath;
+
+    /// <summary>
+    /// Gets the form of the remote database card.
+    /// </summary>
+    public RemoteDatabaseViewModel Remote { get; }
 
     /// <summary>
     /// Gets the application's version, for the about card.

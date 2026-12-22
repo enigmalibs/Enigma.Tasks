@@ -89,7 +89,11 @@ public sealed class SettingsPageViewModelTests
         {
             App = new TempApp();
             System = new RecordingSystemInterop();
-            Page = new SettingsPageViewModel(App.Settings, App.Location, System);
+            Page = new SettingsPageViewModel(
+                App.Settings,
+                App.Location,
+                System,
+                App.BuildRemoteForm(new RecordingInfoBarService(), new ScriptedContentDialogService()));
         }
 
         public TempApp App { get; }

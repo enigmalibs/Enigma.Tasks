@@ -291,6 +291,12 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
+  <!-- A form's box, as easy to hit as the buttons around it. -->
+  <Style Selector="TextBox.field">
+    <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
   <!-- A settings choice: a thumb's height, the whole row the target. -->
   <Style Selector="RadioButton.setting">
     <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />

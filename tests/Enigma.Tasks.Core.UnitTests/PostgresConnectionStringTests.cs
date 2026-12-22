@@ -1,0 +1,197 @@
+using System;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage.Remote;
+using Npgsql;
+using Xunit;
+
+namespace Enigma.Tasks.Core.UnitTests;
+
+/// <summary>
+/// The fields, the pasted strings, and what they become.
+/// </summary>
+public sealed class PostgresConnectionStringTests
+{
+    private const string NeonUri =
+        "postgresql://alex:p%40ss%3Bword@ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech/neondb" +
+        "?sslmode=require&channel_binding=require";
+
+    private const string UseTheFields =
+        "Additional parameters cannot set the host, the database, the user name or the password: use the fields.";
+
+    private static readonly RemoteDatabaseSettings _valid = new()
+    {
+        Host = "db.example.org",
+        Port = 6543,
+        Database = "tasks",
+        Username = "alex",
+    };
+
+    [Fact]
+    public void Build_KeepsAPasswordFullOfSeparators()
+    {
+        const string Password = "p;a'ss=\"w=d";
+
+        Assert.Equal(Password, new NpgsqlConnectionStringBuilder(PostgresConnectionString.Build(_valid, Password)).Password);
+    }
+
+    [Fact]
+    public void Build_StartsFromStrictDefaults()
+    {
+        NpgsqlConnectionStringBuilder built = new(PostgresConnectionString.Build(_valid, ""));
+
+        Assert.Equal(SslMode.VerifyFull, built.SslMode);
+        Assert.Equal(GssEncryptionMode.Disable, built.GssEncryptionMode);
+        Assert.Equal("Enigma.Tasks", built.ApplicationName);
+        Assert.Null(built.Password);
+    }
+
+    [Fact]
+    public void Build_LetsTheParametersWinOverTheDefaultsAndTheFieldsOverAll()
+    {
+        NpgsqlConnectionStringBuilder built = new(PostgresConnectionString.Build(
+            _valid with { Parameters = "SSL Mode=Require;Timeout=5;Port=1" },
+            "secret"));
+
+        Assert.Equal(SslMode.Require, built.SslMode);
+        Assert.Equal(5, built.Timeout);
+        Assert.Equal("db.example.org", built.Host);
+        Assert.Equal(6543, built.Port);
+        Assert.Equal("tasks", built.Database);
+        Assert.Equal("alex", built.Username);
+    }
+
+    [Fact]
+    public void Build_RefusesWhatCheckRefuses()
+        => Assert.Throws<ArgumentException>(() => PostgresConnectionString.Build(_valid with { Host = "" }, "secret"));
+
+    [Theory]
+    [InlineData("", 5432, "d", "u", "Enter the server's host name.")]
+    [InlineData("a b", 5432, "d", "u", "Enter the server's host name.")]
+    [InlineData("h", 0, "d", "u", "The port must be a number between 1 and 65535.")]
+    [InlineData("h", 65536, "d", "u", "The port must be a number between 1 and 65535.")]
+    [InlineData("h", 5432, " ", "u", "Enter the database name.")]
+    [InlineData("h", 5432, "d", "", "Enter the user name.")]
+    [InlineData("h", 5432, "d", "u", null)]
+    public void Check_NamesTheFirstProblem(string host, int port, string database, string username, string? expected)
+        => Assert.Equal(
+            expected,
+            PostgresConnectionString.Check(new RemoteDatabaseSettings
+            {
+                Host = host,
+                Port = port,
+                Database = database,
+                Username = username,
+            }));
+
+    [Theory]
+    [InlineData("Password=x")]
+    [InlineData("host=evil")]
+    [InlineData("Database=other")]
+    [InlineData("User Id=bob")]
+    [InlineData("Passfile=/x")]
+    public void Check_KeepsTheFieldsOutOfTheParameters(string parameters)
+        => Assert.Equal(UseTheFields, PostgresConnectionString.Check(_valid with { Parameters = parameters }));
+
+    [Theory]
+    [InlineData("NotAKeyword=1")]
+    [InlineData("Timeout=soon")]
+    [InlineData("nonsense")]
+    public void Check_ReportsParametersNpgsqlRefuses(string parameters)
+        => Assert.StartsWith(
+            "Additional parameters: ",
+            PostgresConnectionString.Check(_valid with { Parameters = parameters }),
+            StringComparison.Ordinal);
+
+    [Fact]
+    public void TryParse_ReadsNeonsUri()
+    {
+        PostgresConnectionImport import = Parse(NeonUri);
+
+        Assert.Equal("ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech", import.Settings.Host);
+        Assert.Equal(5432, import.Settings.Port);
+        Assert.Equal("neondb", import.Settings.Database);
+        Assert.Equal("alex", import.Settings.Username);
+        Assert.Equal("p@ss;word", import.Password);
+        Assert.Empty(import.Ignored);
+
+        NpgsqlConnectionStringBuilder parameters = new(import.Settings.Parameters);
+        Assert.Equal(ChannelBinding.Require, parameters.ChannelBinding);
+        Assert.DoesNotContain("SSL Mode", import.Settings.Parameters, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(PostgresConnectionString.Check(import.Settings));
+    }
+
+    [Fact]
+    public void TryParse_ReadsAUriWithAPortAndAnUnknownParameter()
+    {
+        PostgresConnectionImport import = Parse("postgres://u@h:6543/d?sslmode=disable&foo=bar");
+
+        Assert.Equal(6543, import.Settings.Port);
+        Assert.Null(import.Password);
+        Assert.Equal(SslMode.Disable, new NpgsqlConnectionStringBuilder(import.Settings.Parameters).SslMode);
+        Assert.Equal(["foo"], import.Ignored);
+    }
+
+    [Fact]
+    public void TryParse_CarriesOverWhatNpgsqlHasANameFor()
+    {
+        PostgresConnectionImport import = Parse(
+            "POSTGRESQL://u:p@[::1]/d?options=endpoint%3Dabc&application_name=me&connect_timeout=7&sslmode=verify-ca");
+
+        NpgsqlConnectionStringBuilder parameters = new(import.Settings.Parameters);
+        Assert.Equal("::1", import.Settings.Host);
+        Assert.Equal("endpoint=abc", parameters.Options);
+        Assert.Equal("me", parameters.ApplicationName);
+        Assert.Equal(7, parameters.Timeout);
+        Assert.Equal(SslMode.VerifyCA, parameters.SslMode);
+        Assert.Empty(import.Ignored);
+    }
+
+    [Fact]
+    public void TryParse_IgnoresAValueNpgsqlRefuses()
+    {
+        PostgresConnectionImport import = Parse(
+            "postgres://u@h/d?connect_timeout=99999&channel_binding=maybe&sslmode=sometimes");
+
+        Assert.Null(import.Settings.Parameters);
+        Assert.Equal(["connect_timeout", "channel_binding", "sslmode"], import.Ignored);
+    }
+
+    [Fact]
+    public void TryParse_ReadsNpgsqlsOwnSyntax()
+    {
+        PostgresConnectionImport import = Parse("Host=h;Port=6543;Database=d;Username=u;Password=p;Timeout=5");
+
+        Assert.Equal(
+            new RemoteDatabaseSettings { Host = "h", Port = 6543, Database = "d", Username = "u", Parameters = "Timeout=5" },
+            import.Settings);
+        Assert.Equal("p", import.Password);
+    }
+
+    [Fact]
+    public void TryParse_DoesNotLowerTheDefaultForAPastedRequire()
+        => Assert.Null(Parse("Host=h;Database=d;Username=u;SSL Mode=Require").Settings.Parameters);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("hello")]
+    [InlineData("Timeout=5")]
+    [InlineData("postgres://")]
+    public void TryParse_RefusesAnythingElse(string? text)
+    {
+        Assert.False(PostgresConnectionString.TryParse(text, out PostgresConnectionImport? import, out string? problem));
+        Assert.Null(import);
+        Assert.Equal("This is not a connection string this application understands.", problem);
+    }
+
+    [Fact]
+    public void AnImport_DoesNotPrintItsPassword()
+        => Assert.DoesNotContain("p@ss;word", Parse(NeonUri).ToString(), StringComparison.Ordinal);
+
+    private static PostgresConnectionImport Parse(string text)
+    {
+        Assert.True(PostgresConnectionString.TryParse(text, out PostgresConnectionImport? import, out string? problem), problem);
+
+        return import;
+    }
+}
