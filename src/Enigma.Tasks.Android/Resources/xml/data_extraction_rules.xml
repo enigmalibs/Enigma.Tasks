@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later, for the backup to the cloud and the transfer to a new phone. Say the same in
+     backup_rules.xml, which explains it. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="file" path="Enigma.MobileTasks/secrets" />
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="file" path="Enigma.MobileTasks/secrets" />
+  </device-transfer>
+</data-extraction-rules>

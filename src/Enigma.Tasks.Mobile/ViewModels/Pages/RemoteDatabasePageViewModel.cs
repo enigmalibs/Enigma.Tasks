@@ -19,7 +19,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </summary>
 /// <remarks>
 /// The password only passes through here: it is never read back into its box, which is emptied once the
-/// connection is saved. An empty box means "the password already known".
+/// connection is saved or the page is left. An empty box means "the password already known".
 /// </remarks>
 public sealed class RemoteDatabasePageViewModel : ObservableObject
 {
@@ -131,6 +131,19 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <summary>Gets the command that forgets the connection, after asking.</summary>
     public AsyncRelayCommand RemoveCommand { get; }
 
+    /// <summary>
+    /// Empties the boxes that hold a secret, and leaves the others as they are.
+    /// </summary>
+    /// <remarks>
+    /// Called when the page is left: this form lives as long as the application, and a password that was only
+    /// tested, or a string that was only pasted, would still be there on the next visit.
+    /// </remarks>
+    public void ForgetTypedSecrets()
+    {
+        ConnectionText = string.Empty;
+        Password = string.Empty;
+    }
+
     private void OnFill()
     {
         if (!PostgresConnectionString.TryParse(ConnectionText, out PostgresConnectionImport? import, out string? problem))
@@ -146,13 +159,26 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         // It holds the password in clear, and has served its purpose.
         ConnectionText = string.Empty;
 
-        if (import.Ignored.Count > 0)
+        string warning = Warn(import);
+
+        if (warning.Length > 0)
         {
-            _notifications.Show(string.Format(
-                CultureInfo.CurrentCulture,
-                Strings.RemoteIgnored,
-                string.Join(", ", import.Ignored)));
+            _notifications.Show(warning);
         }
+    }
+
+    /// <summary>
+    /// Says what to know about a pasted string: a server it does not check, and the parameters left out.
+    /// </summary>
+    private static string Warn(PostgresConnectionImport import)
+    {
+        string notChecked = import.ChecksServerIdentity ? string.Empty : Strings.RemoteServerNotChecked;
+        string ignored = import.Ignored.Count == 0
+            ? string.Empty
+            : string.Format(CultureInfo.CurrentCulture, Strings.RemoteIgnored, string.Join(", ", import.Ignored));
+
+        // A notification replaces the one before: both have to be in the same one.
+        return (notChecked + " " + ignored).Trim();
     }
 
     private async Task OnTestAsync(CancellationToken cancellationToken)
@@ -223,18 +249,14 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
-            try
-            {
-                await _remote.RemoveAsync(cancellationToken);
-            }
-            catch (SecretStoreException exception)
-            {
-                // The connection is gone all the same; only its password could not be deleted.
-                _notifications.Show(exception.Message);
-            }
-
+            await _remote.RemoveAsync(cancellationToken);
             Clear();
             await _navigation.GoBackAsync();
+        }
+        catch (SecretStoreException exception)
+        {
+            // The connection stays, so that Remove can be tried again.
+            _notifications.Show(string.Format(CultureInfo.CurrentCulture, Strings.RemoteNotRemoved, exception.Message));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -257,8 +279,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     private void Clear()
     {
         Show(new RemoteDatabaseSettings());
-        ConnectionText = string.Empty;
-        Password = string.Empty;
+        ForgetTypedSecrets();
         RefreshStatus();
     }
 

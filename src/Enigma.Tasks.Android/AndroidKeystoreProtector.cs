@@ -15,8 +15,8 @@ namespace Enigma.Tasks.Android;
 /// </summary>
 /// <remarks>
 /// A blob is the cipher's 12-byte initialisation vector followed by the encrypted secret and its tag.
-/// Android's backup may carry the file to another phone, but never the key: the blob then cannot be
-/// opened, and the password is asked for again.
+/// The file is left out of Android's backups (<c>Resources/xml</c>). One that reached another phone all the
+/// same could not be opened there, since the key stays here: the password would be asked for again.
 /// </remarks>
 public sealed class AndroidKeystoreProtector : ISecretProtector
 {

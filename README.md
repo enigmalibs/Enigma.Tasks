@@ -88,16 +88,18 @@ stay in the local database, and nothing is sent to the server but the connection
   `postgresql://user:password@host/database?sslmode=require`, and *Fill in* spreads it over the fields.
   Or type the host, port, database, user name and password yourself. *Additional parameters* takes
   anything else in [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as
-  `Timeout=15`.
+  `Timeout=15`, except `SSL Password`: it would be saved in clear.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
   pasted string only says `sslmode=require`. For a server without a trusted certificate, set `SSL Mode`
-  yourself in the additional parameters.
+  yourself in the additional parameters. The password is then only given to a server that uses SCRAM,
+  PostgreSQL's default since version 14, which never sends it as it is. For an older server, also set
+  `Require Auth`, such as `Require Auth=MD5`.
 - **The password is never in `settings.json`.** Windows encrypts it for your account (DPAPI). On Linux it
   goes to the desktop's keyring (GNOME Keyring, KWallet) through the `secret-tool` command: install
   `libsecret`, or `libsecret-tools` on Debian and Ubuntu. Without it, and on macOS, the password is kept
   until you close the application and asked for again next time.
-- A saved password is only used for the host, port and user name it was entered for. Change one of them
-  and it is asked for again.
+- A saved password is only used for the host, port and user name it was entered for. Change one of them, or
+  set a weaker `SSL Mode`, and it is asked for again.
 
 [database/postgresql/create-database.sql](database/postgresql/create-database.sql) creates the tables that lists
 and catalogs need on such a server. The applications do not use them yet. Run it once, in an empty database, in your
@@ -155,8 +157,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 
 - **Remote database**, under *Settings*, saves and tests a connection to a PostgreSQL server, as the
   desktop does: see *Remote database* above. The lists stay on the phone for now. The password is
-  encrypted with a key that never leaves the phone's Android Keystore, so a backup restored on another
-  phone asks for it again.
+  encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
+  backups, so a phone restored from one asks for it again.
 
 Lists and catalogs are in a SQLite database in the application's private storage, so Android asks you
 nothing. The application's one permission, network access, is granted at installation and used only for

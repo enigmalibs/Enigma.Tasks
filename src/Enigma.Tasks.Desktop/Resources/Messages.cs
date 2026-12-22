@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.Resources;
@@ -198,10 +200,37 @@ public static class Messages
         => string.Create(CultureInfo.CurrentCulture, $"{username}@{host}/{database}.");
 
     /// <summary>
-    /// Says which parameters of a pasted connection string were left out.
+    /// Says what to know about a pasted connection string: a server it does not check, and the parameters
+    /// left out.
     /// </summary>
-    /// <param name="names">Their names.</param>
-    /// <returns>The sentence.</returns>
-    public static string RemoteIgnored(IReadOnlyList<string> names)
-        => string.Create(CultureInfo.CurrentCulture, $"Not carried over: {string.Join(", ", names)}.");
+    /// <param name="import">What the string says.</param>
+    /// <returns>The sentences, or <see langword="null"/> when there is nothing to say.</returns>
+    public static string? RemoteImported(PostgresConnectionImport import)
+    {
+        ArgumentNullException.ThrowIfNull(import);
+
+        List<string> sentences = [];
+
+        if (!import.ChecksServerIdentity)
+        {
+            sentences.Add(Strings.RemoteServerNotChecked);
+        }
+
+        if (import.Ignored.Count > 0)
+        {
+            sentences.Add(string.Create(
+                CultureInfo.CurrentCulture,
+                $"Not carried over: {string.Join(", ", import.Ignored)}."));
+        }
+
+        return sentences.Count == 0 ? null : string.Join(' ', sentences);
+    }
+
+    /// <summary>
+    /// Says that a connection stays because its password could not be deleted.
+    /// </summary>
+    /// <param name="reason">Why not, as a sentence.</param>
+    /// <returns>The sentences.</returns>
+    public static string RemoteNotRemoved(string reason)
+        => string.Create(CultureInfo.CurrentCulture, $"Nothing was removed: the password is still stored. {reason}");
 }

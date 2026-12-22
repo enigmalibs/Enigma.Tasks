@@ -1,8 +1,9 @@
 # CODE-REVIEW-875C — Password handling security
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-875c-phaseNN-<slug>` (one per phase)
+**Run:** review/2026-12-22-code-review-875c
 
 ## Objective
 
@@ -32,7 +33,7 @@ on how the remote database's password is entered, kept and sent, on Windows, Lin
 
 ## PHASE01 — [High] Bind the password to its server
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase01-bind-password`
 **Finding:** SEC-01
 
@@ -54,7 +55,7 @@ Acceptance:
 
 ## PHASE02 — [High] Never weaken TLS silently
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase02-tls-downgrade`
 **Finding:** SEC-02 (the reuse of the saved password is closed by PHASE01)
 
@@ -73,7 +74,7 @@ Acceptance:
 
 ## PHASE03 — [High] Run secret-tool by full path
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase03-command-path`
 **Finding:** SEC-03
 
@@ -91,7 +92,7 @@ Acceptance:
 
 ## PHASE04 — [High] Refuse SSL Password in settings
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase04-ssl-password`
 **Finding:** SEC-04
 
@@ -106,7 +107,7 @@ Acceptance:
 
 ## PHASE05 — [Medium] Mask the pasted string
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase05-mask-paste`
 **Finding:** SEC-05
 
@@ -117,7 +118,7 @@ Acceptance: render tests on both platforms find the box masked, and *Fill in* st
 
 ## PHASE06 — [Medium] A removal that can be retried
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase06-removal`
 **Finding:** SEC-06
 
@@ -132,7 +133,7 @@ attempt with a working store removes both.
 
 ## PHASE07 — [Low] Forget typed secrets on leaving
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase07-forget-typed`
 **Finding:** SEC-07
 
@@ -145,7 +146,7 @@ phone, switching to another application and back keeps what was typed.
 
 ## PHASE08 — [Low] Keep secrets out of phone backups
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase08-backup-rules`
 **Finding:** SEC-08
 
@@ -160,7 +161,7 @@ files; a backup and restore on an emulator brings the lists back and no `secrets
 
 ## PHASE09 — [Low] Wipe clear-text buffers
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase09-wipe-buffers`
 **Finding:** SEC-09
 

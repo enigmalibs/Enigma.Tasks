@@ -67,24 +67,18 @@ public static class PostgresConnectionString
             throw new ArgumentException(problem, nameof(settings));
         }
 
-        NpgsqlConnectionStringBuilder defaults = new()
-        {
-            // Npgsql's own default neither requires encryption nor checks who answers.
-            SslMode = SslMode.VerifyFull,
+        NpgsqlConnectionStringBuilder builder = WithDefaults(settings.Parameters);
+        builder.Host = settings.Host;
+        builder.Port = settings.Port;
+        builder.Database = settings.Database;
+        builder.Username = settings.Username;
 
-            // Never used here, and trying it loads a library Android and many Linux machines lack.
-            GssEncryptionMode = GssEncryptionMode.Disable,
-            ApplicationName = "Enigma.Tasks",
-        };
-
-        // A key given twice takes its last value, so the parameters win over the defaults.
-        NpgsqlConnectionStringBuilder builder = new(defaults.ConnectionString + ";" + settings.Parameters)
+        // Without a checked certificate anybody on the way can answer as the server, and has the password if
+        // it is sent as it is: SCRAM proves it is known without giving it away.
+        if (builder.SslMode < SslMode.VerifyCA && string.IsNullOrEmpty(builder.RequireAuth))
         {
-            Host = settings.Host,
-            Port = settings.Port,
-            Database = settings.Database,
-            Username = settings.Username,
-        };
+            builder.RequireAuth = "ScramSHA256";
+        }
 
         if (password.Length > 0)
         {
@@ -93,6 +87,14 @@ public static class PostgresConnectionString
 
         return builder.ConnectionString;
     }
+
+    /// <summary>
+    /// Tells how a connection is protected, the default included.
+    /// </summary>
+    /// <param name="settings">The connection; <see cref="Check"/> finds nothing wrong with it.</param>
+    /// <returns>The mode <see cref="Build"/> uses.</returns>
+    internal static SslMode EffectiveSslMode(RemoteDatabaseSettings settings)
+        => WithDefaults(settings.Parameters).SslMode;
 
     /// <summary>
     /// Reads a pasted connection string: a <c>postgresql://</c> URI or Npgsql's <c>Key=Value;</c> syntax.
@@ -117,6 +119,22 @@ public static class PostgresConnectionString
         return import is not null;
     }
 
+    private static NpgsqlConnectionStringBuilder WithDefaults(string? parameters)
+    {
+        NpgsqlConnectionStringBuilder defaults = new()
+        {
+            // Npgsql's own default neither requires encryption nor checks who answers.
+            SslMode = SslMode.VerifyFull,
+
+            // Never used here, and trying it loads a library Android and many Linux machines lack.
+            GssEncryptionMode = GssEncryptionMode.Disable,
+            ApplicationName = "Enigma.Tasks",
+        };
+
+        // A key given twice takes its last value, so the parameters win over the defaults.
+        return new NpgsqlConnectionStringBuilder(defaults.ConnectionString + ";" + parameters);
+    }
+
     private static string? CheckParameters(string? parameters)
     {
         NpgsqlConnectionStringBuilder parsed;
@@ -136,8 +154,14 @@ public static class PostgresConnectionString
             parsed.Password is not null ||
             parsed.Passfile is not null;
 
-        return setsAField
-            ? "Additional parameters cannot set the host, the database, the user name or the password: use the fields."
+        if (setsAField)
+        {
+            return "Additional parameters cannot set the host, the database, the user name or the password: use the fields.";
+        }
+
+        // The parameters go to the settings file, which is plain text.
+        return parsed.SslPassword is not null
+            ? "Additional parameters cannot set SSL Password: it would be saved in clear."
             : null;
     }
 
@@ -269,7 +293,10 @@ public static class PostgresConnectionString
         };
         string? password = NullIfEmpty(builder.Password);
 
-        foreach (string key in (string[])["Host", "Port", "Database", "Username", "Password", "Passfile"])
+        // The client key's password: there is no safe place for it, so it is left out, and its name is said.
+        string[] ignored = builder.SslPassword is null ? [] : ["SSL Password"];
+
+        foreach (string key in (string[])["Host", "Port", "Database", "Username", "Password", "Passfile", "SSL Password"])
         {
             builder.Remove(key);
         }
@@ -283,7 +310,7 @@ public static class PostgresConnectionString
         return new PostgresConnectionImport(
             settings with { Parameters = NullIfEmpty(builder.ConnectionString) },
             password,
-            []);
+            ignored);
     }
 
     private static string? NullIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;

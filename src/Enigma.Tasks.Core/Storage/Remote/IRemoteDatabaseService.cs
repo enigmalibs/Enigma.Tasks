@@ -8,9 +8,9 @@ namespace Enigma.Tasks.Core.Storage.Remote;
 /// The application's one connection to a remote database: its settings, its password, and whether it works.
 /// </summary>
 /// <remarks>
-/// Where a password is asked for, an empty one means "the one already known". It is only used while the
-/// host, the port and the user name are those of the saved connection: a password is never sent to a
-/// server it was not entered for.
+/// Where a password is asked for, an empty one means "the one already known". It is only used for the
+/// host, the port and the user name it was entered for, over a connection at least as well protected: a
+/// password is never sent to a server it was not entered for, whatever the settings file says.
 /// </remarks>
 public interface IRemoteDatabaseService
 {
@@ -51,13 +51,15 @@ public interface IRemoteDatabaseService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Forgets the connection and its password.
+    /// Forgets the connection and its password, the password first.
     /// </summary>
     /// <param name="cancellationToken">Cancels the removal.</param>
     /// <returns>A task that completes once both are gone.</returns>
     /// <exception cref="Security.SecretStoreException">
-    /// The connection is forgotten, but its password could not be deleted.
+    /// The saved password could not be deleted. The connection is as it was, so the removal can be tried again.
     /// </exception>
+    /// <exception cref="System.IO.IOException">The settings file could not be written.</exception>
+    /// <exception cref="System.UnauthorizedAccessException">The settings file could not be written.</exception>
     Task RemoveAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

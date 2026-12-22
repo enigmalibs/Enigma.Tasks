@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Enigma.Tasks.Core.Settings;
+using Npgsql;
 
 namespace Enigma.Tasks.Core.Storage.Remote;
 
@@ -14,6 +15,13 @@ public sealed record PostgresConnectionImport(
     string? Password,
     IReadOnlyList<string> Ignored)
 {
+    /// <summary>
+    /// Gets a value indicating whether the connection makes sure that the server is the one it names. The
+    /// default does; a pasted string can ask for less.
+    /// </summary>
+    public bool ChecksServerIdentity
+        => PostgresConnectionString.EffectiveSslMode(Settings) >= SslMode.VerifyFull;
+
     /// <summary>
     /// Describes the import without its password, which a generated description would print.
     /// </summary>

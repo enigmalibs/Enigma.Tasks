@@ -59,8 +59,10 @@
           <StackPanel Spacing="12"
                       DataContext="{Binding Remote}"
                       x:DataType="vm:RemoteDatabaseViewModel">
+            <!-- Masked: the pasted string holds the password. -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <TextBox Text="{Binding ConnectionText, Mode=TwoWay}"
+                       PasswordChar="•"
                        PlaceholderText="{x:Static res:Strings.RemotePasteHint}"
                        AutomationProperties.Name="{x:Static res:Strings.RemotePaste}" />
               <Button Grid.Column="1"

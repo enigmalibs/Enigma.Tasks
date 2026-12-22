@@ -12,7 +12,9 @@ public interface ICommandRunner
     /// <summary>
     /// Runs a program and waits for it.
     /// </summary>
-    /// <param name="fileName">The program.</param>
+    /// <param name="fileName">
+    /// The program: its full path, or its name alone, which is looked for in the absolute folders of <c>PATH</c>.
+    /// </param>
     /// <param name="arguments">Its arguments, visible to every user of the machine: never a secret.</param>
     /// <param name="standardInput">What it reads on its standard input, if anything.</param>
     /// <param name="cancellationToken">Ends the program.</param>

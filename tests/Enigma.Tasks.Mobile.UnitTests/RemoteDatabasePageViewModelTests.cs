@@ -83,6 +83,20 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Assert.Equal("h", Page.Host);
     }
 
+    [Theory]
+    [InlineData("postgres://u@h/d?sslmode=require", null)]
+    [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
+    [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
+    [InlineData("Host=h;Database=d;Username=u;SSL Password=KEYPASS", "Not carried over: SSL Password.")]
+    public void FillingIn_WarnsAboutAnUncheckedServerAndWhatItLeftOut(string text, string? warning)
+    {
+        Page.ConnectionText = text;
+
+        Page.FillCommand.Execute(null);
+
+        Assert.Equal(warning is null ? [] : [warning], _notifications.Shown);
+    }
+
     [Fact]
     public async Task Saving_KeepsTheConnectionAndGoesBack()
     {
@@ -92,7 +106,10 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         await SaveAsync();
 
         Assert.Equal(new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", PasswordSaved = true }, Saved);
-        Assert.Equal("secret", _secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+        Assert.Contains(
+            "\"secret\"",
+            _secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+            StringComparison.Ordinal);
         Assert.Empty(Page.Password);
         Assert.Equal("u@h/d. The password is kept by the phone's secure storage.", Page.StatusText);
         Assert.Equal(Strings.RemotePasswordKeep, Page.PasswordPlaceholder);
@@ -112,7 +129,10 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
 
         Assert.Equal("other", Saved?.Database);
         Assert.Equal("h", Saved?.Host);
-        Assert.Equal("secret", _secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+        Assert.Contains(
+            "\"secret\"",
+            _secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+            StringComparison.Ordinal);
         Assert.Equal("Enter the password for this server.", _notifications.Shown[^1]);
         Assert.Equal(2, _navigation.Backs);
     }
@@ -188,7 +208,7 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Removing_SaysWhenThePasswordCouldNotBeDeleted()
+    public async Task ARemovalThatCannotDeleteThePassword_StaysOnThePageAndCanBeTriedAgain()
     {
         await SaveAsync();
         _dialogs.Answer = true;
@@ -196,8 +216,19 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
 
         await Page.RemoveCommand.ExecuteAsync(null);
 
-        Assert.Equal("The storage is broken.", _notifications.Shown[^1]);
+        Assert.Equal(
+            "Nothing was removed: the password is still stored. The storage is broken.",
+            _notifications.Shown[^1]);
+        Assert.NotNull(Saved);
+        Assert.Equal(("h", "d", "u"), (Page.Host, Page.Database, Page.Username));
+        Assert.True(Page.RemoveCommand.CanExecute(null));
+        Assert.Equal(1, _navigation.Backs);
+
+        _secrets.Failure = null;
+        await Page.RemoveCommand.ExecuteAsync(null);
+
         Assert.Null(Saved);
+        Assert.Empty(_secrets.Secrets);
         Assert.Equal(2, _navigation.Backs);
     }
 

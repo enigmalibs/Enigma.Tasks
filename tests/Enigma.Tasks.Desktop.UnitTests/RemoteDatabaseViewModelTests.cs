@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -77,6 +79,26 @@ public sealed class RemoteDatabaseViewModelTests
         });
     }
 
+    [Theory]
+    [InlineData("postgres://u@h/d?sslmode=require", null)]
+    [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
+    [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
+    [InlineData("Host=h;Database=d;Username=u;SSL Password=KEYPASS", "Not carried over: SSL Password.")]
+    public void FillingIn_WarnsAboutAnUncheckedServerAndWhatItLeftOut(string text, string? warning)
+    {
+        Run(context =>
+        {
+            context.Form.ConnectionText = text;
+
+            context.Form.FillCommand.Execute(null);
+
+            Assert.Equal(warning, context.InfoBar.Last?.Message);
+            Assert.Equal(warning is null ? 0 : 1, context.InfoBar.Shown.Count);
+
+            return Task.CompletedTask;
+        });
+    }
+
     [Fact]
     public void Saving_KeepsTheConnectionAndItsPasswordAndEmptiesTheBox()
     {
@@ -88,7 +110,10 @@ public sealed class RemoteDatabaseViewModelTests
             await SaveAsync(context);
 
             Assert.Equal("h", context.App.Settings.Current.RemoteDatabase?.Host);
-            Assert.Equal("secret", context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+            Assert.Contains(
+                "\"secret\"",
+                context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+                StringComparison.Ordinal);
             Assert.Equal("h", context.Form.Host);
             Assert.Empty(context.Form.Password);
             Assert.Equal(Strings.RemotePasswordKeep, context.Form.PasswordPlaceholder);
@@ -128,7 +153,10 @@ public sealed class RemoteDatabaseViewModelTests
             context.Form.Database = "other";
             await context.Form.SaveCommand.ExecuteAsync(null);
             Assert.Equal("other", context.App.Settings.Current.RemoteDatabase?.Database);
-            Assert.Equal("secret", context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+            Assert.Contains(
+                "\"secret\"",
+                context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+                StringComparison.Ordinal);
 
             context.Form.Host = "elsewhere";
             await context.Form.SaveCommand.ExecuteAsync(null);
@@ -198,7 +226,7 @@ public sealed class RemoteDatabaseViewModelTests
     }
 
     [Fact]
-    public void Removing_WarnsWhenThePasswordCouldNotBeDeleted()
+    public void ARemovalThatCannotDeleteThePassword_KeepsTheFormAndCanBeTriedAgain()
     {
         Run(async context =>
         {
@@ -208,9 +236,20 @@ public sealed class RemoteDatabaseViewModelTests
 
             await context.Form.RemoveCommand.ExecuteAsync(null);
 
-            AssertReported(context, InfoBarSeverity.Warning, "The keyring did not answer.");
+            AssertReported(
+                context,
+                InfoBarSeverity.Error,
+                "Nothing was removed: the password is still stored. The keyring did not answer.");
+            Assert.Equal(("h", "d", "u"), (context.Form.Host, context.Form.Database, context.Form.Username));
+            Assert.True(context.Form.IsConfigured);
+            Assert.True(context.Form.RemoveCommand.CanExecute(null));
+
+            context.App.Secrets.Failure = null;
+            await context.Form.RemoveCommand.ExecuteAsync(null);
+
             Assert.False(context.Form.IsConfigured);
             Assert.Empty(context.Form.Host);
+            Assert.Empty(context.App.Secrets.Secrets);
         });
     }
 
@@ -243,11 +282,8 @@ public sealed class RemoteDatabaseViewModelTests
     [Fact]
     public void TheCard_ShowsTheForm()
     {
-        Run(context =>
+        Run(async context =>
         {
-            context.Form.ConnectionText = NeonUri;
-            context.Form.FillCommand.Execute(null);
-
             // The narrowest window the shell allows.
             Window window = new()
             {
@@ -277,9 +313,25 @@ public sealed class RemoteDatabaseViewModelTests
 
                 TextBox[] boxes = [.. card.GetVisualDescendants().OfType<TextBox>()];
                 Assert.Equal(7, boxes.Length);
+
+                // Pasting into the masked box works, copying out of it does not.
+                await window.Clipboard!.SetTextAsync(NeonUri);
+                boxes[0].Focus();
+                boxes[0].Paste();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(NeonUri, context.Form.ConnectionText);
+                boxes[0].SelectAll();
+                Assert.False(boxes[0].CanCopy);
+                card.GetVisualDescendants()
+                    .OfType<Button>()
+                    .Single(button => button.Command == context.Form.FillCommand)
+                    .Command!.Execute(null);
                 Assert.Equal("neondb", boxes[3].Text);
                 Assert.Equal("p@ss;word", boxes[5].Text);
-                Assert.NotEqual(default, boxes[5].PasswordChar);
+                Assert.True(string.IsNullOrEmpty(boxes[0].Text));
+
+                // The pasted string and the password are masked, and nothing else.
+                Assert.Equal([0, 5], Enumerable.Range(0, boxes.Length).Where(index => boxes[index].PasswordChar != default));
                 Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60));
                 Assert.Equal(4, card.GetVisualDescendants().OfType<Button>().Count(button => button.Command is not null));
             }
@@ -287,8 +339,6 @@ public sealed class RemoteDatabaseViewModelTests
             {
                 window.Close();
             }
-
-            return Task.CompletedTask;
         });
     }
 

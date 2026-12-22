@@ -377,6 +377,10 @@ public static class Strings
     /// <summary>The button that spreads the pasted string over the fields.</summary>
     public const string RemoteFill = "Fill in";
 
+    /// <summary>The warning when a pasted string asks for less than a checked certificate.</summary>
+    public const string RemoteServerNotChecked =
+        "The server's identity will not be checked: see SSL Mode in the additional parameters.";
+
     /// <summary>The label of the host name.</summary>
     public const string RemoteHost = "Host";
 

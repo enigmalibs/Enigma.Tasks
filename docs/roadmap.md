@@ -47,13 +47,13 @@ completion records live in `docs/done/`.
 | - PHASE05        | Phone remote database page              | DONE   | (in FEATURE-C091.md)          |
 | - PHASE06        | Android Keystore & network permission   | DONE   | (in FEATURE-C091.md)          |
 | FEATURE-7A44     | PostgreSQL database creation script     | DONE   | docs/plan/FEATURE-7A44.md     |
-| CODE-REVIEW-875C | Password handling security              | TODO   | docs/plan/CODE-REVIEW-875C.md |
-| - PHASE01        | [High] Bind the password to its server  | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE02        | [High] Never weaken TLS silently        | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE03        | [High] Run secret-tool by full path     | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE04        | [High] Refuse SSL Password in settings  | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE05        | [Medium] Mask the pasted string         | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE06        | [Medium] A removal that can be retried  | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE07        | [Low] Forget typed secrets on leaving   | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE08        | [Low] Keep secrets out of phone backups | TODO   | (in CODE-REVIEW-875C.md)      |
-| - PHASE09        | [Low] Wipe clear-text buffers           | TODO   | (in CODE-REVIEW-875C.md)      |
+| CODE-REVIEW-875C | Password handling security              | DONE   | docs/plan/CODE-REVIEW-875C.md |
+| - PHASE01        | [High] Bind the password to its server  | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE02        | [High] Never weaken TLS silently        | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE03        | [High] Run secret-tool by full path     | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE04        | [High] Refuse SSL Password in settings  | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE05        | [Medium] Mask the pasted string         | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE06        | [Medium] A removal that can be retried  | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE07        | [Low] Forget typed secrets on leaving   | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE08        | [Low] Keep secrets out of phone backups | DONE   | (in CODE-REVIEW-875C.md)      |
+| - PHASE09        | [Low] Wipe clear-text buffers           | DONE   | (in CODE-REVIEW-875C.md)      |

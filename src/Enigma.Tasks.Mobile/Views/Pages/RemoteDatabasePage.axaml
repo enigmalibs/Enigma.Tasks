@@ -11,12 +11,14 @@
   <ScrollViewer>
     <StackPanel Margin="16,12,16,32" Spacing="12">
 
-      <!-- The quick way: what the provider's dashboard copies, spread over the fields below. -->
+      <!-- The quick way: what the provider's dashboard copies, spread over the fields below. Masked: it
+           holds the password. -->
       <Border Classes="card">
         <StackPanel Spacing="12">
           <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
           <TextBox Classes="field"
                    Text="{Binding ConnectionText, Mode=TwoWay}"
+                   PasswordChar="•"
                    PlaceholderText="{x:Static res:Strings.RemotePasteHint}"
                    TextInputOptions.ContentType="Url"
                    TextInputOptions.IsSensitive="True"

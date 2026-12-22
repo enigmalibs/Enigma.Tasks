@@ -60,6 +60,37 @@ public sealed class PostgresConnectionStringTests
         Assert.Equal("alex", built.Username);
     }
 
+    [Theory]
+    [InlineData(null, SslMode.VerifyFull)]
+    [InlineData("Timeout=5", SslMode.VerifyFull)]
+    [InlineData("SSL Mode=Require", SslMode.Require)]
+    [InlineData("sslmode=disable", SslMode.Disable)]
+    [InlineData("SSL Mode=", SslMode.Prefer)]
+    public void EffectiveSslMode_IsTheOneBuildUses(string? parameters, SslMode expected)
+    {
+        RemoteDatabaseSettings settings = _valid with { Parameters = parameters };
+
+        Assert.Equal(expected, PostgresConnectionString.EffectiveSslMode(settings));
+        Assert.Equal(expected, new NpgsqlConnectionStringBuilder(PostgresConnectionString.Build(settings, "x")).SslMode);
+    }
+
+    [Theory]
+    [InlineData("SSL Mode=Disable", "ScramSHA256")]
+    [InlineData("SSL Mode=Allow", "ScramSHA256")]
+    [InlineData("SSL Mode=Prefer", "ScramSHA256")]
+    [InlineData("SSL Mode=", "ScramSHA256")]
+    [InlineData("SSL Mode=Require", "ScramSHA256")]
+    [InlineData("SSL Mode=Require;Require Auth=", "ScramSHA256")]
+    [InlineData("SSL Mode=Require;Require Auth=MD5", "MD5")]
+    [InlineData("SSL Mode=VerifyCA", null)]
+    [InlineData("SSL Mode=VerifyFull", null)]
+    [InlineData(null, null)]
+    public void Build_DemandsScramWhereTheCertificateIsNotChecked(string? parameters, string? expected)
+        => Assert.Equal(
+            expected,
+            new NpgsqlConnectionStringBuilder(
+                PostgresConnectionString.Build(_valid with { Parameters = parameters }, "secret")).RequireAuth);
+
     [Fact]
     public void Build_RefusesWhatCheckRefuses()
         => Assert.Throws<ArgumentException>(() => PostgresConnectionString.Build(_valid with { Host = "" }, "secret"));
@@ -91,6 +122,14 @@ public sealed class PostgresConnectionStringTests
     [InlineData("Passfile=/x")]
     public void Check_KeepsTheFieldsOutOfTheParameters(string parameters)
         => Assert.Equal(UseTheFields, PostgresConnectionString.Check(_valid with { Parameters = parameters }));
+
+    [Theory]
+    [InlineData("SSL Password=KEYPASS")]
+    [InlineData("SSL Certificate=/c.pfx;sslpassword=KEYPASS")]
+    public void Check_RefusesTheClientKeysPassword(string parameters)
+        => Assert.Equal(
+            "Additional parameters cannot set SSL Password: it would be saved in clear.",
+            PostgresConnectionString.Check(_valid with { Parameters = parameters }));
 
     [Theory]
     [InlineData("NotAKeyword=1")]
@@ -168,8 +207,36 @@ public sealed class PostgresConnectionStringTests
     }
 
     [Fact]
+    public void TryParse_LeavesTheClientKeysPasswordOutAndNamesIt()
+    {
+        PostgresConnectionImport import = Parse(
+            "Host=h;Database=d;Username=u;Password=p;SSL Certificate=/c.pfx;SslPassword=KEYPASS");
+
+        Assert.Equal(
+            new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", Parameters = "SSL Certificate=/c.pfx" },
+            import.Settings);
+        Assert.Equal("p", import.Password);
+        Assert.Equal(["SSL Password"], import.Ignored);
+        Assert.Null(PostgresConnectionString.Check(import.Settings));
+        Assert.Equal(["sslpassword"], Parse("postgres://u@h/d?sslpassword=KEYPASS").Ignored);
+    }
+
+    [Fact]
     public void TryParse_DoesNotLowerTheDefaultForAPastedRequire()
         => Assert.Null(Parse("Host=h;Database=d;Username=u;SSL Mode=Require").Settings.Parameters);
+
+    [Theory]
+    [InlineData("postgres://u@h/d", true)]
+    [InlineData("postgres://u@h/d?sslmode=require", true)]
+    [InlineData("postgres://u@h/d?sslmode=verify-full", true)]
+    [InlineData("postgres://u@h/d?sslmode=verify-ca", false)]
+    [InlineData("postgres://u@h/d?sslmode=prefer", false)]
+    [InlineData("postgres://u@h/d?sslmode=allow", false)]
+    [InlineData("postgres://u@h/d?sslmode=disable", false)]
+    [InlineData("Host=h;SSL Mode=Require", true)]
+    [InlineData("Host=h;SSL Mode=Prefer", false)]
+    public void AnImport_SaysWhetherTheServerIsChecked(string text, bool expected)
+        => Assert.Equal(expected, Parse(text).ChecksServerIdentity);
 
     [Theory]
     [InlineData(null)]

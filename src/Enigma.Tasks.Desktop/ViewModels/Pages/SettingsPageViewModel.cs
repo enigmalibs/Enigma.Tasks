@@ -109,6 +109,14 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// <summary>Gets the command that shows the database's folder in the file manager.</summary>
     public RelayCommand RevealFolderCommand { get; }
 
+    /// <inheritdoc />
+    public override Task<bool> OnDisappearingAsync()
+    {
+        Remote.ForgetTypedSecrets();
+
+        return base.OnDisappearingAsync();
+    }
+
     private void OnRevealFolder()
     {
         if (Path.GetDirectoryName(DatabasePath) is { Length: > 0 } folder)
