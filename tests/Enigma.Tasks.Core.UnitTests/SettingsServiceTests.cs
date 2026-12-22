@@ -21,8 +21,8 @@ public sealed class SettingsServiceTests
 
         Assert.Null(warning);
         Assert.Equal(ThemePreference.Dark, workspace.Settings.Current.Theme);
-        Assert.Equal(workspace.Root, workspace.Settings.Current.WorkspacePath);
-        Assert.Null(workspace.Settings.Current.LastListFile);
+        Assert.Null(workspace.Settings.Current.WorkspacePath);
+        Assert.Null(workspace.Settings.Current.LastListId);
         Assert.False(workspace.Settings.Current.EditMode);
     }
 
@@ -34,7 +34,7 @@ public sealed class SettingsServiceTests
         workspace.Settings.Changed += (_, e) => announced = e.Settings;
 
         await workspace.Settings.UpdateAsync(
-            settings => settings with { Theme = ThemePreference.Light, LastListFile = "liste-judith.json" },
+            settings => settings with { Theme = ThemePreference.Light, LastListId = "list-1" },
             TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(workspace.Settings.SettingsPath));
@@ -54,19 +54,19 @@ public sealed class SettingsServiceTests
             settings => (settings with
             {
                 Theme = ThemePreference.System,
-                LastListFile = "liste-judith.json",
+                LastListId = "list-1",
                 EditMode = true,
-            }).WithCollapsed("liste-judith.json", ["c-1", "c-2"]),
+            }).WithCollapsed("list-1", ["c-1", "c-2"]),
             TestContext.Current.CancellationToken);
 
-        SettingsService reopened = new(new SettingsLocation(workspace.Settings.SettingsPath, workspace.Root));
+        SettingsService reopened = new(workspace.Location);
         Assert.Null(await reopened.LoadAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(ThemePreference.System, reopened.Current.Theme);
-        Assert.Equal("liste-judith.json", reopened.Current.LastListFile);
+        Assert.Equal("list-1", reopened.Current.LastListId);
         Assert.True(reopened.Current.EditMode);
-        Assert.Equal(["c-1", "c-2"], reopened.Current.CollapsedIn("liste-judith.json"));
-        Assert.Empty(reopened.Current.CollapsedIn("autre.json"));
+        Assert.Equal(["c-1", "c-2"], reopened.Current.CollapsedIn("list-1"));
+        Assert.Empty(reopened.Current.CollapsedIn("list-2"));
     }
 
     [Fact]
@@ -101,27 +101,49 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public async Task LoadAsync_WithNoWorkspaceInTheFile_UsesTheDefaultFolder()
+    public async Task LoadAsync_ReadsAFileOfVersion1()
     {
         using TempWorkspace workspace = new();
         Directory.CreateDirectory(Path.GetDirectoryName(workspace.Settings.SettingsPath)!);
         await File.WriteAllTextAsync(
             workspace.Settings.SettingsPath,
-            """{ "theme": "Light" }""",
+            """{ "theme": "Light", "workspacePath": "/lists", "lastListFile": "trip.json" }""",
             TestContext.Current.CancellationToken);
 
         Assert.Null(await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(ThemePreference.Light, workspace.Settings.Current.Theme);
-        Assert.Equal(workspace.Root, workspace.Settings.Current.WorkspacePath);
+        Assert.Equal("/lists", workspace.Settings.Current.WorkspacePath);
+        Assert.Equal("trip.json", workspace.Settings.Current.LastListFile);
+    }
+
+    [Fact]
+    public async Task WhatTheFileDoesNotSay_IsThisApplicationsDefault()
+    {
+        using TempWorkspace workspace = new();
+        await File.WriteAllTextAsync(
+            workspace.Settings.SettingsPath,
+            """{ "editMode": true, "collapsedCategories": null }""",
+            TestContext.Current.CancellationToken);
+        SettingsService desktop = new(workspace.Location);
+        SettingsService phone = new(workspace.Location, new AppSettings { Theme = ThemePreference.System });
+
+        Assert.Equal(ThemePreference.System, phone.Current.Theme);
+        await desktop.LoadAsync(TestContext.Current.CancellationToken);
+        await phone.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ThemePreference.Dark, desktop.Current.Theme);
+        Assert.Equal(ThemePreference.System, phone.Current.Theme);
+        Assert.True(phone.Current.EditMode);
+        Assert.Empty(phone.Current.CollapsedIn("list-1"));
     }
 
     [Fact]
     public void WithCollapsed_RemovesTheEntryWhenNothingIsFolded()
     {
-        AppSettings settings = new AppSettings().WithCollapsed("a.json", ["c-1"]);
+        AppSettings settings = new AppSettings().WithCollapsed("list-1", ["c-1"]);
 
         Assert.Single(settings.CollapsedCategories);
-        Assert.Empty(settings.WithCollapsed("a.json", []).CollapsedCategories);
+        Assert.Empty(settings.WithCollapsed("list-1", []).CollapsedCategories);
     }
 }

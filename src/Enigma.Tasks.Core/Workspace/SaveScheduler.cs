@@ -17,8 +17,9 @@ namespace Enigma.Tasks.Core.Workspace;
 /// the pending one, and closing the application flushes whatever is still waiting.
 /// </para>
 /// <para>
-/// Pending writes are keyed by file path, so several lists can be waiting at once without
-/// stepping on each other.
+/// Pending writes are keyed by list, so several can be waiting at once without stepping on each
+/// other. They are written one after the other, from a copy taken when their turn is decided: the
+/// list itself belongs to the interface, which goes on changing it.
 /// </para>
 /// </remarks>
 public sealed class SaveScheduler : IAsyncDisposable, IDisposable
@@ -26,7 +27,8 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     private readonly IWorkspaceStore _store;
     private readonly TimeSpan _delay;
     private readonly Lock _gate = new();
-    private readonly Dictionary<string, Pending> _pending = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
+    private Task _writes = Task.CompletedTask;
 
     /// <summary>
     /// Initialises a new instance.
@@ -80,13 +82,13 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
 
         lock (_gate)
         {
-            if (_pending.TryGetValue(entry.Path, out Pending? existing))
+            if (_pending.TryGetValue(entry.Id, out Pending? existing))
             {
                 existing.Cancellation.Cancel();
             }
 
             pending = new Pending(entry);
-            _pending[entry.Path] = pending;
+            _pending[entry.Id] = pending;
         }
 
         _ = WaitThenWriteAsync(pending);
@@ -99,19 +101,24 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <returns>A task that completes once every pending list is on disk.</returns>
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
-        List<Pending> waiting;
+        Task writes;
 
         lock (_gate)
         {
-            waiting = [.. _pending.Values];
+            foreach (Pending pending in _pending.Values)
+            {
+                pending.Cancellation.Cancel();
+                Enqueue(pending.Entry, cancellationToken);
+            }
+
             _pending.Clear();
+
+            // Including a write that had already started: closing the application right after it began
+            // must not cut it short.
+            writes = _writes;
         }
 
-        foreach (Pending pending in waiting)
-        {
-            pending.Cancellation.Cancel();
-            await WriteAsync(pending.Entry, cancellationToken).ConfigureAwait(false);
-        }
+        await writes.ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -151,7 +158,9 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     {
         try
         {
-            await Task.Delay(_delay, pending.Cancellation.Token).ConfigureAwait(false);
+            // Back on the thread that scheduled it, when it has a context: the one that changes the
+            // list, and so the one that can copy it.
+            await Task.Delay(_delay, pending.Cancellation.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -161,19 +170,29 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
 
         lock (_gate)
         {
-            if (!_pending.TryGetValue(pending.Entry.Path, out Pending? current) || current != pending)
+            if (!_pending.TryGetValue(pending.Entry.Id, out Pending? current) || current != pending)
             {
                 return;
             }
 
-            _pending.Remove(pending.Entry.Path);
+            _pending.Remove(pending.Entry.Id);
+            Enqueue(pending.Entry, CancellationToken.None);
         }
-
-        await WriteAsync(pending.Entry, CancellationToken.None).ConfigureAwait(false);
     }
 
-    private async Task WriteAsync(WorkspaceEntry entry, CancellationToken cancellationToken)
+    /// <summary>
+    /// Copies a list and writes the copy once the writes before it are done. The caller holds the gate.
+    /// </summary>
+    /// <param name="entry">The list.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    private void Enqueue(WorkspaceEntry entry, CancellationToken cancellationToken)
+        => _writes = WriteAsync(_writes, new WorkspaceEntry(entry.Id, entry.List.Snapshot()), cancellationToken);
+
+    private async Task WriteAsync(Task previous, WorkspaceEntry entry, CancellationToken cancellationToken)
     {
+        // A cancelled flush says nothing about this write.
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
         try
         {
             await _store.SaveAsync(entry, cancellationToken).ConfigureAwait(false);

@@ -1,0 +1,406 @@
+using System;
+using System.IO;
+using System.Linq;
+using Avalonia.Controls;
+using Enigma.Avalonia.Desktop.Controls.ContentDialog;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Core.Storage;
+using Xunit;
+
+namespace Enigma.Tasks.Desktop.UnitTests;
+
+/// <summary>
+/// The library page: creating, opening, importing, exporting, copying, renaming and deleting a
+/// list — with what is stored checked at every step.
+/// </summary>
+/// <remarks>
+/// Headless, because the dialogs these commands raise are built out of real controls.
+/// </remarks>
+[Collection(HeadlessCollection.Name)]
+public sealed class ListsPageViewModelTests
+{
+    private readonly HeadlessAvaloniaFixture _avalonia;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="avalonia">The shared headless platform.</param>
+    public ListsPageViewModelTests(HeadlessAvaloniaFixture avalonia) => _avalonia = avalonia;
+
+    /* ------------------------------------------------------------------ creating */
+
+    [Fact]
+    public void NewList_CreatesOpensAndShowsIt()
+    {
+        Run(async context =>
+        {
+            await context.Page.NewListCommand.ExecuteAsync(null);
+
+            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            Assert.Equal("New list", card.Name);
+            Assert.Equal("New list", (await context.App.StoredAsync(card.Entry.Id))?.Name);
+            Assert.True(card.IsOpen);
+            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            Assert.False(context.Page.IsEmpty);
+        });
+    }
+
+    /* ----------------------------------------------------------------- importing */
+
+    [Fact]
+    public void ImportFile_StoresTheListUnchanged()
+    {
+        Run(async context =>
+        {
+            string source = TestLists.JudithJsonPath;
+            context.Picker.OpenPath = source;
+
+            await context.Page.ImportFileCommand.ExecuteAsync(null);
+
+            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            Assert.Equal("Liste Judith", card.Name);
+            Assert.Equal("8 categories · 94 items", card.Composition);
+            Assert.Equal("80 / 94", card.ProgressText);
+
+            Assert.Equal(TestLists.ReadJudithJson().TrimEnd('\n'), await StoredJsonAsync(context, card));
+
+            // And the file that was imported has not been touched.
+            Assert.Equal(TestLists.ReadJudithJson(), await File.ReadAllTextAsync(source));
+
+            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            Assert.Equal(InfoBarSeverity.Success, Assert.Single(context.InfoBar.Shown).Severity);
+        });
+    }
+
+    [Fact]
+    public void ImportFile_ReadsAMarkdownListToo()
+    {
+        Run(async context =>
+        {
+            context.Picker.OpenPath = TestLists.JudithMarkdownPath;
+
+            await context.Page.ImportFileCommand.ExecuteAsync(null);
+
+            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            Assert.Equal("Liste Judith", card.Name);
+            Assert.Equal("0 / 87", card.ProgressText);
+        });
+    }
+
+    [Fact]
+    public void ImportFile_OfABrokenFile_ReportsItAndChangesNothing()
+    {
+        Run(async context =>
+        {
+            context.Picker.OpenPath = context.App.WriteRaw("cassee.json", "{ \"categories\": [");
+
+            await context.Page.ImportFileCommand.ExecuteAsync(null);
+
+            Assert.Empty(context.Page.Cards);
+            InfoBar bar = Assert.Single(context.InfoBar.Shown);
+            Assert.Equal(InfoBarSeverity.Error, bar.Severity);
+            Assert.Contains("cassee.json", bar.Message, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ImportFile_Cancelled_SaysNothingAndDoesNothing()
+    {
+        Run(async context =>
+        {
+            context.Picker.OpenPath = null;
+
+            await context.Page.ImportFileCommand.ExecuteAsync(null);
+
+            Assert.Empty(context.Page.Cards);
+            Assert.Empty(context.InfoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void PasteList_ReadsWhatWasPasted()
+    {
+        Run(async context =>
+        {
+            context.Dialogs.Respond = dialog =>
+            {
+                TextBox box = Assert.IsType<TextBox>(DialogContent.Find<TextBox>(dialog));
+                box.Text = "# Collée\n\n## Une\n\n- [x] A\n- [ ] B\n";
+
+                return DialogResult.Primary;
+            };
+
+            await context.Page.PasteListCommand.ExecuteAsync(null);
+
+            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            Assert.Equal("Collée", card.Name);
+            Assert.Equal("1 / 2", card.ProgressText);
+            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+        });
+    }
+
+    [Fact]
+    public void PasteList_Dismissed_DoesNothing()
+    {
+        Run(async context =>
+        {
+            context.Dialogs.Respond = _ => DialogResult.None;
+
+            await context.Page.PasteListCommand.ExecuteAsync(null);
+
+            Assert.Empty(context.Page.Cards);
+        });
+    }
+
+    /* ----------------------------------------------------------------- exporting */
+
+    [Fact]
+    public void ExportJson_WritesTheFileTheWebAppWouldHaveWritten()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            string destination = Path.Combine(context.App.Root, "..", "export", "copie.json");
+            context.Picker.SavePath = destination;
+
+            await card.ExportJsonCommand.ExecuteAsync(null);
+
+            Assert.Equal("liste-judith.json", context.Picker.SuggestedFileName);
+            Assert.Equal(ListFormat.Json, context.Picker.SuggestedFormat);
+            Assert.Equal(TestLists.ReadJudithJson().TrimEnd('\n'), await File.ReadAllTextAsync(destination));
+        });
+    }
+
+    [Fact]
+    public void ExportMarkdown_WritesTheCanonicalMarkdown()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            string destination = Path.Combine(context.App.Root, "..", "export", "copie.md");
+            context.Picker.SavePath = destination;
+
+            await card.ExportMarkdownCommand.ExecuteAsync(null);
+
+            Assert.Equal("liste-judith.md", context.Picker.SuggestedFileName);
+            Assert.Equal(ListFormat.Markdown, context.Picker.SuggestedFormat);
+
+            string markdown = await File.ReadAllTextAsync(destination);
+            Assert.StartsWith("# Liste Judith\n\n## Habits\n\n- [x] Bodys\n", markdown, StringComparison.Ordinal);
+            Assert.EndsWith("\n", markdown, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void Export_Cancelled_WritesNothing()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            context.Picker.SavePath = null;
+            int before = context.InfoBar.Shown.Count;
+
+            await card.ExportJsonCommand.ExecuteAsync(null);
+
+            Assert.Equal(before, context.InfoBar.Shown.Count);
+        });
+    }
+
+    /* ------------------------------------------------------ copying and renaming */
+
+    [Fact]
+    public void Duplicate_MakesASecondList()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+
+            await card.DuplicateCommand.ExecuteAsync(null);
+
+            Assert.Equal(2, context.Page.Cards.Count);
+            ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copy)", StringComparison.Ordinal));
+            Assert.NotNull(await context.App.StoredAsync(copy.Entry.Id));
+            Assert.NotNull(await context.App.StoredAsync(card.Entry.Id));
+            Assert.NotEqual(card.Entry.List.Categories[0].Id, copy.Entry.List.Categories[0].Id);
+        });
+    }
+
+    [Fact]
+    public void Rename_RenamesTheList()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            context.Dialogs.Respond = dialog =>
+            {
+                TextBox box = Assert.IsType<TextBox>(DialogContent.Find<TextBox>(dialog));
+                Assert.Equal("Liste Judith", box.Text);
+                box.Text = "Vacances d'été";
+
+                return DialogResult.Primary;
+            };
+
+            await card.RenameCommand.ExecuteAsync(null);
+
+            Assert.Equal("Vacances d'été", card.Name);
+            Assert.Equal("Vacances d'été", (await context.App.StoredAsync(card.Entry.Id))?.Name);
+        });
+    }
+
+    [Fact]
+    public void Rename_Dismissed_ChangesNothing()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            context.Dialogs.Respond = _ => DialogResult.None;
+
+            await card.RenameCommand.ExecuteAsync(null);
+
+            Assert.Equal("Liste Judith", card.Name);
+        });
+    }
+
+    /* ----------------------------------------------------------------- deleting */
+
+    [Fact]
+    public void Delete_AsksFirstAndSaysWhatWouldGo()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            string? asked = null;
+
+            context.Dialogs.Respond = dialog =>
+            {
+                asked = (DialogContent.Find<TextBlock>(dialog))?.Text;
+
+                return DialogResult.None;
+            };
+
+            await card.DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal("Delete this list?", context.Dialogs.Last?.Title);
+            Assert.Equal("\"Liste Judith\" holds 94 items. The whole list will be deleted.", asked);
+            Assert.NotNull(await context.App.StoredAsync(card.Entry.Id));
+            Assert.Single(context.Page.Cards);
+        });
+    }
+
+    [Fact]
+    public void Delete_Confirmed_RemovesTheListAndTheCard()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            context.Dialogs.Respond = _ => DialogResult.Primary;
+
+            await card.DeleteCommand.ExecuteAsync(null);
+
+            Assert.Null(await context.App.StoredAsync(card.Entry.Id));
+            Assert.Empty(context.Page.Cards);
+            Assert.True(context.Page.IsEmpty);
+            Assert.Null(context.App.Lists.Current);
+        });
+    }
+
+    /* --------------------------------------------------------------- as a catalog */
+
+    [Fact]
+    public void SaveAsCatalog_CopiesTheList_AndLeavesItsTicks()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            string? before = await StoredJsonAsync(context, card);
+
+            await card.SaveAsCatalogCommand.ExecuteAsync(null);
+
+            WorkspaceEntry catalog = Assert.Single(context.App.Catalogs.Entries);
+            TaskList stored = (await context.App.StoredAsync(catalog.Id, ListKind.Catalog))!;
+            Assert.Equal("Liste Judith", stored.Name);
+            Assert.Equal(new ListProgress(0, 94), ListProgress.Of(stored));
+            Assert.Null(context.App.Catalogs.Current);
+            Assert.Equal(before, await StoredJsonAsync(context, card));
+            Assert.True(ListProgress.Of(card.Entry.List).Done > 0);
+            Assert.Equal("\"Liste Judith\" was added to your catalogs.", context.InfoBar.Last?.Message);
+        });
+    }
+
+    /* ------------------------------------------------------------------ opening */
+
+    [Fact]
+    public void Open_ShowsTheListAndMarksItsCard()
+    {
+        Run(async context =>
+        {
+            context.Picker.OpenPath = TestLists.JudithJsonPath;
+            await context.Page.ImportFileCommand.ExecuteAsync(null);
+            await context.Page.NewListCommand.ExecuteAsync(null);
+
+            ListCardViewModel judith = context.Page.Cards.Single(card => card.Name == "Liste Judith");
+            await judith.OpenCommand.ExecuteAsync(null);
+
+            Assert.True(judith.IsOpen);
+            Assert.False(context.Page.Cards.Single(card => card.Name == "New list").IsOpen);
+            Assert.Same(judith.Entry, context.App.Lists.Current);
+        });
+    }
+
+    private static async System.Threading.Tasks.Task<string?> StoredJsonAsync(PageContext context, ListCardViewModel card)
+        => await context.App.StoredAsync(card.Entry.Id) is { } list ? ListJsonSerializer.Serialize(list) : null;
+
+    private static async System.Threading.Tasks.Task<ListCardViewModel> ImportJudithAsync(PageContext context)
+    {
+        context.Picker.OpenPath = TestLists.JudithJsonPath;
+        await context.Page.ImportFileCommand.ExecuteAsync(null);
+
+        return context.Page.Cards.Single(card => card.Name == "Liste Judith");
+    }
+
+    private void Run(Func<PageContext, System.Threading.Tasks.Task> body)
+        => _avalonia.RunAsync(async () =>
+        {
+            using PageContext context = new();
+            await body(context);
+        });
+
+    /// <summary>
+    /// The library page over a temporary installation, with every dialog scripted.
+    /// </summary>
+    private sealed class PageContext : IDisposable
+    {
+        public PageContext()
+        {
+            App = new TempApp();
+            Picker = new ScriptedFilePicker();
+            InfoBar = new RecordingInfoBarService();
+            Dialogs = new ScriptedContentDialogService();
+            Shell = new RecordingShellNavigation();
+
+            IListActions actions = App.BuildActions(Picker, InfoBar);
+            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell, new PickSession(Shell), App.BuildCatalogActions(Picker, InfoBar));
+        }
+
+        public TempApp App { get; }
+
+        public ScriptedFilePicker Picker { get; }
+
+        public RecordingInfoBarService InfoBar { get; }
+
+        public ScriptedContentDialogService Dialogs { get; }
+
+        public RecordingShellNavigation Shell { get; }
+
+        public ListsPageViewModel Page { get; }
+
+        public void Dispose() => App.Dispose();
+    }
+}

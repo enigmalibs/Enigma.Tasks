@@ -1,0 +1,50 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
+             x:Class="Enigma.Tasks.Mobile.Views.Pages.ChooseCatalogPage"
+             x:DataType="vm:ChooseCatalogPageViewModel"
+             Header="{x:Static res:Strings.ChooseCatalogHeader}"
+             Background="{DynamicResource EnigmaBackgroundBrush}"
+             Foreground="{DynamicResource EnigmaForegroundBrush}">
+
+  <!-- The Catalogs page's cards with nothing but a tap: it picks from that catalog. -->
+  <Grid>
+    <ScrollViewer IsVisible="{Binding !IsEmpty}">
+      <ItemsControl ItemsSource="{Binding Cards}" Margin="16,12,16,96">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CatalogChoiceViewModel">
+            <Border Classes="card" Padding="0" Margin="0,0,0,12">
+              <Button Classes="cardbody" Command="{Binding ChooseCommand}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="title" Text="{Binding Name}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1"
+                             Classes="caption"
+                             Text="{Binding ItemCountText}"
+                             VerticalAlignment="Center"
+                             Margin="12,0,0,0" />
+                </Grid>
+              </Button>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+      <ei:Icon Kind="Books"
+               Size="{StaticResource IconSizeEmptyState}"
+               Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}"
+               HorizontalAlignment="Center" />
+      <TextBlock Classes="title" Text="{x:Static res:Strings.NoCatalogsTitle}" />
+      <TextBlock Classes="caption" Text="{x:Static res:Strings.ChooseCatalogEmptyHint}" />
+      <Button Classes="accent"
+              HorizontalAlignment="Center"
+              Margin="0,12,0,0"
+              Command="{Binding OpenCatalogsCommand}"
+              Content="{x:Static res:Strings.OpenCatalogs}" />
+    </StackPanel>
+  </Grid>
+
+</ContentPage>

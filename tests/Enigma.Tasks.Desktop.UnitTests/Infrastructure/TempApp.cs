@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sqlite;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+
+/// <summary>
+/// The application's services over a temporary installation, so a test never touches the real
+/// settings file or the real database.
+/// </summary>
+public sealed class TempApp : IDisposable
+{
+    private readonly string _installation;
+
+    /// <summary>
+    /// Initialises a new instance and creates the folders.
+    /// </summary>
+    /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
+    public TempApp(TimeSpan? saveDelay = null)
+    {
+        _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
+        Root = Path.Combine(_installation, "lists");
+        Directory.CreateDirectory(Root);
+
+        IListIdGenerator ids = new ListIdGenerator();
+        Operations = new ListOperations(ids);
+        ListJsonSerializer json = new(ids);
+        Json = json;
+
+        Location = new DataLocation(
+            Path.Combine(_installation, "settings.json"),
+            Path.Combine(_installation, "tasks.db"),
+            Root);
+
+        SqliteDatabase database = new(Location.DatabasePath);
+        Repository = new SqliteListRepository(database);
+        Settings = new SettingsService(Location);
+        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository);
+        Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
+        Lists = new ActiveListService(Store, Scheduler, Settings);
+        CatalogStore = new CatalogStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Catalogs = new ActiveCatalogService(CatalogStore, Settings);
+    }
+
+    /// <summary>
+    /// Gets the folder version 1 kept its list files in; also somewhere to export to.
+    /// </summary>
+    public string Root { get; }
+
+    /// <summary>
+    /// Gets the model operations.
+    /// </summary>
+    public ListOperations Operations { get; }
+
+    /// <summary>
+    /// Gets the JSON serializer, for a test that wants to read a written file back.
+    /// </summary>
+    public ListJsonSerializer Json { get; }
+
+    /// <summary>
+    /// Gets the settings service.
+    /// </summary>
+    public ISettingsService Settings { get; }
+
+    /// <summary>
+    /// Gets where everything is.
+    /// </summary>
+    public DataLocation Location { get; }
+
+    /// <summary>
+    /// Gets the database, for a test that wants to know what was really stored.
+    /// </summary>
+    public IListRepository Repository { get; }
+
+    /// <summary>
+    /// Gets what the application runs first.
+    /// </summary>
+    public IWorkspaceInitializer Initializer { get; }
+
+    /// <summary>
+    /// Gets the workspace store.
+    /// </summary>
+    public IWorkspaceStore Store { get; }
+
+    /// <summary>
+    /// Gets the save scheduler.
+    /// </summary>
+    public SaveScheduler Scheduler { get; }
+
+    /// <summary>
+    /// Gets the service the pages observe.
+    /// </summary>
+    public IActiveListService Lists { get; }
+
+    /// <summary>
+    /// Gets the rules that go between lists and catalogs.
+    /// </summary>
+    public CatalogOperations CatalogRules => new(Operations);
+
+    /// <summary>
+    /// Gets the catalog store.
+    /// </summary>
+    public ICatalogStore CatalogStore { get; }
+
+    /// <summary>
+    /// Gets the service the catalog pages observe.
+    /// </summary>
+    public IActiveCatalogService Catalogs { get; }
+
+    /// <summary>
+    /// Builds the action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The actions.</returns>
+    public IListActions BuildActions(IFilePicker picker, IInfoBarService infoBar)
+        => new ListActions(Store, Lists, picker, infoBar);
+
+    /// <summary>
+    /// Builds the catalogs' action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The actions.</returns>
+    public ICatalogActions BuildCatalogActions(IFilePicker picker, IInfoBarService infoBar)
+        => new CatalogActions(CatalogStore, Catalogs, picker, infoBar, CatalogRules);
+
+    /// <summary>
+    /// Builds the structural editor over this installation.
+    /// </summary>
+    /// <param name="infoBar">Where a deletion is announced.</param>
+    /// <returns>The editor.</returns>
+    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, CatalogRules, infoBar);
+
+    /// <summary>
+    /// Reads a list back from the database.
+    /// </summary>
+    /// <param name="id">Which list.</param>
+    /// <param name="kind">Whether it is a list or a catalog.</param>
+    /// <returns>What is stored, or <see langword="null"/> when it is not there.</returns>
+    public async Task<TaskList?> StoredAsync(string id, ListKind kind = ListKind.List)
+        => (await Repository.GetAllAsync(kind)).SingleOrDefault(stored => stored.Id == id)?.List;
+
+    /// <summary>
+    /// Writes a file into version 1's folder.
+    /// </summary>
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="content">Its content.</param>
+    /// <returns>The full path.</returns>
+    public string WriteRaw(string fileName, string content)
+    {
+        string path = Path.Combine(Root, fileName);
+        File.WriteAllText(path, content);
+
+        return path;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Scheduler.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        ((IDisposable)Catalogs).Dispose();
+
+        try
+        {
+            if (Directory.Exists(_installation))
+            {
+                Directory.Delete(_installation, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // A temporary directory that survives a test run is the operating system's problem.
+        }
+    }
+}

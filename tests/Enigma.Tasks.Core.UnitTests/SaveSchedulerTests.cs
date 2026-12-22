@@ -8,7 +8,7 @@ using Xunit;
 namespace Enigma.Tasks.Core.UnitTests;
 
 /// <summary>
-/// The debounce between ticking a box and the file on disk.
+/// The debounce between ticking a box and the list being stored.
 /// </summary>
 public sealed class SaveSchedulerTests
 {
@@ -21,12 +21,12 @@ public sealed class SaveSchedulerTests
     public async Task Schedule_WritesOnceTheChangesStop()
     {
         await using SaveScheduler scheduler = new(_store, Delay);
-        WorkspaceEntry entry = Entry("a.json");
+        WorkspaceEntry entry = Entry("a");
 
         scheduler.Schedule(entry);
 
         await WaitUntil(() => _store.Saved.Count == 1);
-        Assert.Equal(["a.json"], _store.Saved);
+        Assert.Equal(["a: Essai"], _store.Saved);
         Assert.False(scheduler.HasPending);
     }
 
@@ -34,7 +34,7 @@ public sealed class SaveSchedulerTests
     public async Task Schedule_CoalescesABurstIntoOneWrite()
     {
         await using SaveScheduler scheduler = new(_store, TimeSpan.FromSeconds(30));
-        WorkspaceEntry entry = Entry("a.json");
+        WorkspaceEntry entry = Entry("a");
 
         scheduler.Schedule(entry);
         scheduler.Schedule(entry);
@@ -43,7 +43,7 @@ public sealed class SaveSchedulerTests
         Assert.True(scheduler.HasPending);
         await scheduler.FlushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(["a.json"], _store.Saved);
+        Assert.Equal(["a: Essai"], _store.Saved);
         Assert.False(scheduler.HasPending);
     }
 
@@ -52,14 +52,14 @@ public sealed class SaveSchedulerTests
     {
         await using SaveScheduler scheduler = new(_store, TimeSpan.FromSeconds(30));
 
-        scheduler.Schedule(Entry("a.json"));
-        scheduler.Schedule(Entry("b.json"));
+        scheduler.Schedule(Entry("a"));
+        scheduler.Schedule(Entry("b"));
 
         await scheduler.FlushAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, _store.Saved.Count);
-        Assert.Contains("a.json", _store.Saved);
-        Assert.Contains("b.json", _store.Saved);
+        Assert.Contains("a: Essai", _store.Saved);
+        Assert.Contains("b: Essai", _store.Saved);
     }
 
     [Fact]
@@ -76,11 +76,11 @@ public sealed class SaveSchedulerTests
     public async Task DisposeAsync_WritesWhatIsStillWaiting()
     {
         SaveScheduler scheduler = new(_store, TimeSpan.FromSeconds(30));
-        scheduler.Schedule(Entry("a.json"));
+        scheduler.Schedule(Entry("a"));
 
         await scheduler.DisposeAsync();
 
-        Assert.Equal(["a.json"], _store.Saved);
+        Assert.Equal(["a: Essai"], _store.Saved);
     }
 
     [Fact]
@@ -91,14 +91,37 @@ public sealed class SaveSchedulerTests
         WorkspaceSaveFailedEventArgs? failure = null;
         scheduler.SaveFailed += (_, e) => failure = e;
 
-        scheduler.Schedule(Entry("a.json"));
+        scheduler.Schedule(Entry("a"));
 
         await WaitUntil(() => failure is not null);
         Assert.Equal("lecture seule", failure?.Exception.Message);
-        Assert.Equal("a.json", failure?.Entry.Path);
+        Assert.Equal("a", failure?.Entry.Id);
     }
 
-    private static WorkspaceEntry Entry(string path) => new(path, new TaskList("Essai"));
+    [Fact]
+    public async Task AWriteUnderWay_IsNotDisturbedByFurtherChanges()
+    {
+        TaskCompletionSource hold = new();
+        _store.Hold = hold.Task;
+        await using SaveScheduler scheduler = new(_store, Delay);
+        WorkspaceEntry entry = Entry("a");
+
+        scheduler.Schedule(entry);
+        await WaitUntil(() => !scheduler.HasPending);
+        entry.List.Name = "Later";
+        scheduler.Schedule(entry);
+
+        Task flush = scheduler.FlushAsync(TestContext.Current.CancellationToken);
+        Assert.False(flush.IsCompleted);
+
+        hold.SetResult();
+        await flush;
+
+        // The first one finished, on what the list was then, before the second one started.
+        Assert.Equal(["a: Essai", "a: Later"], _store.Saved);
+    }
+
+    private static WorkspaceEntry Entry(string id) => new(id, new TaskList("Essai"));
 
     /// <summary>
     /// Waits for something the scheduler does on its own timer, polling rather than sleeping a

@@ -3,39 +3,28 @@ using Enigma.Tasks.Core.Model;
 namespace Enigma.Tasks.Core.Workspace;
 
 /// <summary>
-/// One list in the workspace: the file it lives in, and what is in it.
+/// One list in the workspace: which one it is, and what is in it.
 /// </summary>
-/// <remarks>
-/// The path is the identity. A workspace is a folder of ordinary files rather than a database,
-/// which is the whole point — the file is what gets synced, attached to a message or copied to
-/// a phone — so the file is also what the application points at.
-/// </remarks>
 public sealed class WorkspaceEntry
 {
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="path">The file the list lives in.</param>
+    /// <param name="id">The list's identity.</param>
     /// <param name="list">The list itself.</param>
-    public WorkspaceEntry(string path, TaskList list)
+    public WorkspaceEntry(string id, TaskList list)
     {
-        Path = path;
+        Id = id;
         List = list;
     }
 
     /// <summary>
-    /// Gets or sets the file the list lives in. Renaming a list renames its file, which is the
-    /// only time this changes.
+    /// Gets the list's identity, which renaming it does not change.
     /// </summary>
-    public string Path { get; set; }
+    public string Id { get; }
 
     /// <summary>
     /// Gets the list.
     /// </summary>
     public TaskList List { get; }
-
-    /// <summary>
-    /// Gets the file's name, which is what the user sees when they go looking for it.
-    /// </summary>
-    public string FileName => System.IO.Path.GetFileName(Path);
 }

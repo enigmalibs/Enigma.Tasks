@@ -6,15 +6,16 @@
     <!-- Fill these in for the solution (author/copyright metadata). -->
     <Authors>Josué Clément</Authors>
     <Copyright>Copyright © 2026 Josué Clément</Copyright>
-    <!-- One version for the whole solution: the model library and the desktop application ship
-         as a single app, so there is nothing for a second number to mean. It reaches the About
-         card through Assembly.GetExecutingAssembly().GetName().Version. -->
-    <Version>1.0.0</Version>
+    <!-- One version for the whole solution: the desktop and the Android application share their
+         model and their file format, and are released together. It reaches each application's About
+         line through its assembly version, and Android's versionCode is derived from it, so it stays
+         a plain major.minor.patch. -->
+    <Version>3.0.0</Version>
     <LangVersion>14</LangVersion>
     <Nullable>enable</Nullable>
     <!-- Explicit usings everywhere: every file declares its own using directives. -->
     <ImplicitUsings>disable</ImplicitUsings>
-    <!-- Warnings are treated as errors across the whole solution (library, CLI, Desktop, tests). -->
+    <!-- Warnings are treated as errors across the whole solution (libraries, applications, tests). -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Enforce the .editorconfig code-style rules (the warning-level subset) at build time. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>

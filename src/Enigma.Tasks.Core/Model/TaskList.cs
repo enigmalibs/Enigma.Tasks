@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Enigma.Tasks.Core.Model;
 
@@ -32,4 +33,14 @@ public sealed class TaskList
     /// Gets the categories of this list, in the order they are shown.
     /// </summary>
     public List<TaskCategory> Categories { get; }
+
+    /// <summary>
+    /// Copies the list as it is now, identifiers included.
+    /// </summary>
+    /// <returns>A copy nothing else holds — safe to write on another thread while this one changes.</returns>
+    public TaskList Snapshot()
+        => new(Name, Categories.Select(category => new TaskCategory(
+            category.Id,
+            category.Name,
+            category.Items.Select(item => new TaskItem(item.Id, item.Text, item.Done)))));
 }

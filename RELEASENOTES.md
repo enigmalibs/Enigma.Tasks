@@ -1,3 +1,46 @@
+# Enigma.Tasks v3.0.0 Release Notes (unreleased)
+
+The Android application, until now in a repository of its own, joins the desktop one, and both keep
+their lists in a database. They share one version number from here on: 3.0.0 follows the desktop's
+1.0.0 and the Android application's 2.0.0.
+
+## New Features
+
+- **The Android application is built here**, as `Enigma.Tasks.Android`. It is the same application to
+  your phone: same name, same icon, same identity, so it updates version 2 in place when signed with
+  the same key.
+- **Lists are kept in a SQLite database**, on the desktop and on the phone, instead of one file per
+  list. The first start imports what the previous version had: lists, catalogs, folded categories, and
+  the list that was open. The old files are left exactly as they were, and are not read again. A file
+  that cannot be read is reported and skipped.
+- **The desktop has the phone's catalogs**: a *Catalogs* page to keep everything you might need, a new
+  list made from the items you pick in one, *Save as catalog* on a list, and *Add from a catalog…* on
+  the open list.
+- **The phone also imports Markdown lists**, as the desktop does.
+
+## Breaking Changes
+
+- **The desktop's lists folder is gone**, and with it *Change folder*, *Refresh* and the file names on
+  the lists page. A folder on a synced drive no longer shares lists between machines: export and
+  import them.
+- The desktop project and its executable are named `Enigma.Tasks.Desktop` instead of
+  `Enigma.Tasks.App`. The installer, the `enigma-tasks` command and the launcher entry keep their
+  names; run the installer again to upgrade.
+
+## Dependencies
+
+- `Microsoft.Data.Sqlite` 10.0.16 and `Enigma.Avalonia.Mobile` 1.3.0 added.
+- The Avalonia packages: 12.1.1 → **12.1.6**, as one set, with `Avalonia.Android`.
+- `Microsoft.Extensions.Hosting` **10.0.15**; `xunit.v3` **4.0.3** and
+  `Microsoft.Testing.Extensions.CodeCoverage` **18.12.0** (tests).
+
+## Compatibility
+
+- The JSON and Markdown formats are unchanged: exported lists still open in the *Listes* web app, and
+  in earlier versions.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+- The Android application's earlier releases are described in the Enigma.MobileTasks repository.
+
 # Enigma.Tasks v1.0.0 Release Notes
 
 The first release of **Enigma.Tasks** — a desktop application for the lists that get reused:
