@@ -32,16 +32,4 @@ public interface IFilePicker
         string suggestedFileName,
         ListFormat format,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Asks for a folder.
-    /// </summary>
-    /// <param name="title">What the dialog is for.</param>
-    /// <param name="startAt">Where to open it, if it exists.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The chosen folder, or <see langword="null"/> when the user cancelled.</returns>
-    Task<string?> PickFolderAsync(
-        string title,
-        string? startAt = null,
-        CancellationToken cancellationToken = default);
 }

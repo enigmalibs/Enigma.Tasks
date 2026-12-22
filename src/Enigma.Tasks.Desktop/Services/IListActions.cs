@@ -13,15 +13,10 @@ namespace Enigma.Tasks.Desktop.Services;
 /// <remarks>
 /// One place for these rather than a copy in every ViewModel: the library page, the window's
 /// file drop and the keyboard shortcuts all do the same things, and they all have to keep
-/// <see cref="IActiveListService"/> and the folder on disk in step.
+/// <see cref="IActiveListService"/> and the database in step.
 /// </remarks>
 public interface IListActions
 {
-    /// <summary>
-    /// Gets the folder the lists live in.
-    /// </summary>
-    string WorkspacePath { get; }
-
     /// <summary>
     /// Creates an empty list and opens it.
     /// </summary>
@@ -31,14 +26,14 @@ public interface IListActions
     Task<WorkspaceEntry?> CreateAsync(string? name = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Asks for a file and adds it to the workspace.
+    /// Asks for a file and adds it to the lists.
     /// </summary>
     /// <param name="cancellationToken">Cancels the import.</param>
     /// <returns>The imported list, or <see langword="null"/> when cancelled or unreadable.</returns>
     Task<WorkspaceEntry?> ImportFromFileAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a list pasted as text to the workspace.
+    /// Adds a list pasted as text to the lists.
     /// </summary>
     /// <param name="text">The list, in either format.</param>
     /// <param name="cancellationToken">Cancels the import.</param>
@@ -46,7 +41,7 @@ public interface IListActions
     Task<WorkspaceEntry?> ImportTextAsync(string text, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds files dropped on the window to the workspace.
+    /// Adds files dropped on the window to the lists.
     /// </summary>
     /// <param name="paths">The dropped files.</param>
     /// <param name="cancellationToken">Cancels the import.</param>
@@ -54,7 +49,7 @@ public interface IListActions
     Task<int> ImportPathsAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Copies a list into a file of its own.
+    /// Copies a list.
     /// </summary>
     /// <param name="entry">The list to copy.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
@@ -62,7 +57,7 @@ public interface IListActions
     Task<WorkspaceEntry?> DuplicateAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Renames a list, and its file with it.
+    /// Renames a list.
     /// </summary>
     /// <param name="entry">The list to rename.</param>
     /// <param name="name">The new name.</param>
@@ -71,7 +66,7 @@ public interface IListActions
     Task<bool> RenameAsync(WorkspaceEntry entry, string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes a list's file. The caller confirms first; this does not ask.
+    /// Deletes a list. The caller confirms first; this does not ask.
     /// </summary>
     /// <param name="entry">The list to delete.</param>
     /// <param name="cancellationToken">Cancels the deletion.</param>
@@ -89,16 +84,4 @@ public interface IListActions
         WorkspaceEntry entry,
         ListFormat format,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Re-reads the workspace folder.
-    /// </summary>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>A task that completes once the lists have been re-read.</returns>
-    Task RefreshAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Shows the workspace folder in the system's file manager.
-    /// </summary>
-    void RevealWorkspace();
 }

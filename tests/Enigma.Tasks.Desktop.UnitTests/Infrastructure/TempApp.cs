@@ -1,18 +1,24 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 
 /// <summary>
 /// The application's services over a temporary installation, so a test never touches the real
-/// settings file or the real workspace folder.
+/// settings file or the real database.
 /// </summary>
 public sealed class TempApp : IDisposable
 {
@@ -33,14 +39,22 @@ public sealed class TempApp : IDisposable
         ListJsonSerializer json = new(ids);
         Json = json;
 
-        Settings = new SettingsService(new SettingsLocation(Path.Combine(_installation, "settings.json"), Root));
-        Store = new WorkspaceStore(Settings, Operations, json, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Location = new DataLocation(
+            Path.Combine(_installation, "settings.json"),
+            Path.Combine(_installation, "tasks.db"),
+            Root);
+
+        SqliteDatabase database = new(Location.DatabasePath);
+        Repository = new SqliteListRepository(database);
+        Settings = new SettingsService(Location);
+        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository);
+        Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
         Lists = new ActiveListService(Store, Scheduler, Settings);
     }
 
     /// <summary>
-    /// Gets the folder the lists live in.
+    /// Gets the folder version 1 kept its list files in; also somewhere to export to.
     /// </summary>
     public string Root { get; }
 
@@ -58,6 +72,21 @@ public sealed class TempApp : IDisposable
     /// Gets the settings service.
     /// </summary>
     public ISettingsService Settings { get; }
+
+    /// <summary>
+    /// Gets where everything is.
+    /// </summary>
+    public DataLocation Location { get; }
+
+    /// <summary>
+    /// Gets the database, for a test that wants to know what was really stored.
+    /// </summary>
+    public IListRepository Repository { get; }
+
+    /// <summary>
+    /// Gets what the application runs first.
+    /// </summary>
+    public IWorkspaceInitializer Initializer { get; }
 
     /// <summary>
     /// Gets the workspace store.
@@ -79,13 +108,9 @@ public sealed class TempApp : IDisposable
     /// </summary>
     /// <param name="picker">What the file dialogs answer.</param>
     /// <param name="infoBar">Where the outcome is recorded.</param>
-    /// <param name="system">What "show me the folder" does.</param>
     /// <returns>The actions.</returns>
-    public IListActions BuildActions(
-        IFilePicker picker,
-        IInfoBarService infoBar,
-        ISystemInterop? system = null)
-        => new ListActions(Store, Lists, picker, infoBar, system ?? new RecordingSystemInterop());
+    public IListActions BuildActions(IFilePicker picker, IInfoBarService infoBar)
+        => new ListActions(Store, Lists, picker, infoBar);
 
     /// <summary>
     /// Builds the structural editor over this installation.
@@ -95,7 +120,15 @@ public sealed class TempApp : IDisposable
     public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, infoBar);
 
     /// <summary>
-    /// Writes a file straight into the workspace folder, bypassing the store.
+    /// Reads a list back from the database.
+    /// </summary>
+    /// <param name="id">Which list.</param>
+    /// <returns>What is stored, or <see langword="null"/> when it is not there.</returns>
+    public async Task<TaskList?> StoredAsync(string id)
+        => (await Repository.GetAllAsync(ListKind.List)).SingleOrDefault(stored => stored.Id == id)?.List;
+
+    /// <summary>
+    /// Writes a file into version 1's folder.
     /// </summary>
     /// <param name="fileName">The file's name.</param>
     /// <param name="content">Its content.</param>

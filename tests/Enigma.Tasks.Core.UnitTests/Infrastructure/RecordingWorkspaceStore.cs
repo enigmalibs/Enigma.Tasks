@@ -22,11 +22,13 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
     /// </summary>
     public Exception? Failure { get; set; }
 
-    /// <inheritdoc />
-    public string RootPath => "memory";
+    /// <summary>
+    /// Gets or sets what <see cref="SaveAsync"/> waits for before it finishes, if anything.
+    /// </summary>
+    public Task? Hold { get; set; }
 
     /// <summary>
-    /// Gets the paths written so far, in order.
+    /// Gets the lists written so far, in order, each as "id: name".
     /// </summary>
     public IReadOnlyList<string> Saved
     {
@@ -40,26 +42,31 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
     }
 
     /// <inheritdoc />
-    public Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    public async Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
         if (Failure is { } failure)
         {
-            return Task.FromException(failure);
+            throw failure;
+        }
+
+        string saved = $"{entry.Id}: {entry.List.Name}";
+
+        if (Hold is { } hold)
+        {
+            await hold;
         }
 
         lock (_gate)
         {
-            _saved.Add(entry.Path);
+            _saved.Add(saved);
         }
-
-        return Task.CompletedTask;
     }
 
     /* The scheduler uses SaveAsync and nothing else; the rest of the interface is deliberately
        not implemented so that a test reaching for it fails loudly instead of quietly passing. */
 
     /// <inheritdoc />
-    public Task<WorkspaceLoadResult> LoadAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<WorkspaceEntry>> LoadAsync(CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 
     /// <inheritdoc />

@@ -24,6 +24,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly IActiveListService _lists;
     private readonly IInfoBarService _infoBar;
     private readonly IListActions _actions;
+    private readonly IWorkspaceInitializer _initializer;
 
     /// <summary>
     /// Initialises a new instance.
@@ -32,21 +33,25 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="lists">The lists the application knows about.</param>
     /// <param name="infoBar">Where a problem is reported.</param>
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
+    /// <param name="initializer">Gets the database ready before the lists are read.</param>
     public MainWindowViewModel(
         IShellNavigation shell,
         IActiveListService lists,
         IInfoBarService infoBar,
-        IListActions actions)
+        IListActions actions,
+        IWorkspaceInitializer initializer)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(initializer);
 
         _shell = shell;
         _lists = lists;
         _infoBar = infoBar;
         _actions = actions;
+        _initializer = initializer;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
@@ -82,13 +87,13 @@ public sealed class MainWindowViewModel : ViewModelBase
         : Strings.AppName;
 
     /// <summary>
-    /// Reads the workspace, reports whatever could not be read, and shows the first page.
+    /// Reads the lists, reports whatever could not be imported, and shows the first page.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>A task that completes once the shell is on screen and usable.</returns>
     /// <remarks>
     /// Run once, when the window opens. It is deliberately not constructor work: reading a
-    /// folder is I/O, and a container that does I/O while resolving is a container that can
+    /// database is I/O, and a container that does I/O while resolving is a container that can
     /// fail in a place with nowhere to show the failure.
     /// </remarks>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -97,11 +102,12 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         try
         {
-            problems = await _lists.ReloadAsync(cancellationToken);
+            problems = await _initializer.InitializeAsync(cancellationToken);
+            await _lists.ReloadAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await ReportAsync(Strings.WorkspaceProblemTitle, exception.Message, InfoBarSeverity.Error);
+            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
             _shell.Start(ShellPage.Lists);
 
             return;
@@ -118,7 +124,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Adds the files dropped on the window to the workspace, and shows the last one.
+    /// Adds the files dropped on the window to the lists, and shows the last one.
     /// </summary>
     /// <param name="paths">The dropped files.</param>
     /// <param name="cancellationToken">Cancels the import.</param>
@@ -183,7 +189,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         // The scheduler writes on a thread of its own, and the InfoBar is a control.
         Dispatcher.UIThread.Post(() => _ = ReportAsync(
             Strings.SaveFailedTitle,
-            Messages.FileProblem(e.Entry.FileName, e.Exception.Message),
+            Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
             InfoBarSeverity.Error));
     }
 

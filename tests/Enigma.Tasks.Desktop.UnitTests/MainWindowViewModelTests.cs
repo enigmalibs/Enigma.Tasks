@@ -8,7 +8,7 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// What the shell does when it opens: read the workspace, land on the right page, and say so
+/// What the shell does when it opens: read the lists, land on the right page, and say so
 /// when a file could not be read.
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             RecordingShellNavigation shell = new();
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer);
 
             await viewModel.InitializeAsync();
 
@@ -55,7 +55,7 @@ public sealed class MainWindowViewModelTests
 
             RecordingShellNavigation shell = new();
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer);
 
             await viewModel.InitializeAsync();
 
@@ -78,7 +78,7 @@ public sealed class MainWindowViewModelTests
                 new RecordingShellNavigation(),
                 app.Lists,
                 infoBar,
-                app.BuildActions(new ScriptedFilePicker(), infoBar));
+                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer);
 
             await viewModel.InitializeAsync();
 
@@ -101,7 +101,7 @@ public sealed class MainWindowViewModelTests
                 shell,
                 app.Lists,
                 infoBar,
-                app.BuildActions(new ScriptedFilePicker(), infoBar));
+                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer);
 
             int added = await viewModel.ImportDroppedAsync(
                 [TestLists.JudithJsonPath, TestLists.JudithMarkdownPath]);
@@ -126,7 +126,7 @@ public sealed class MainWindowViewModelTests
             RecordingInfoBarService infoBar = new();
             ScriptedFilePicker picker = new();
             RecordingShellNavigation shell = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(picker, infoBar));
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(picker, infoBar), app.Initializer);
 
             // Ctrl+N
             await viewModel.NewListCommand.ExecuteAsync(null);
@@ -168,7 +168,7 @@ public sealed class MainWindowViewModelTests
                 new RecordingShellNavigation(),
                 app.Lists,
                 infoBar,
-                app.BuildActions(new ScriptedFilePicker(), infoBar));
+                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer);
 
             string stray = app.WriteRaw("pas-une-liste.txt", "bonjour");
 

@@ -29,10 +29,10 @@ public static class Strings
     /// <summary>Title of the library page.</summary>
     public const string ListsTitle = "My lists";
 
-    /// <summary>What the library page says when the workspace is empty.</summary>
+    /// <summary>What the library page says when there is no list.</summary>
     public const string ListsEmptyTitle = "No lists yet";
 
-    /// <summary>What to do about an empty workspace.</summary>
+    /// <summary>What to do about it.</summary>
     public const string ListsEmptyHint =
         "Create a list, or open a file saved from the web app.";
 
@@ -140,8 +140,8 @@ public static class Strings
 
     /// <summary>Label of the command that reads a list from a file.</summary>
     /// <remarks>
-    /// "Import", not "open": the command does not show a file, it copies one into the workspace
-    /// folder. The glyph beside it says the same thing.
+    /// "Import", not "open": the command does not show a file, it copies one into the
+    /// lists. The glyph beside it says the same thing.
     /// </remarks>
     public const string ImportFile = "Import a file…";
 
@@ -151,11 +151,8 @@ public static class Strings
     /// <summary>Label of the command that reads a pasted list.</summary>
     public const string PasteList = "Paste a list…";
 
-    /// <summary>Label of the command that shows the workspace folder.</summary>
+    /// <summary>Label of the command that shows the database's folder.</summary>
     public const string RevealFolder = "Open the folder";
-
-    /// <summary>Label of the command that re-reads the workspace folder.</summary>
-    public const string Refresh = "Refresh";
 
     /// <summary>Label of the command that opens a list.</summary>
     public const string Open = "Open";
@@ -255,19 +252,13 @@ public static class Strings
     /// <summary>Label of the light theme.</summary>
     public const string ThemeLight = "Light";
 
-    /// <summary>Header of the workspace card.</summary>
-    public const string WorkspaceHeader = "Lists folder";
+    /// <summary>Header of the database card.</summary>
+    public const string DatabaseHeader = "Your lists";
 
-    /// <summary>Description of the workspace card.</summary>
-    public const string WorkspaceDescription =
-        "Every list is one .json file in this folder. Put it on a synced drive to have the same " +
-        "lists on another machine.";
-
-    /// <summary>Label of the command that picks another workspace folder.</summary>
-    public const string ChangeFolder = "Change…";
-
-    /// <summary>Title of the folder picker.</summary>
-    public const string ChooseFolderTitle = "Choose the lists folder";
+    /// <summary>Description of the database card.</summary>
+    public const string DatabaseDescription =
+        "All your lists are in this one database file. To back them up, copy it while the application " +
+        "is closed; to take one list elsewhere, export it.";
 
     /// <summary>Header of the preferences-file card.</summary>
     public const string SettingsFileHeader = "Preferences file";
@@ -280,14 +271,17 @@ public static class Strings
 
     /// <summary>Description of the format card.</summary>
     public const string FormatDescription =
-        "Lists are saved in the Listes web app's own JSON format (schemaVersion 1), byte for " +
+        "Lists are exported in the Listes web app's own JSON format (schemaVersion 1), byte for " +
         "byte: a file written here opens there, and the other way round. Import and export also " +
         "accept Markdown — \"# Title / ## Category / - [ ] item\".";
 
     /* ---------------------------------------------------------------------- errors */
 
-    /// <summary>Title of the notification shown when the workspace could not be read.</summary>
+    /// <summary>Title of the notification shown when an earlier version's files could not be imported.</summary>
     public const string WorkspaceProblemTitle = "Unreadable files";
+
+    /// <summary>Title of the notification shown when the lists could not be read at all.</summary>
+    public const string LoadFailedTitle = "Your lists could not be read";
 
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public const string SaveFailedTitle = "Save failed";

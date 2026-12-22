@@ -15,7 +15,7 @@ namespace Enigma.Tasks.Desktop.Services;
 /// Default <see cref="IListActions"/>.
 /// </summary>
 /// <remarks>
-/// Every method here ends the same way: the workspace folder and
+/// Every method here ends the same way: the database and
 /// <see cref="IActiveListService"/> agree, and the user has been told what happened. A failure is
 /// reported and swallowed rather than thrown — none of these is an operation the application can
 /// usefully crash over, and all of them are started by a deliberate click.
@@ -26,38 +26,30 @@ public sealed class ListActions : IListActions
     private readonly IActiveListService _lists;
     private readonly IFilePicker _picker;
     private readonly IInfoBarService _infoBar;
-    private readonly ISystemInterop _system;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="store">The workspace folder.</param>
+    /// <param name="store">The lists.</param>
     /// <param name="lists">What the application knows about.</param>
     /// <param name="picker">Asks the user for a path.</param>
     /// <param name="infoBar">Where the outcome is reported.</param>
-    /// <param name="system">Opens the workspace folder.</param>
     public ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         IFilePicker picker,
-        IInfoBarService infoBar,
-        ISystemInterop system)
+        IInfoBarService infoBar)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(infoBar);
-        ArgumentNullException.ThrowIfNull(system);
 
         _store = store;
         _lists = lists;
         _picker = picker;
         _infoBar = infoBar;
-        _system = system;
     }
-
-    /// <inheritdoc />
-    public string WorkspacePath => _store.RootPath;
 
     /// <inheritdoc />
     public async Task<WorkspaceEntry?> CreateAsync(
@@ -184,8 +176,7 @@ public sealed class ListActions : IListActions
 
             _lists.Resort();
 
-            // The file name is part of what the settings remember, so reopening it keeps the
-            // right list open next time.
+            // Reopened, so that whatever shows the open list's name reads it again.
             if (ReferenceEquals(_lists.Current, entry))
             {
                 await _lists.OpenAsync(null, cancellationToken);
@@ -270,25 +261,8 @@ public sealed class ListActions : IListActions
         }
     }
 
-    /// <inheritdoc />
-    public async Task RefreshAsync(CancellationToken cancellationToken = default)
-    {
-        IReadOnlyList<WorkspaceProblem> problems = await _lists.ReloadAsync(cancellationToken);
-
-        if (problems.Count > 0)
-        {
-            await ReportAsync(
-                Strings.WorkspaceProblemTitle,
-                Messages.FileProblem(Path.GetFileName(problems[0].Path), problems[0].Message),
-                InfoBarSeverity.Warning);
-        }
-    }
-
-    /// <inheritdoc />
-    public void RevealWorkspace() => _system.OpenFolder(_store.RootPath);
-
     /// <summary>
-    /// Anything a file operation is allowed to fail with. A bug in this application is not on the
+    /// Anything a file or the database is allowed to fail with. A bug in this application is not on the
     /// list, and still crashes.
     /// </summary>
     /// <param name="exception">What was thrown.</param>

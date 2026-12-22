@@ -92,11 +92,7 @@ public sealed class UiThreadAffinityTests
     {
         Run(async app =>
         {
-            ScriptedFilePicker picker = new();
-            SettingsPageViewModel page = new(
-                app.Settings,
-                picker,
-                app.BuildActions(picker, new RecordingInfoBarService()));
+            SettingsPageViewModel page = new(app.Settings, app.Location, new RecordingSystemInterop());
 
             List<(string? Name, bool OnUiThread)> notified = [];
             page.PropertyChanged += (_, e) => notified.Add((e.PropertyName, Dispatcher.UIThread.CheckAccess()));

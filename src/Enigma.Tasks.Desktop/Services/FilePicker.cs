@@ -12,7 +12,7 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Desktop.Services;
 
 /// <summary>
-/// Default <see cref="IFilePicker"/>, over the control library's file and folder dialogs.
+/// Default <see cref="IFilePicker"/>, over the control library's file dialogs.
 /// </summary>
 public sealed class FilePicker : IFilePicker
 {
@@ -35,20 +35,16 @@ public sealed class FilePicker : IFilePicker
     };
 
     private readonly IFileDialogService _files;
-    private readonly IFolderDialogService _folders;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="files">The file dialogs.</param>
-    /// <param name="folders">The folder dialogs.</param>
-    public FilePicker(IFileDialogService files, IFolderDialogService folders)
+    public FilePicker(IFileDialogService files)
     {
         ArgumentNullException.ThrowIfNull(files);
-        ArgumentNullException.ThrowIfNull(folders);
 
         _files = files;
-        _folders = folders;
     }
 
     /// <inheritdoc />
@@ -79,21 +75,5 @@ public sealed class FilePicker : IFilePicker
             suggestedFileName: suggestedFileName,
             defaultExtension: markdown ? ListFileName.MarkdownExtension[1..] : ListFileName.JsonExtension[1..],
             fileTypeChoices: markdown ? [MarkdownFiles] : [JsonFiles]);
-    }
-
-    /// <inheritdoc />
-    public async Task<string?> PickFolderAsync(
-        string title,
-        string? startAt = null,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        IEnumerable<string> picked = await _folders.ShowOpenFolderDialogAsync(
-            title: title,
-            allowMultiple: false,
-            suggestedStartLocation: startAt);
-
-        return picked.FirstOrDefault();
     }
 }

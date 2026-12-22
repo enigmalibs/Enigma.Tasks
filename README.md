@@ -11,9 +11,8 @@ web app's own export on every build.
 > **What's new in 1.0** — the first release: the application, and a Linux installer that puts it
 > in your application launcher. See [RELEASENOTES.md](RELEASENOTES.md).
 
-What the desktop gives you that a browser cannot: the system's own open and save dialogs, a
-folder of plain files you can back up or sync, files you can drop on the window, and a list that
-is saved as you tick it.
+What the desktop gives you that a browser cannot: the system's own open and save dialogs,
+files you can drop on the window, and lists that are saved as you tick them.
 
 ## Installing it on Linux
 
@@ -64,20 +63,21 @@ Linux and macOS.
 
 ## Where your lists live
 
-Every list is one `.json` file in the workspace folder:
+All of them are in one SQLite database:
 
-| Platform | Default folder |
+| Platform | Database |
 |---|---|
-| Linux | `~/.config/Enigma.Tasks/lists` |
-| Windows | `%APPDATA%\Enigma.Tasks\lists` |
+| Linux | `~/.config/Enigma.Tasks/tasks.db` |
+| Windows | `%APPDATA%\Enigma.Tasks\tasks.db` |
 
-The **Settings** page shows the folder, opens it in your file manager, and lets you point the
-application at another one — a synced drive, for instance, which is all it takes to have the same
-lists on two machines. Preferences live beside it in `settings.json`.
+The **Settings** page shows it and opens its folder. To back everything up, copy that file while the
+application is closed. Do not put it on a synced drive: two machines writing to it would damage it.
+To take a list elsewhere, export it. Preferences are beside it, in `settings.json`.
 
-There is no database and no container file: the folder *is* the export. A list is written
-atomically (a temporary file that replaces the old one), and a file the application cannot read
-is reported and **left exactly where it is** — never overwritten.
+**Coming from 1.0**, which kept one `.json` file per list: the first start imports every list from the
+folder you were using, reopens the one that was open, and leaves the files exactly as they were. They
+are not read or updated after that, so they are yours to keep or delete. A file that is not a list is
+reported and skipped.
 
 ## Using it
 
@@ -90,7 +90,7 @@ is reported and **left exactly where it is** — never overwritten.
   around. The everyday view stays a clean checklist.
 - **Undo** the last deletion with `Ctrl+Z`. Deleting a category that still holds items asks
   first.
-- **Lists** (the second page) holds every list in the folder: create, open, rename, duplicate,
+- **Lists** (the second page) holds every list: create, open, rename, duplicate,
   delete, import and export.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
 
@@ -165,7 +165,7 @@ dotnet test --solution Enigma.Tasks.slnx       # 221 tests
 ```
 
 ```
-src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the workspace
+src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the database
 src/Enigma.Tasks.Desktop  the Avalonia application: services, ViewModels, views, theme
 tests/                    xUnit v3 suites for both, including headless Avalonia render tests
 packaging/linux/          the installer, the desktop entry and the icons

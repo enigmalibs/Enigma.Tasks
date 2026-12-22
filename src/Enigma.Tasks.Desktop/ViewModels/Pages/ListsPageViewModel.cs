@@ -14,12 +14,12 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
 /// <summary>
-/// The library: every list in the workspace folder, and everything that reads or writes a file.
+/// The library: every list there is, and everything that reads or writes a file.
 /// </summary>
 /// <remarks>
 /// This page is the answer to the reason this application exists. In a browser, getting a list in
 /// or out means a download folder and a file input; here it means the system's own open and save
-/// dialogs, a folder you can point a backup at, and files you can drop on the window.
+/// dialogs, and files you can drop on the window.
 /// </remarks>
 public sealed class ListsPageViewModel : PageViewModelBase
 {
@@ -54,8 +54,6 @@ public sealed class ListsPageViewModel : PageViewModelBase
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
-        RevealFolderCommand = new RelayCommand(_actions.RevealWorkspace);
-        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _lists.EntriesChanged += (_, _) => Rebuild();
         _lists.CurrentChanged += (_, _) => RefreshCards();
@@ -79,12 +77,6 @@ public sealed class ListsPageViewModel : PageViewModelBase
     public bool IsNotEmpty => !IsEmpty;
 
     /// <summary>
-    /// Gets the folder the lists live in. The page shows it, because a workspace the user cannot
-    /// find is a workspace they cannot back up.
-    /// </summary>
-    public string WorkspacePath => _actions.WorkspacePath;
-
-    /// <summary>
     /// Gets the list currently open, which is the one the cards highlight.
     /// </summary>
     public WorkspaceEntry? Current => _lists.Current;
@@ -97,12 +89,6 @@ public sealed class ListsPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that imports pasted text.</summary>
     public AsyncRelayCommand PasteListCommand { get; }
-
-    /// <summary>Gets the command that shows the workspace folder.</summary>
-    public RelayCommand RevealFolderCommand { get; }
-
-    /// <summary>Gets the command that re-reads the workspace folder.</summary>
-    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Opens a list and shows it.
@@ -121,7 +107,7 @@ public sealed class ListsPageViewModel : PageViewModelBase
     /// Copies a list.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the copy is on disk.</returns>
+    /// <returns>A task that completes once the copy is stored.</returns>
     public async Task DuplicateAsync(ListCardViewModel card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -133,7 +119,7 @@ public sealed class ListsPageViewModel : PageViewModelBase
     /// Asks for a new name and renames a list.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the list and its file have been renamed.</returns>
+    /// <returns>A task that completes once the list has been renamed.</returns>
     public async Task RenameAsync(ListCardViewModel card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -212,8 +198,6 @@ public sealed class ListsPageViewModel : PageViewModelBase
             _shell.GoTo(ShellPage.Checklist);
         }
     }
-
-    private async Task OnRefreshAsync() => await _actions.RefreshAsync();
 
     private void Rebuild()
     {

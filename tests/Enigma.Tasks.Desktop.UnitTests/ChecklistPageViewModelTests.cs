@@ -73,7 +73,7 @@ public sealed class ChecklistPageViewModelTests
             Assert.Equal("6 / 13", dormir.ProgressText);
             Assert.Equal("81 / 94", context.Page.ProgressText);
 
-            TaskList written = await context.ReadFileAsync();
+            TaskList written = await context.ReadStoredAsync();
             Assert.True(written.Categories[1].Items.Single(item => item.Text == "Doudou").Done);
         });
     }
@@ -104,7 +104,7 @@ public sealed class ChecklistPageViewModelTests
             Assert.Equal("0 / 94", context.Page.ProgressText);
             Assert.All(context.Page.Categories, card => Assert.All(card.Items, row => Assert.False(row.IsDone)));
 
-            TaskList written = await context.ReadFileAsync();
+            TaskList written = await context.ReadStoredAsync();
             Assert.Equal(0, ListProgress.Of(written).Done);
         });
     }
@@ -150,21 +150,21 @@ public sealed class ChecklistPageViewModelTests
     {
         Run(async context =>
         {
-            string file = context.App.Lists.Current!.FileName;
+            string id = context.App.Lists.Current!.Id;
             CategoryCardViewModel pharmacie = context.Card("Pharmacie");
 
             pharmacie.ToggleCollapsedCommand.Execute(null);
 
             Assert.True(pharmacie.IsCollapsed);
             Assert.False(pharmacie.IsExpanded);
-            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(file).Contains(pharmacie.Category.Id));
+            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(id).Contains(pharmacie.Category.Id));
 
             context.Page.Rebuild();
             Assert.True(context.Card("Pharmacie").IsCollapsed);
             Assert.False(context.Card("Habits").IsCollapsed);
 
             context.Card("Pharmacie").ToggleCollapsedCommand.Execute(null);
-            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(file).Count == 0);
+            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(id).Count == 0);
         });
     }
 
@@ -238,7 +238,7 @@ public sealed class ChecklistPageViewModelTests
             Assert.Equal(string.Empty, jouets.NewItemText);
             Assert.Equal("95", context.Page.ProgressText.Split(" / ")[1]);
 
-            TaskList written = await context.ReadFileAsync();
+            TaskList written = await context.ReadStoredAsync();
             Assert.Equal("Cubes", written.Categories[4].Items[^1].Text);
         });
     }
@@ -354,7 +354,7 @@ public sealed class ChecklistPageViewModelTests
             Assert.True(context.Page.UndoCommand.CanExecute(null));
             Assert.Contains("Ctrl+Z", context.InfoBar.Last!.Message, StringComparison.Ordinal);
 
-            TaskList written = await context.ReadFileAsync();
+            TaskList written = await context.ReadStoredAsync();
             Assert.Equal(3, written.Categories[4].Items.Count);
 
             context.Page.UndoCommand.Execute(null);
@@ -752,7 +752,7 @@ public sealed class ChecklistPageViewModelTests
             context.Page.DragOver(habits.Items[4], below: true);
             context.Page.Drop();
 
-            TaskList written = await context.ReadFileAsync();
+            TaskList written = await context.ReadStoredAsync();
             Assert.Equal(text, written.Categories[0].Items[4].Text);
         });
     }
@@ -843,11 +843,11 @@ public sealed class ChecklistPageViewModelTests
         public CategoryCardViewModel Card(string name)
             => Page.Categories.Single(card => card.Name == name);
 
-        public async Task<TaskList> ReadFileAsync()
+        public async Task<TaskList> ReadStoredAsync()
         {
             await App.Lists.FlushAsync();
 
-            return App.Json.Deserialize(await File.ReadAllTextAsync(App.Lists.Current!.Path));
+            return (await App.StoredAsync(App.Lists.Current!.Id))!;
         }
 
         public void Dispose() => App.Dispose();

@@ -3,7 +3,7 @@ using Avalonia.Controls;
 namespace Enigma.Tasks.Desktop.Views.Pages;
 
 /// <summary>
-/// The library: every list in the workspace folder.
+/// The library: every list there is.
 /// </summary>
 public partial class ListsPageView : UserControl
 {

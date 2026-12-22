@@ -42,7 +42,9 @@ public interface IListRepository
     /// Replaces what a list holds.
     /// </summary>
     /// <param name="id">Which list.</param>
-    /// <param name="list">What is in it now.</param>
+    /// <param name="list">
+    /// What is in it now. It is copied before the method returns, so the caller may go on changing it.
+    /// </param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>
     /// <see langword="false"/> when there is no such list, in which case nothing is written: a save that

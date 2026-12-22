@@ -10,14 +10,14 @@ namespace Enigma.Tasks.Desktop.Resources;
 public static class Messages
 {
     /// <summary>
-    /// Says a list was added to the workspace.
+    /// Says a list was added.
     /// </summary>
     /// <param name="entry">The list that was added.</param>
     /// <returns>The sentence.</returns>
     public static string Imported(WorkspaceEntry entry)
         => string.Create(
             CultureInfo.CurrentCulture,
-            $"\"{entry.List.Name}\" was added to your lists ({entry.FileName}).");
+            $"\"{entry.List.Name}\" was added to your lists.");
 
     /// <summary>
     /// Says how many lists a drop added.
@@ -60,7 +60,7 @@ public static class Messages
     public static string ConfirmDeleteList(string name, int items)
         => items switch
         {
-            0 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" is empty, and its file will be deleted."),
+            0 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" is empty. It will be deleted."),
             1 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds 1 item. The whole list will be deleted."),
             _ => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds {items} items. The whole list will be deleted."),
         };
@@ -121,9 +121,9 @@ public static class Messages
             $"{categories} {(categories == 1 ? "category" : "categories")} · {items} {(items == 1 ? "item" : "items")}");
 
     /// <summary>
-    /// Names the file something went wrong with, and says what.
+    /// Names the file, or the list, something went wrong with, and says what.
     /// </summary>
-    /// <param name="fileName">The file's name — not its whole path, which is the workspace's.</param>
+    /// <param name="fileName">Its name, not its whole path.</param>
     /// <param name="message">What the model layer reported, already in the interface's language.</param>
     /// <returns>The sentence.</returns>
     /// <remarks>

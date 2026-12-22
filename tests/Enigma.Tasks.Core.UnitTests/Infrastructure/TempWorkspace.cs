@@ -4,12 +4,14 @@ using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Core.UnitTests.Infrastructure;
 
 /// <summary>
-/// A whole installation — settings file, workspace folder and the services over them — inside a
+/// A whole installation — settings file, database and the services over them — inside a
 /// temporary directory that goes away with the test.
 /// </summary>
 public sealed class TempWorkspace : IDisposable
@@ -33,19 +35,17 @@ public sealed class TempWorkspace : IDisposable
         Operations = new ListOperations(Ids);
         Json = new ListJsonSerializer(Ids);
 
-        Settings = new SettingsService(new SettingsLocation(
+        Location = new DataLocation(
             Path.Combine(_installation, "settings.json"),
-            Root));
+            Path.Combine(_installation, "tasks.db"),
+            Root);
 
-        Store = new WorkspaceStore(
-            Settings,
-            Operations,
-            Json,
-            new ListTextReader(Json, new MarkdownListSerializer(Operations)));
+        Settings = new SettingsService(Location);
+        Store = OpenStore();
     }
 
     /// <summary>
-    /// Gets the folder the lists live in.
+    /// Gets the folder an earlier version kept its list files in.
     /// </summary>
     public string Root { get; }
 
@@ -53,6 +53,11 @@ public sealed class TempWorkspace : IDisposable
     /// Gets the folder the whole installation lives in.
     /// </summary>
     public string Installation => _installation;
+
+    /// <summary>
+    /// Gets where everything is.
+    /// </summary>
+    public DataLocation Location { get; }
 
     /// <summary>
     /// Gets the identifier generator the services share.
@@ -75,13 +80,38 @@ public sealed class TempWorkspace : IDisposable
     public ISettingsService Settings { get; }
 
     /// <summary>
-    /// Gets the store over the temporary workspace.
+    /// Gets the store over the temporary database.
     /// </summary>
     public IWorkspaceStore Store { get; }
 
     /// <summary>
-    /// Writes a file straight into the workspace folder, bypassing the store — how a test puts a
-    /// broken file, or a file written elsewhere, in front of it.
+    /// Builds a store over the same database, as the next start of the application does.
+    /// </summary>
+    /// <returns>A store that remembers nothing.</returns>
+    public IWorkspaceStore OpenStore()
+        => new WorkspaceStore(
+            new SqliteListRepository(new SqliteDatabase(Location.DatabasePath)),
+            Operations,
+            new ListTextReader(Json, new MarkdownListSerializer(Operations)));
+
+    /// <summary>
+    /// Builds what gets the database ready, as the next start of the application does.
+    /// </summary>
+    /// <param name="settings">The settings of that start.</param>
+    /// <returns>The initializer.</returns>
+    public IWorkspaceInitializer Initializer(ISettingsService settings)
+    {
+        SqliteDatabase database = new(Location.DatabasePath);
+
+        return new WorkspaceInitializer(
+            Location,
+            settings,
+            new LegacyFileImporter(database, Json),
+            new SqliteListRepository(database));
+    }
+
+    /// <summary>
+    /// Writes a file into the folder of an earlier version.
     /// </summary>
     /// <param name="fileName">The file's name.</param>
     /// <param name="content">Its content.</param>

@@ -42,11 +42,11 @@ public interface IActiveListService
     event EventHandler<WorkspaceSaveFailedEventArgs>? SaveFailed;
 
     /// <summary>
-    /// Re-reads the workspace folder and reopens the list that was last open.
+    /// Reads the lists and reopens the list that was last open.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The files that could not be read, for the shell to report.</returns>
-    Task<IReadOnlyList<WorkspaceProblem>> ReloadAsync(CancellationToken cancellationToken = default);
+    /// <returns>A task that completes once the lists are read and one is open.</returns>
+    Task ReloadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Opens a list.
@@ -84,6 +84,6 @@ public interface IActiveListService
     /// Writes every pending change now.
     /// </summary>
     /// <param name="cancellationToken">Cancels the writes.</param>
-    /// <returns>A task that completes once everything is on disk.</returns>
+    /// <returns>A task that completes once everything is stored.</returns>
     Task FlushAsync(CancellationToken cancellationToken = default);
 }

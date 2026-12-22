@@ -1,6 +1,6 @@
 # FEATURE-E6CB — SQLite repository instead of files
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-e6cb-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-android-sqlite-catalogs
@@ -62,7 +62,7 @@ are byte-identical afterwards.
 
 ## PHASE03 — Desktop on the database
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e6cb-phase03-desktop-database`
 
 1. `WorkspaceStore` over `IListRepository`; `WorkspaceEntry.Id` replaces the path.

@@ -119,7 +119,7 @@ public sealed class IconScaleTests
         { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
-        { nameof(ListsPageView), [16, 20, 20, 20, 20, 48] },
+        { nameof(ListsPageView), [16, 20, 20, 48] },
 
         // The one glyph that sits beside a label; the settings cards' own icons are geometry.
         { nameof(SettingsPageView), [16] },

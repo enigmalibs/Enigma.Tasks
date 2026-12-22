@@ -47,11 +47,6 @@ public sealed class ListCardViewModel : ViewModelBase
     public string Name => Entry.List.Name;
 
     /// <summary>
-    /// Gets the file it lives in.
-    /// </summary>
-    public string FileName => Entry.FileName;
-
-    /// <summary>
     /// Gets how the list is made up: so many categories, so many items.
     /// </summary>
     public string Composition
@@ -106,7 +101,6 @@ public sealed class ListCardViewModel : ViewModelBase
     public void Refresh()
     {
         OnPropertyChanged(nameof(Name));
-        OnPropertyChanged(nameof(FileName));
         OnPropertyChanged(nameof(Composition));
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(ProgressPercent));

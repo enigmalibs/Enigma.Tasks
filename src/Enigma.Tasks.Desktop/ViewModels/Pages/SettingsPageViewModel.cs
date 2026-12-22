@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -19,32 +20,31 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 public sealed record ThemeOption(string Label, ThemePreference Value);
 
 /// <summary>
-/// The preferences: how the application looks, where the lists live, and what the files are.
+/// The preferences: how the application looks, where the lists are kept, and what the files are.
 /// </summary>
 public sealed class SettingsPageViewModel : PageViewModelBase
 {
     private readonly ISettingsService _settings;
-    private readonly IFilePicker _picker;
-    private readonly IListActions _actions;
+    private readonly DataLocation _location;
+    private readonly ISystemInterop _system;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="settings">What the application remembers.</param>
-    /// <param name="picker">Asks for the new workspace folder.</param>
-    /// <param name="actions">Re-reads the lists after the folder changes, and shows it.</param>
-    public SettingsPageViewModel(ISettingsService settings, IFilePicker picker, IListActions actions)
+    /// <param name="location">Where the database is.</param>
+    /// <param name="system">Opens the folder it is in.</param>
+    public SettingsPageViewModel(ISettingsService settings, DataLocation location, ISystemInterop system)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(picker);
-        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(system);
 
         _settings = settings;
-        _picker = picker;
-        _actions = actions;
+        _location = location;
+        _system = system;
 
-        ChangeWorkspaceCommand = new AsyncRelayCommand(ChangeWorkspaceAsync);
-        RevealFolderCommand = new RelayCommand(_actions.RevealWorkspace);
+        RevealFolderCommand = new RelayCommand(OnRevealFolder);
 
         // Changed is raised wherever the settings file finished being written, which is a
         // thread-pool thread; a binding may only be told about a change from the UI thread.
@@ -78,9 +78,10 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Gets the folder the lists live in.
+    /// Gets the database the lists are in. The page shows it, because data the user cannot find is data
+    /// they cannot back up.
     /// </summary>
-    public string WorkspacePath => _actions.WorkspacePath;
+    public string DatabasePath => _location.DatabasePath;
 
     /// <summary>
     /// Gets the file the preferences are kept in.
@@ -93,31 +94,16 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     public string Version
         => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
-    /// <summary>Gets the command that picks another workspace folder.</summary>
-    public AsyncRelayCommand ChangeWorkspaceCommand { get; }
-
-    /// <summary>Gets the command that shows the workspace folder in the file manager.</summary>
+    /// <summary>Gets the command that shows the database's folder in the file manager.</summary>
     public RelayCommand RevealFolderCommand { get; }
 
-    private async Task ChangeWorkspaceAsync()
+    private void OnRevealFolder()
     {
-        string? folder = await _picker.PickFolderAsync(Strings.ChooseFolderTitle, WorkspacePath);
-
-        if (string.IsNullOrWhiteSpace(folder) || folder == WorkspacePath)
+        if (Path.GetDirectoryName(DatabasePath) is { Length: > 0 } folder)
         {
-            return;
+            _system.OpenFolder(folder);
         }
-
-        await _settings.UpdateAsync(settings => settings with { WorkspacePath = folder, LastListFile = null });
-
-        // The store reads its folder from the settings on every call, so re-reading is all it
-        // takes for the whole application to be looking at the new one.
-        await _actions.RefreshAsync();
     }
 
-    private void OnSettingsChanged()
-    {
-        OnPropertyChanged(nameof(SelectedTheme));
-        OnPropertyChanged(nameof(WorkspacePath));
-    }
+    private void OnSettingsChanged() => OnPropertyChanged(nameof(SelectedTheme));
 }

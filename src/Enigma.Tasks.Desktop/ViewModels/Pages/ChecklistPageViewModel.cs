@@ -611,7 +611,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
         IReadOnlyList<string> folded =
             [.. Categories.Where(card => card.IsCollapsed).Select(card => card.Category.Id)];
 
-        _ = _settings.UpdateAsync(settings => settings.WithCollapsed(entry.FileName, folded));
+        _ = _settings.UpdateAsync(settings => settings.WithCollapsed(entry.Id, folded));
     }
 
     /// <summary>
@@ -624,7 +624,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
 
         if (_lists.Current is { } entry)
         {
-            IReadOnlyList<string> folded = _settings.Current.CollapsedIn(entry.FileName);
+            IReadOnlyList<string> folded = _settings.Current.CollapsedIn(entry.Id);
 
             foreach (TaskCategory category in entry.List.Categories)
             {

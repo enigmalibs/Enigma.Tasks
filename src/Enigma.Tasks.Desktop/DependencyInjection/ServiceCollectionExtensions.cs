@@ -9,6 +9,9 @@ using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -40,7 +43,7 @@ public static class ServiceCollectionExtensions
 
         /// <summary>
         /// Registers the model layer: identifiers, operations, the two serializers, the
-        /// settings and the workspace folder.
+        /// settings and the database.
         /// </summary>
         /// <returns>The same collection, so calls can be chained.</returns>
         /// <remarks>
@@ -59,6 +62,11 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(AppPaths.Defaults());
             services.AddSingleton<ISettingsService, SettingsService>();
 
+            services.AddSingleton(provider => new SqliteDatabase(provider.GetRequiredService<DataLocation>().DatabasePath));
+            services.AddSingleton<IListRepository, SqliteListRepository>();
+            services.AddSingleton<ILegacyImporter, LegacyFileImporter>();
+
+            services.AddSingleton<IWorkspaceInitializer, WorkspaceInitializer>();
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
             services.AddSingleton<SaveScheduler>();
 

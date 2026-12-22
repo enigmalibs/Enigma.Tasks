@@ -9,10 +9,10 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Core.Settings;
 
 /// <summary>
-/// Keeps the settings in a small JSON file beside the lists.
+/// Keeps the settings in a small JSON file.
 /// </summary>
 /// <remarks>
-/// Written the same way a list is — to a temporary file that then replaces the real one — so a
+/// Written to a temporary file that then replaces the real one, so a
 /// crash mid-write cannot leave the application without readable settings. A settings file that
 /// cannot be read is not deleted either: the defaults are used, the caller is told, and the file
 /// is only overwritten when something actually changes.
@@ -27,23 +27,22 @@ public sealed class SettingsService : ISettingsService
         Converters = { new JsonStringEnumConverter() },
     };
 
-    private readonly SettingsLocation _location;
+    private readonly DataLocation _location;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="location">Where the settings file is, and the default workspace folder.</param>
-    public SettingsService(SettingsLocation location)
+    /// <param name="location">Where the settings file is.</param>
+    public SettingsService(DataLocation location)
     {
         ArgumentNullException.ThrowIfNull(location);
 
         _location = location;
-        Current = new AppSettings { WorkspacePath = location.DefaultWorkspacePath };
     }
 
     /// <inheritdoc />
-    public AppSettings Current { get; private set; }
+    public AppSettings Current { get; private set; } = new();
 
     /// <inheritdoc />
     public string SettingsPath => _location.SettingsPath;
@@ -71,9 +70,7 @@ public sealed class SettingsService : ISettingsService
                 return "The saved preferences are empty; the default values are used.";
             }
 
-            Current = string.IsNullOrWhiteSpace(settings.WorkspacePath)
-                ? settings with { WorkspacePath = _location.DefaultWorkspacePath }
-                : settings;
+            Current = settings;
 
             return null;
         }

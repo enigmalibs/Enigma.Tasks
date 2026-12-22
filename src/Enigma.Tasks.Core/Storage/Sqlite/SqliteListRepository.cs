@@ -56,18 +56,20 @@ public sealed class SqliteListRepository : IListRepository
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(list);
 
+        TaskList snapshot = list.Snapshot();
+
         return Task.Run(
             () => _database.Use(connection =>
             {
                 using SqliteTransaction transaction = connection.BeginTransaction();
 
-                if (Execute(transaction, "UPDATE lists SET name = $name WHERE id = $id;", ("$id", id), ("$name", list.Name)) == 0)
+                if (Execute(transaction, "UPDATE lists SET name = $name WHERE id = $id;", ("$id", id), ("$name", snapshot.Name)) == 0)
                 {
                     return false;
                 }
 
                 Execute(transaction, "DELETE FROM categories WHERE list_id = $id;", ("$id", id));
-                InsertContent(transaction, id, list);
+                InsertContent(transaction, id, snapshot);
                 transaction.Commit();
 
                 return true;

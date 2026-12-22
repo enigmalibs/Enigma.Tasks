@@ -26,11 +26,6 @@ public sealed class ScriptedFilePicker : IFilePicker
     public string? SavePath { get; set; }
 
     /// <summary>
-    /// Gets or sets the folder the folder dialog returns; <see langword="null"/> means cancelled.
-    /// </summary>
-    public string? FolderPath { get; set; }
-
-    /// <summary>
     /// Gets the file name the save dialog was offered.
     /// </summary>
     public string? SuggestedFileName { get; private set; }
@@ -55,13 +50,6 @@ public sealed class ScriptedFilePicker : IFilePicker
 
         return Task.FromResult(SavePath);
     }
-
-    /// <inheritdoc />
-    public Task<string?> PickFolderAsync(
-        string title,
-        string? startAt = null,
-        CancellationToken cancellationToken = default)
-        => Task.FromResult(FolderPath);
 }
 
 /// <summary>

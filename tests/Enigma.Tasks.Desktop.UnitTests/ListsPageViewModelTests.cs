@@ -17,7 +17,7 @@ namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
 /// The library page: creating, opening, importing, exporting, copying, renaming and deleting a
-/// list — with the file on disk checked at every step, because the file is the point.
+/// list — with what is stored checked at every step.
 /// </summary>
 /// <remarks>
 /// Headless, because the dialogs these commands raise are built out of real controls.
@@ -44,8 +44,7 @@ public sealed class ListsPageViewModelTests
 
             ListCardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("New list", card.Name);
-            Assert.Equal("new-list.json", card.FileName);
-            Assert.True(File.Exists(card.Entry.Path));
+            Assert.Equal("New list", (await context.App.StoredAsync(card.Entry.Id))?.Name);
             Assert.True(card.IsOpen);
             Assert.Equal(ShellPage.Checklist, context.Shell.Current);
             Assert.False(context.Page.IsEmpty);
@@ -55,7 +54,7 @@ public sealed class ListsPageViewModelTests
     /* ----------------------------------------------------------------- importing */
 
     [Fact]
-    public void ImportFile_AddsTheListAndWritesItBackUnchanged()
+    public void ImportFile_StoresTheListUnchanged()
     {
         Run(async context =>
         {
@@ -69,8 +68,7 @@ public sealed class ListsPageViewModelTests
             Assert.Equal("8 categories · 94 items", card.Composition);
             Assert.Equal("80 / 94", card.ProgressText);
 
-            // The file this application wrote is the file the web app wrote.
-            Assert.Equal(TestLists.ReadJudithJson().TrimEnd('\n'), await File.ReadAllTextAsync(card.Entry.Path));
+            Assert.Equal(TestLists.ReadJudithJson().TrimEnd('\n'), await StoredJsonAsync(context, card));
 
             // And the file that was imported has not been touched.
             Assert.Equal(TestLists.ReadJudithJson(), await File.ReadAllTextAsync(source));
@@ -91,7 +89,6 @@ public sealed class ListsPageViewModelTests
 
             ListCardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("Liste Judith", card.Name);
-            Assert.Equal("liste-judith.json", card.FileName);
             Assert.Equal("0 / 87", card.ProgressText);
         });
     }
@@ -218,7 +215,7 @@ public sealed class ListsPageViewModelTests
     /* ------------------------------------------------------ copying and renaming */
 
     [Fact]
-    public void Duplicate_MakesASecondListWithItsOwnFile()
+    public void Duplicate_MakesASecondList()
     {
         Run(async context =>
         {
@@ -228,21 +225,18 @@ public sealed class ListsPageViewModelTests
 
             Assert.Equal(2, context.Page.Cards.Count);
             ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copy)", StringComparison.Ordinal));
-            Assert.Equal("liste-judith-copy.json", copy.FileName);
-            Assert.True(File.Exists(copy.Entry.Path));
-            Assert.True(File.Exists(card.Entry.Path));
+            Assert.NotNull(await context.App.StoredAsync(copy.Entry.Id));
+            Assert.NotNull(await context.App.StoredAsync(card.Entry.Id));
             Assert.NotEqual(card.Entry.List.Categories[0].Id, copy.Entry.List.Categories[0].Id);
         });
     }
 
     [Fact]
-    public void Rename_RenamesTheListAndItsFile()
+    public void Rename_RenamesTheList()
     {
         Run(async context =>
         {
             ListCardViewModel card = await ImportJudithAsync(context);
-            string oldPath = card.Entry.Path;
-
             context.Dialogs.Respond = dialog =>
             {
                 TextBox box = Assert.IsType<TextBox>(DialogContent.Find<TextBox>(dialog));
@@ -255,12 +249,7 @@ public sealed class ListsPageViewModelTests
             await card.RenameCommand.ExecuteAsync(null);
 
             Assert.Equal("Vacances d'été", card.Name);
-            Assert.Equal("vacances-d-ete.json", card.FileName);
-            Assert.False(File.Exists(oldPath));
-            Assert.Contains(
-                "\"name\": \"Vacances d'été\"",
-                await File.ReadAllTextAsync(card.Entry.Path),
-                StringComparison.Ordinal);
+            Assert.Equal("Vacances d'été", (await context.App.StoredAsync(card.Entry.Id))?.Name);
         });
     }
 
@@ -286,7 +275,6 @@ public sealed class ListsPageViewModelTests
         Run(async context =>
         {
             ListCardViewModel card = await ImportJudithAsync(context);
-            string path = card.Entry.Path;
             string? asked = null;
 
             context.Dialogs.Respond = dialog =>
@@ -300,58 +288,29 @@ public sealed class ListsPageViewModelTests
 
             Assert.Equal("Delete this list?", context.Dialogs.Last?.Title);
             Assert.Equal("\"Liste Judith\" holds 94 items. The whole list will be deleted.", asked);
-            Assert.True(File.Exists(path));
+            Assert.NotNull(await context.App.StoredAsync(card.Entry.Id));
             Assert.Single(context.Page.Cards);
         });
     }
 
     [Fact]
-    public void Delete_Confirmed_RemovesTheFileAndTheCard()
+    public void Delete_Confirmed_RemovesTheListAndTheCard()
     {
         Run(async context =>
         {
             ListCardViewModel card = await ImportJudithAsync(context);
-            string path = card.Entry.Path;
             context.Dialogs.Respond = _ => DialogResult.Primary;
 
             await card.DeleteCommand.ExecuteAsync(null);
 
-            Assert.False(File.Exists(path));
+            Assert.Null(await context.App.StoredAsync(card.Entry.Id));
             Assert.Empty(context.Page.Cards);
             Assert.True(context.Page.IsEmpty);
             Assert.Null(context.App.Lists.Current);
         });
     }
 
-    /* ------------------------------------------------------------------- folder */
-
-    [Fact]
-    public void RevealFolder_ShowsTheWorkspace()
-    {
-        Run(context =>
-        {
-            context.Page.RevealFolderCommand.Execute(null);
-
-            Assert.Equal([context.App.Root], context.System.Opened);
-
-            return System.Threading.Tasks.Task.CompletedTask;
-        });
-    }
-
-    [Fact]
-    public void Refresh_ReReadsTheFolderAndReportsWhatItCouldNotRead()
-    {
-        Run(async context =>
-        {
-            await ImportJudithAsync(context);
-            context.App.WriteRaw("cassee.json", "{ nope");
-
-            await context.Page.RefreshCommand.ExecuteAsync(null);
-
-            Assert.Single(context.Page.Cards);
-            Assert.Equal(InfoBarSeverity.Warning, context.InfoBar.Last?.Severity);
-        });
-    }
+    /* ------------------------------------------------------------------ opening */
 
     [Fact]
     public void Open_ShowsTheListAndMarksItsCard()
@@ -370,6 +329,9 @@ public sealed class ListsPageViewModelTests
             Assert.Same(judith.Entry, context.App.Lists.Current);
         });
     }
+
+    private static async System.Threading.Tasks.Task<string?> StoredJsonAsync(PageContext context, ListCardViewModel card)
+        => await context.App.StoredAsync(card.Entry.Id) is { } list ? ListJsonSerializer.Serialize(list) : null;
 
     private static async System.Threading.Tasks.Task<ListCardViewModel> ImportJudithAsync(PageContext context)
     {
@@ -396,11 +358,10 @@ public sealed class ListsPageViewModelTests
             App = new TempApp();
             Picker = new ScriptedFilePicker();
             InfoBar = new RecordingInfoBarService();
-            System = new RecordingSystemInterop();
             Dialogs = new ScriptedContentDialogService();
             Shell = new RecordingShellNavigation();
 
-            IListActions actions = App.BuildActions(Picker, InfoBar, System);
+            IListActions actions = App.BuildActions(Picker, InfoBar);
             Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell);
         }
 
@@ -409,8 +370,6 @@ public sealed class ListsPageViewModelTests
         public ScriptedFilePicker Picker { get; }
 
         public RecordingInfoBarService InfoBar { get; }
-
-        public RecordingSystemInterop System { get; }
 
         public ScriptedContentDialogService Dialogs { get; }
 

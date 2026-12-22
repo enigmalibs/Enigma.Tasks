@@ -10,7 +10,7 @@ namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
 /// The service every page observes: which lists there are, which one is open, and when a change
-/// reaches the disk.
+/// is stored.
 /// </summary>
 public sealed class ActiveListServiceTests
 {
@@ -35,7 +35,7 @@ public sealed class ActiveListServiceTests
         WorkspaceEntry zanzibar = await app.Store.CreateAsync("Zanzibar", TestContext.Current.CancellationToken);
 
         await app.Settings.UpdateAsync(
-            settings => settings with { LastListFile = zanzibar.FileName },
+            settings => settings with { LastListId = zanzibar.Id },
             TestContext.Current.CancellationToken);
 
         await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
@@ -49,23 +49,12 @@ public sealed class ActiveListServiceTests
         using TempApp app = new();
         await app.Store.CreateAsync("Avignon", TestContext.Current.CancellationToken);
         await app.Settings.UpdateAsync(
-            settings => settings with { LastListFile = "disparue.json" },
+            settings => settings with { LastListId = "gone" },
             TestContext.Current.CancellationToken);
 
         await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("Avignon", app.Lists.Current?.List.Name);
-    }
-
-    [Fact]
-    public async Task ReloadAsync_HandsBackTheFilesItCouldNotRead()
-    {
-        using TempApp app = new();
-        app.WriteRaw("cassee.json", "{ nope");
-
-        Assert.Single(await app.Lists.ReloadAsync(TestContext.Current.CancellationToken));
-        Assert.Empty(app.Lists.Entries);
-        Assert.Null(app.Lists.Current);
     }
 
     [Fact]
@@ -80,7 +69,7 @@ public sealed class ActiveListServiceTests
         await app.Lists.OpenAsync(entry, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, announced);
-        Assert.Equal(entry.FileName, app.Settings.Current.LastListFile);
+        Assert.Equal(entry.Id, app.Settings.Current.LastListId);
     }
 
     [Fact]
@@ -122,7 +111,7 @@ public sealed class ActiveListServiceTests
     }
 
     [Fact]
-    public async Task Touch_ThenFlush_PutsTheChangeOnDisk()
+    public async Task Touch_ThenFlush_StoresTheChange()
     {
         using TempApp app = new();
         WorkspaceEntry entry = await app.Store.CreateAsync("Essai", TestContext.Current.CancellationToken);
@@ -134,10 +123,8 @@ public sealed class ActiveListServiceTests
 
         await app.Lists.FlushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains(
-            "Bodys",
-            await File.ReadAllTextAsync(entry.Path, TestContext.Current.CancellationToken),
-            System.StringComparison.Ordinal);
+        TaskList? stored = await app.StoredAsync(entry.Id);
+        Assert.Equal("Bodys", stored?.Categories[0].Items[0].Text);
     }
 
     [Fact]
@@ -148,6 +135,6 @@ public sealed class ActiveListServiceTests
         app.Lists.Touch();
 
         await app.Lists.FlushAsync(TestContext.Current.CancellationToken);
-        Assert.Empty(Directory.EnumerateFiles(app.Root));
+        Assert.False(File.Exists(app.Location.DatabasePath));
     }
 }

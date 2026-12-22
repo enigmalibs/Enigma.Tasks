@@ -12,7 +12,7 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// The preferences: the theme, and the folder everything lives in.
+/// The preferences: the theme, and where everything is.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class SettingsPageViewModelTests
@@ -30,7 +30,7 @@ public sealed class SettingsPageViewModelTests
     {
         Run(context =>
         {
-            Assert.Equal(context.App.Root, context.Page.WorkspacePath);
+            Assert.Equal(context.App.Location.DatabasePath, context.Page.DatabasePath);
             Assert.Equal(context.App.Settings.SettingsPath, context.Page.SettingsPath);
             Assert.Equal(["System", "Dark", "Light"], context.Page.Themes.Select(option => option.Label));
             Assert.Equal(ThemePreference.Dark, context.Page.SelectedTheme.Value);
@@ -53,50 +53,13 @@ public sealed class SettingsPageViewModelTests
     }
 
     [Fact]
-    public void ChangingTheFolder_MovesTheApplicationToIt()
-    {
-        Run(async context =>
-        {
-            // A second folder, with a list already in it — what pointing the application at a
-            // synced drive actually looks like.
-            string other = Path.Combine(context.App.Root, "..", "autre");
-            Directory.CreateDirectory(other);
-            File.Copy(TestLists.JudithJsonPath, Path.Combine(other, "liste-judith.json"));
-
-            await context.App.Store.CreateAsync("Ici");
-            await context.App.Lists.ReloadAsync();
-            Assert.Equal("Ici", Assert.Single(context.App.Lists.Entries).List.Name);
-
-            context.Picker.FolderPath = other;
-            await context.Page.ChangeWorkspaceCommand.ExecuteAsync(null);
-
-            Assert.Equal(other, context.App.Settings.Current.WorkspacePath);
-            Assert.Equal(other, context.Page.WorkspacePath);
-            Assert.Equal("Liste Judith", Assert.Single(context.App.Lists.Entries).List.Name);
-        });
-    }
-
-    [Fact]
-    public void ChangingTheFolder_Cancelled_ChangesNothing()
-    {
-        Run(async context =>
-        {
-            context.Picker.FolderPath = null;
-
-            await context.Page.ChangeWorkspaceCommand.ExecuteAsync(null);
-
-            Assert.Equal(context.App.Root, context.App.Settings.Current.WorkspacePath);
-        });
-    }
-
-    [Fact]
-    public void RevealFolder_ShowsTheWorkspace()
+    public void RevealFolder_ShowsWhereTheDatabaseIs()
     {
         Run(context =>
         {
             context.Page.RevealFolderCommand.Execute(null);
 
-            Assert.Equal([context.App.Root], context.System.Opened);
+            Assert.Equal([Path.GetDirectoryName(context.App.Location.DatabasePath)!], context.System.Opened);
 
             return Task.CompletedTask;
         });
@@ -125,16 +88,11 @@ public sealed class SettingsPageViewModelTests
         public SettingsContext()
         {
             App = new TempApp();
-            Picker = new ScriptedFilePicker();
             System = new RecordingSystemInterop();
-            IListActions actions = App.BuildActions(Picker, new RecordingInfoBarService(), System);
-
-            Page = new SettingsPageViewModel(App.Settings, Picker, actions);
+            Page = new SettingsPageViewModel(App.Settings, App.Location, System);
         }
 
         public TempApp App { get; }
-
-        public ScriptedFilePicker Picker { get; }
 
         public RecordingSystemInterop System { get; }
 

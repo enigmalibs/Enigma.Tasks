@@ -3,8 +3,7 @@
 # Removes what install.sh wrote, and nothing else.
 #
 # Your lists and your preferences are not part of the installation: they live in
-# ~/.config/Enigma.Tasks (or wherever you pointed the workspace), and this script never
-# touches them.
+# ~/.config/Enigma.Tasks, and this script never touches them.
 
 set -euo pipefail
 

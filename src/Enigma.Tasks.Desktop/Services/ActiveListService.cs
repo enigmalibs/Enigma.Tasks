@@ -21,7 +21,7 @@ public sealed class ActiveListService : IActiveListService
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="store">The workspace folder.</param>
+    /// <param name="store">The lists.</param>
     /// <param name="scheduler">Writes a changed list shortly after it stops changing.</param>
     /// <param name="settings">Remembers which list was open.</param>
     public ActiveListService(IWorkspaceStore store, SaveScheduler scheduler, ISettingsService settings)
@@ -53,26 +53,24 @@ public sealed class ActiveListService : IActiveListService
     public event EventHandler<WorkspaceSaveFailedEventArgs>? SaveFailed;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<WorkspaceProblem>> ReloadAsync(CancellationToken cancellationToken = default)
+    public async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
-        WorkspaceLoadResult result = await _store.LoadAsync(cancellationToken).ConfigureAwait(true);
+        IReadOnlyList<WorkspaceEntry> entries = await _store.LoadAsync(cancellationToken).ConfigureAwait(true);
 
         _entries.Clear();
-        _entries.AddRange(result.Entries);
+        _entries.AddRange(entries);
         EntriesChanged?.Invoke(this, EventArgs.Empty);
 
-        string? wanted = _settings.Current.LastListFile;
+        string? wanted = _settings.Current.LastListId;
 
         WorkspaceEntry? reopened = wanted is null
             ? null
             : _entries.FirstOrDefault(entry =>
-                string.Equals(entry.FileName, wanted, StringComparison.OrdinalIgnoreCase));
+                string.Equals(entry.Id, wanted, StringComparison.Ordinal));
 
         // A list that has gone away since last time is not an error: fall back to the first one,
         // which is what a user who opens the application expects to see anyway.
         await OpenAsync(reopened ?? _entries.FirstOrDefault(), cancellationToken).ConfigureAwait(true);
-
-        return result.Problems;
     }
 
     /// <inheritdoc />
@@ -87,7 +85,7 @@ public sealed class ActiveListService : IActiveListService
         CurrentChanged?.Invoke(this, EventArgs.Empty);
 
         await _settings
-            .UpdateAsync(settings => settings with { LastListFile = entry?.FileName }, cancellationToken)
+            .UpdateAsync(settings => settings with { LastListId = entry?.Id }, cancellationToken)
             .ConfigureAwait(true);
     }
 
@@ -127,7 +125,7 @@ public sealed class ActiveListService : IActiveListService
 
             return byName != 0
                 ? byName
-                : string.Compare(left.FileName, right.FileName, StringComparison.OrdinalIgnoreCase);
+                : string.CompareOrdinal(left.Id, right.Id);
         });
 
         EntriesChanged?.Invoke(this, EventArgs.Empty);

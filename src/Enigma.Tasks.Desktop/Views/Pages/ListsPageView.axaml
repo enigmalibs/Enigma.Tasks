@@ -14,13 +14,10 @@
             Padding="20,14">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
 
-        <StackPanel Grid.Column="0" Spacing="2">
-          <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.ListsTitle}" />
-          <TextBlock Classes="caption"
-                     Text="{Binding WorkspacePath}"
-                     ToolTip.Tip="{Binding WorkspacePath}"
-                     TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+        <TextBlock Grid.Column="0"
+                   Classes="pagetitle"
+                   Text="{x:Static res:Strings.ListsTitle}"
+                   VerticalAlignment="Center" />
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
           <Button Classes="toolbar"
@@ -34,18 +31,6 @@
                   ToolTip.Tip="{x:Static res:Strings.PasteList}"
                   AutomationProperties.Name="{x:Static res:Strings.PasteList}">
             <ei:Icon Kind="ClipboardText" Size="{StaticResource IconSizeMedium}" />
-          </Button>
-          <Button Classes="toolbar"
-                  Command="{Binding RevealFolderCommand}"
-                  ToolTip.Tip="{x:Static res:Strings.RevealFolder}"
-                  AutomationProperties.Name="{x:Static res:Strings.RevealFolder}">
-            <ei:Icon Kind="FolderSimple" Size="{StaticResource IconSizeMedium}" />
-          </Button>
-          <Button Classes="toolbar"
-                  Command="{Binding RefreshCommand}"
-                  ToolTip.Tip="{x:Static res:Strings.Refresh}"
-                  AutomationProperties.Name="{x:Static res:Strings.Refresh}">
-            <ei:Icon Kind="ArrowsClockwise" Size="{StaticResource IconSizeMedium}" />
           </Button>
 
           <Border Width="1" Margin="4,6" Background="{DynamicResource EnigmaBorderSubtleBrush}" />
@@ -102,10 +87,6 @@
                       <TextBlock Classes="caption" Text="{Binding Composition}" />
                       <TextBlock Classes="caption" Text="·" />
                       <TextBlock Classes="caption" Text="{Binding ProgressText}" />
-                      <TextBlock Classes="caption"
-                                 Text="{Binding FileName}"
-                                 Opacity="0.7"
-                                 TextTrimming="CharacterEllipsis" />
                     </StackPanel>
 
                     <ProgressBar Value="{Binding ProgressPercent}"

@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Legacy;
+
+namespace Enigma.Tasks.Core.Workspace;
+
+/// <summary>
+/// The default <see cref="IWorkspaceInitializer"/>.
+/// </summary>
+public sealed class WorkspaceInitializer : IWorkspaceInitializer
+{
+    private readonly DataLocation _location;
+    private readonly ISettingsService _settings;
+    private readonly ILegacyImporter _importer;
+    private readonly IListRepository _repository;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="location">Where earlier versions kept their files.</param>
+    /// <param name="settings">Says which folder was chosen instead, and names files.</param>
+    /// <param name="importer">Reads the files into the database.</param>
+    /// <param name="repository">The database.</param>
+    public WorkspaceInitializer(
+        DataLocation location,
+        ISettingsService settings,
+        ILegacyImporter importer,
+        IListRepository repository)
+    {
+        ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(importer);
+        ArgumentNullException.ThrowIfNull(repository);
+
+        _location = location;
+        _settings = settings;
+        _importer = importer;
+        _repository = repository;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<WorkspaceProblem>> InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        string? chosen = _settings.Current.WorkspacePath;
+        string folder = string.IsNullOrWhiteSpace(chosen) ? _location.LegacyListsPath : chosen;
+
+        LegacyImportResult lists = await _importer
+            .ImportAsync(new LegacyFolder(folder, ListKind.List), cancellationToken)
+            .ConfigureAwait(false);
+
+        // Not only after an import: if the application stopped between the two, this is where the
+        // settings catch up.
+        await _settings.UpdateAsync(settings => FollowLists(settings, lists), cancellationToken).ConfigureAwait(false);
+
+        if (lists.IsFinished || folder == _location.LegacyListsPath || Directory.Exists(folder))
+        {
+            return lists.Problems;
+        }
+
+        // A chosen folder that is not there: a drive that is not mounted, most likely. Worth saying
+        // while it explains an empty application, and not at every start for ever after.
+        return (await _repository.GetAllAsync(ListKind.List, cancellationToken).ConfigureAwait(false)).Count > 0
+            ? lists.Problems
+            : [new WorkspaceProblem(folder, "This folder cannot be found. Its lists will be imported once it is back.")];
+    }
+
+    private static AppSettings FollowLists(AppSettings settings, LegacyImportResult lists)
+    {
+        AppSettings updated = settings;
+
+        if (updated.LastListFile is { } lastFile)
+        {
+            if (Find(lists.Imported, lastFile) is { } lastId)
+            {
+                updated = updated with { LastListId = lastId, LastListFile = null };
+            }
+            else if (lists.IsFinished)
+            {
+                updated = updated with { LastListFile = null };
+            }
+        }
+
+        foreach ((string file, IReadOnlyList<string> folded) in settings.CollapsedCategories)
+        {
+            if (Find(lists.Imported, file) is { } id)
+            {
+                updated = updated.WithCollapsed(file, []).WithCollapsed(id, folded);
+            }
+        }
+
+        return updated;
+    }
+
+    /// <summary>
+    /// Finds the list a file became. Settings may spell the name in another case than the folder does.
+    /// </summary>
+    /// <param name="imported">The imported files.</param>
+    /// <param name="file">The file name to look for.</param>
+    /// <returns>The list's identity, if the file was imported.</returns>
+    private static string? Find(IReadOnlyDictionary<string, string> imported, string file)
+        => imported.TryGetValue(file, out string? id)
+            ? id
+            : imported.FirstOrDefault(pair => string.Equals(pair.Key, file, StringComparison.OrdinalIgnoreCase)).Value;
+}
