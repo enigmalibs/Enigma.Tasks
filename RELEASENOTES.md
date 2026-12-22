@@ -20,6 +20,8 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
 - **A connection to a remote PostgreSQL database**, such as Neon, can be saved and tested from the
   *Settings* page, on the desktop and on the phone. The lists stay in the local database for now. The
   password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
+- **A script creates the PostgreSQL tables** for lists and catalogs:
+  `database/postgresql/create-database.sql`. The applications do not use them yet.
 - **The Android application now has the network permission** (`INTERNET`), for that connection only.
   Android grants it at installation, without a question.
 

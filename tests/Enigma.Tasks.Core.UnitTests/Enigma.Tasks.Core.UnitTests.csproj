@@ -22,5 +22,9 @@
     <None Update="**/*.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- The PostgreSQL script itself, compared with the schema of the local database. -->
+    <None Include="../../database/postgresql/create-database.sql" Link="Fixtures/create-database.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 </Project>

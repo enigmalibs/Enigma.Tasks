@@ -46,7 +46,7 @@ completion records live in `docs/done/`.
 | - PHASE04        | Desktop settings card                   | DONE   | (in FEATURE-C091.md)          |
 | - PHASE05        | Phone remote database page              | DONE   | (in FEATURE-C091.md)          |
 | - PHASE06        | Android Keystore & network permission   | DONE   | (in FEATURE-C091.md)          |
-| FEATURE-7A44     | PostgreSQL database creation script     | TODO   | docs/plan/FEATURE-7A44.md     |
+| FEATURE-7A44     | PostgreSQL database creation script     | DONE   | docs/plan/FEATURE-7A44.md     |
 | CODE-REVIEW-875C | Password handling security              | TODO   | docs/plan/CODE-REVIEW-875C.md |
 | - PHASE01        | [High] Bind the password to its server  | TODO   | (in CODE-REVIEW-875C.md)      |
 | - PHASE02        | [High] Never weaken TLS silently        | TODO   | (in CODE-REVIEW-875C.md)      |

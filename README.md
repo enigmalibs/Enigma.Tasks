@@ -99,6 +99,11 @@ stay in the local database, and nothing is sent to the server but the connection
 - A saved password is only used for the host, port and user name it was entered for. Change one of them
   and it is asked for again.
 
+[database/postgresql/create-database.sql](database/postgresql/create-database.sql) creates the tables that lists
+and catalogs need on such a server. The applications do not use them yet. Run it once, in an empty database, in your
+provider's SQL editor or with `psql`; its header also shows how to make the user and the database on a server of your
+own.
+
 ## Using it on the desktop
 
 - **Tick things off.** Click a row, anywhere on it. The header counts the whole list, each card
@@ -234,7 +239,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 550 tests
+dotnet test --solution Enigma.Tasks.slnx       # 553 tests
 ```
 
 ```
@@ -242,6 +247,7 @@ src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdo
 src/Enigma.Tasks.Desktop  the desktop application: services, ViewModels, views, theme
 src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that needs no Android tools
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
+database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
 packaging/linux/          the desktop installer, the desktop entry and the icons
 scripts/                  the signed release build of the .apk

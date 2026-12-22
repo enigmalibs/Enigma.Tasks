@@ -1,6 +1,6 @@
 # FEATURE-7A44 — PostgreSQL database creation script
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-7a44-postgres-creation-script`
 **Run:** feature/2026-12-22-postgres-creation-script

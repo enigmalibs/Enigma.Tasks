@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/database/">
+    <File Path="database/postgresql/create-database.sql" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Enigma.Tasks.Core/Enigma.Tasks.Core.csproj" />
     <Project Path="src/Enigma.Tasks.Desktop/Enigma.Tasks.Desktop.csproj" />
