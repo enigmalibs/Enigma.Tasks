@@ -13,6 +13,7 @@ using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
@@ -187,6 +188,35 @@ public sealed class ShellRenderTests
             }
 
             Assert.True(failure is null, failure);
+        });
+    }
+
+    /// <summary>
+    /// The form outlives its page: what was typed there and never saved must not wait for the next visit.
+    /// </summary>
+    [Fact]
+    public void LeavingTheSettingsPage_ForgetsTheTypedSecretsOnly()
+    {
+        _avalonia.Run(() =>
+        {
+            using ServiceProvider provider = BuildProvider();
+            INavigationService navigation = provider.GetRequiredService<INavigationService>();
+            IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
+            RemoteDatabaseViewModel form = provider.GetRequiredService<SettingsPageViewModel>().Remote;
+
+            shell.Start(ShellPage.Settings);
+            WaitFor(() => navigation.CurrentPage is SettingsPageView);
+            (form.ConnectionText, form.Password) = ("postgres://u:hunter2@h/d", "hunter2");
+            (form.Host, form.Username, form.Parameters) = ("h", "u", "Timeout=5");
+
+            shell.GoTo(ShellPage.Lists);
+            WaitFor(() => navigation.CurrentPage is ListsPageView);
+            Assert.Equal(("", ""), (form.ConnectionText, form.Password));
+
+            shell.GoTo(ShellPage.Settings);
+            WaitFor(() => navigation.CurrentPage is SettingsPageView);
+            Assert.Equal(("", ""), (form.ConnectionText, form.Password));
+            Assert.Equal(("h", "u", "Timeout=5"), (form.Host, form.Username, form.Parameters));
         });
     }
 

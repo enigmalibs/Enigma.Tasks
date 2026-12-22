@@ -133,7 +133,7 @@ attempt with a working store removes both.
 
 ## PHASE07 — [Low] Forget typed secrets on leaving
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase07-forget-typed`
 **Finding:** SEC-07
 

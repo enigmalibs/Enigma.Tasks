@@ -19,7 +19,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </summary>
 /// <remarks>
 /// The password only passes through here: it is never read back into its box, which is emptied once the
-/// connection is saved. An empty box means "the password already known".
+/// connection is saved or the page is left. An empty box means "the password already known".
 /// </remarks>
 public sealed class RemoteDatabasePageViewModel : ObservableObject
 {
@@ -130,6 +130,19 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
     /// <summary>Gets the command that forgets the connection, after asking.</summary>
     public AsyncRelayCommand RemoveCommand { get; }
+
+    /// <summary>
+    /// Empties the boxes that hold a secret, and leaves the others as they are.
+    /// </summary>
+    /// <remarks>
+    /// Called when the page is left: this form lives as long as the application, and a password that was only
+    /// tested, or a string that was only pasted, would still be there on the next visit.
+    /// </remarks>
+    public void ForgetTypedSecrets()
+    {
+        ConnectionText = string.Empty;
+        Password = string.Empty;
+    }
 
     private void OnFill()
     {
@@ -266,8 +279,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     private void Clear()
     {
         Show(new RemoteDatabaseSettings());
-        ConnectionText = string.Empty;
-        Password = string.Empty;
+        ForgetTypedSecrets();
         RefreshStatus();
     }
 

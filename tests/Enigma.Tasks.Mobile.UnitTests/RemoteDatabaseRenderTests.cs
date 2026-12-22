@@ -73,5 +73,41 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
         });
     }
 
+    [Fact]
+    public void LeavingThePage_ForgetsTheTypedSecretsOnly()
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            ShellView shell = App.CreateShell(app.Services);
+            Window window = new() { Width = 400, Height = 1100, Content = shell };
+            window.Show();
+            await app.Get<ShellViewModel>().InitializeAsync();
+            INavigationService navigation = app.Get<INavigationService>();
+            RemoteDatabasePageViewModel form = app.Get<RemoteDatabasePageViewModel>();
+
+            await navigation.PushAsync(ShellPage.RemoteDatabase);
+            window.UpdateLayout();
+            (form.ConnectionText, form.Password) = ("postgres://u:hunter2@h/d", "hunter2");
+            (form.Host, form.Username, form.Parameters) = ("h", "u", "Timeout=5");
+            window.UpdateLayout();
+            Assert.Equal("hunter2", form.Password);
+
+            await navigation.GoBackAsync();
+            window.UpdateLayout();
+            Assert.Equal(("", ""), (form.ConnectionText, form.Password));
+
+            await navigation.PushAsync(ShellPage.RemoteDatabase);
+            window.UpdateLayout();
+            RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
+            Assert.Equal(
+                ["", "h", "5432", "", "u", "", "Timeout=5"],
+                page.GetVisualDescendants().OfType<TextBox>().Select(box => box.Text ?? ""));
+
+            window.Close();
+        });
+    }
+
     private static object Top(ShellView shell) => ((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1];
 }
