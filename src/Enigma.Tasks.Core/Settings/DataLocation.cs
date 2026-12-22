@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace Enigma.Tasks.Core.Settings;
 
 /// <summary>
@@ -18,4 +20,9 @@ public sealed record DataLocation(string SettingsPath, string DatabasePath, stri
     /// Gets where earlier versions kept one JSON file per catalog, for the application that had them.
     /// </summary>
     public string? LegacyCatalogsPath { get; init; }
+
+    /// <summary>
+    /// Gets the folder of the encrypted secrets, beside the settings file.
+    /// </summary>
+    public string SecretsPath => Path.Combine(Path.GetDirectoryName(SettingsPath) ?? "", "secrets");
 }

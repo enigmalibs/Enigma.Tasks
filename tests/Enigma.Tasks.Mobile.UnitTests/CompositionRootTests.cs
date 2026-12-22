@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using Avalonia.Controls;
+using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
@@ -37,6 +39,9 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
         Assert.NotNull(host.Services.GetRequiredService<IActiveCatalogService>());
         Assert.NotNull(host.Services.GetRequiredService<CatalogsPageViewModel>());
         Assert.NotNull(host.Services.GetRequiredService<CatalogPageViewModel>());
+        Assert.NotNull(host.Services.GetRequiredService<ISecretStore>());
+        Assert.NotNull(host.Services.GetRequiredService<IRemoteConnectionTester>());
+        Assert.NotNull(host.Services.GetRequiredService<IRemoteDatabaseService>());
     }
 
     /// <summary>

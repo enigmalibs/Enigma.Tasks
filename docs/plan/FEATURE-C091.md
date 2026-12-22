@@ -149,7 +149,7 @@ green, here and in every phase):
 
 ## PHASE02 — Secret store, service & connection test
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase02-secrets-and-test`
 
 Core, plus three registrations in each application. Nothing is visible yet.
