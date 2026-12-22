@@ -1,6 +1,8 @@
 using System.Linq;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -47,13 +49,25 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
                 boxes.Select(AutomationProperties.GetName));
             Assert.Equal("db.example.org", boxes[1].Text);
             Assert.Equal("5432", boxes[2].Text);
-            Assert.NotEqual(default, boxes[5].PasswordChar);
+
+            // The pasted string and the password are masked, and nothing else.
+            Assert.Equal([0, 5], Enumerable.Range(0, boxes.Length).Where(index => boxes[index].PasswordChar != default));
             Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48));
 
             Button[] buttons = [.. page.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null)];
             Assert.Equal(["Fill in", "Test connection", "Save", "Remove"], buttons.Select(AutomationProperties.GetName));
             Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48));
             Assert.False(buttons[3].IsEffectivelyEnabled);
+
+            // Pasting into the masked box works, copying out of it does not.
+            await window.Clipboard!.SetTextAsync("postgres://u:hunter2@h:6543/d");
+            boxes[0].Focus();
+            boxes[0].Paste();
+            Dispatcher.UIThread.RunJobs();
+            boxes[0].SelectAll();
+            Assert.False(boxes[0].CanCopy);
+            buttons[0].Command!.Execute(null);
+            Assert.Equal(["", "h", "6543", "d", "u", "hunter2", ""], boxes.Select(box => box.Text ?? ""));
 
             window.Close();
         });

@@ -107,7 +107,7 @@ Acceptance:
 
 ## PHASE05 — [Medium] Mask the pasted string
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase05-mask-paste`
 **Finding:** SEC-05
 

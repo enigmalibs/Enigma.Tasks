@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -269,11 +271,8 @@ public sealed class RemoteDatabaseViewModelTests
     [Fact]
     public void TheCard_ShowsTheForm()
     {
-        Run(context =>
+        Run(async context =>
         {
-            context.Form.ConnectionText = NeonUri;
-            context.Form.FillCommand.Execute(null);
-
             // The narrowest window the shell allows.
             Window window = new()
             {
@@ -303,9 +302,25 @@ public sealed class RemoteDatabaseViewModelTests
 
                 TextBox[] boxes = [.. card.GetVisualDescendants().OfType<TextBox>()];
                 Assert.Equal(7, boxes.Length);
+
+                // Pasting into the masked box works, copying out of it does not.
+                await window.Clipboard!.SetTextAsync(NeonUri);
+                boxes[0].Focus();
+                boxes[0].Paste();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(NeonUri, context.Form.ConnectionText);
+                boxes[0].SelectAll();
+                Assert.False(boxes[0].CanCopy);
+                card.GetVisualDescendants()
+                    .OfType<Button>()
+                    .Single(button => button.Command == context.Form.FillCommand)
+                    .Command!.Execute(null);
                 Assert.Equal("neondb", boxes[3].Text);
                 Assert.Equal("p@ss;word", boxes[5].Text);
-                Assert.NotEqual(default, boxes[5].PasswordChar);
+                Assert.True(string.IsNullOrEmpty(boxes[0].Text));
+
+                // The pasted string and the password are masked, and nothing else.
+                Assert.Equal([0, 5], Enumerable.Range(0, boxes.Length).Where(index => boxes[index].PasswordChar != default));
                 Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60));
                 Assert.Equal(4, card.GetVisualDescendants().OfType<Button>().Count(button => button.Command is not null));
             }
@@ -313,8 +328,6 @@ public sealed class RemoteDatabaseViewModelTests
             {
                 window.Close();
             }
-
-            return Task.CompletedTask;
         });
     }
 
