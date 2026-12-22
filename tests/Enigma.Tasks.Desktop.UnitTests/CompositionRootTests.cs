@@ -3,6 +3,7 @@ using System.Linq;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.Services.Secrets;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
@@ -83,6 +84,27 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<PickItemsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageViewModel>());
         });
+    }
+
+    [Fact]
+    public void ThePasswordStore_IsTheSystemsOwn()
+    {
+        using ServiceProvider provider = BuildProvider();
+
+        ISecretStore store = provider.GetRequiredService<ISecretStore>();
+
+        if (OperatingSystem.IsLinux())
+        {
+            Assert.IsType<SecretToolSecretStore>(store);
+        }
+        else if (OperatingSystem.IsWindows())
+        {
+            Assert.IsType<FileSecretStore>(store);
+        }
+        else
+        {
+            Assert.IsType<NoSecretStore>(store);
+        }
     }
 
     [Fact]

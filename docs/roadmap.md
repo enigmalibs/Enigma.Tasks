@@ -42,7 +42,7 @@ completion records live in `docs/done/`.
 | FEATURE-C091 | Remote database connection              | IN PROGRESS | docs/plan/FEATURE-C091.md |
 | - PHASE01    | Connection settings & string builder    | DONE        | (in FEATURE-C091.md)      |
 | - PHASE02    | Secret store, service & connection test | DONE        | (in FEATURE-C091.md)      |
-| - PHASE03    | Desktop password stores                 | TODO        | (in FEATURE-C091.md)      |
+| - PHASE03    | Desktop password stores                 | DONE        | (in FEATURE-C091.md)      |
 | - PHASE04    | Desktop settings card                   | TODO        | (in FEATURE-C091.md)      |
 | - PHASE05    | Phone remote database page              | TODO        | (in FEATURE-C091.md)      |
 | - PHASE06    | Android Keystore & network permission   | TODO        | (in FEATURE-C091.md)      |

@@ -20,6 +20,11 @@
     <PackageVersion Include="Npgsql" Version="10.0.4" />
   </ItemGroup>
 
+  <!-- Windows password protection (DPAPI), for the desktop. -->
+  <ItemGroup>
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- User interface (Avalonia) — a version-coupled ecosystem: Avalonia, its companions and the
        Enigma control and icon libraries are bumped TOGETHER, never one package at a time. Enigma.Avalonia.Mobile
        1.3.0 asks for Avalonia 12.1.4 or newer, Enigma.Avalonia.Desktop 1.0.0 for 12.1.1. -->

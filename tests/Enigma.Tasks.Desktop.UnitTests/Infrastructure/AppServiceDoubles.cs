@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.Services.Secrets;
 using Enigma.Tasks.Core.Serialization;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
@@ -70,6 +71,37 @@ public sealed class RecordingSystemInterop : ISystemInterop
         _opened.Add(path);
 
         return true;
+    }
+}
+
+/// <summary>
+/// An <see cref="ICommandRunner"/> that starts nothing and answers as the test says.
+/// </summary>
+public sealed class ScriptedCommandRunner : ICommandRunner
+{
+    private readonly List<(string FileName, IReadOnlyList<string> Arguments, string? StandardInput)> _ran = [];
+
+    /// <summary>
+    /// Gets or sets what the command does; by default it succeeds without a word.
+    /// </summary>
+    public Func<CancellationToken, Task<CommandResult>> Answer { get; set; }
+        = _ => Task.FromResult(new CommandResult(0, "", ""));
+
+    /// <summary>
+    /// Gets the commands asked for, in order.
+    /// </summary>
+    public IReadOnlyList<(string FileName, IReadOnlyList<string> Arguments, string? StandardInput)> Ran => _ran;
+
+    /// <inheritdoc />
+    public Task<CommandResult> RunAsync(
+        string fileName,
+        IReadOnlyList<string> arguments,
+        string? standardInput,
+        CancellationToken cancellationToken = default)
+    {
+        _ran.Add((fileName, arguments, standardInput));
+
+        return Answer(cancellationToken);
     }
 }
 

@@ -247,7 +247,7 @@ Acceptance:
 
 ## PHASE03 — Desktop password stores
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase03-desktop-password-stores`
 
 1. `Directory.Packages.props`: a new group, commented as Windows password protection (DPAPI), with

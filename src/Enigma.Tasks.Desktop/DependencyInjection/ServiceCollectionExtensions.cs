@@ -1,6 +1,7 @@
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.Services.Secrets;
 using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
@@ -74,7 +75,10 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ICatalogStore, CatalogStore>();
             services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
 
-            services.AddSingleton<ISecretStore, NoSecretStore>();
+            services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
+            services.AddSingleton(provider => DesktopSecretStore.Create(
+                provider.GetRequiredService<DataLocation>(),
+                provider.GetRequiredService<ICommandRunner>()));
             services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();
             services.AddSingleton<IRemoteDatabaseService, RemoteDatabaseService>();
 
