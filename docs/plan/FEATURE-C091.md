@@ -1,6 +1,6 @@
 # FEATURE-C091 — Remote database connection
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-c091-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-feature-c091
@@ -75,7 +75,7 @@ which is allowed only while host (ignoring case), port and user name equal the s
 
 ## PHASE01 — Connection settings & string builder
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase01-connection-settings`
 
 Core only; neither application changes.

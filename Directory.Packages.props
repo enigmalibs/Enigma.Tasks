@@ -13,9 +13,11 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
   </ItemGroup>
 
-  <!-- Storage: the local database. Plain ADO.NET, no mapper: the Android build is trimmed. -->
+  <!-- Storage: the local database (Microsoft.Data.Sqlite) and the connection to a remote PostgreSQL one
+       (Npgsql). Plain ADO.NET, no mapper: the Android build is trimmed. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
   </ItemGroup>
 
   <!-- User interface (Avalonia) — a version-coupled ecosystem: Avalonia, its companions and the

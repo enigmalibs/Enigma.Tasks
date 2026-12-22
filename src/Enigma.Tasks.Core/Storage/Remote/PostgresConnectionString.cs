@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Linq;
+using Enigma.Tasks.Core.Settings;
+using Npgsql;
+
+namespace Enigma.Tasks.Core.Storage.Remote;
+
+/// <summary>
+/// Turns connection settings into the string Npgsql reads, and pasted strings into settings.
+/// </summary>
+/// <remarks>
+/// Every value goes through <see cref="NpgsqlConnectionStringBuilder"/>, which quotes it: a password
+/// holding <c>;</c> or <c>=</c> substituted into text would break the string, or add keys to it.
+/// </remarks>
+public static class PostgresConnectionString
+{
+    private const string NotUnderstood = "This is not a connection string this application understands.";
+
+    /// <summary>
+    /// Looks for the first thing wrong with a connection.
+    /// </summary>
+    /// <param name="settings">The connection.</param>
+    /// <returns>A sentence to show, or <see langword="null"/> when nothing is wrong.</returns>
+    public static string? Check(RemoteDatabaseSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        if (string.IsNullOrWhiteSpace(settings.Host) || settings.Host.Any(char.IsWhiteSpace))
+        {
+            return "Enter the server's host name.";
+        }
+
+        if (settings.Port is < 1 or > 65535)
+        {
+            return "The port must be a number between 1 and 65535.";
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.Database))
+        {
+            return "Enter the database name.";
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.Username))
+        {
+            return "Enter the user name.";
+        }
+
+        return CheckParameters(settings.Parameters);
+    }
+
+    /// <summary>
+    /// Assembles the connection string.
+    /// </summary>
+    /// <param name="settings">The connection; <see cref="Check"/> finds nothing wrong with it.</param>
+    /// <param name="password">The password; left out when empty.</param>
+    /// <returns>The string, which holds the password: never show or log it.</returns>
+    /// <exception cref="ArgumentException">Something is wrong with <paramref name="settings"/>.</exception>
+    public static string Build(RemoteDatabaseSettings settings, string password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+
+        if (Check(settings) is { } problem)
+        {
+            throw new ArgumentException(problem, nameof(settings));
+        }
+
+        NpgsqlConnectionStringBuilder defaults = new()
+        {
+            // Npgsql's own default neither requires encryption nor checks who answers.
+            SslMode = SslMode.VerifyFull,
+
+            // Never used here, and trying it loads a library Android and many Linux machines lack.
+            GssEncryptionMode = GssEncryptionMode.Disable,
+            ApplicationName = "Enigma.Tasks",
+        };
+
+        // A key given twice takes its last value, so the parameters win over the defaults.
+        NpgsqlConnectionStringBuilder builder = new(defaults.ConnectionString + ";" + settings.Parameters)
+        {
+            Host = settings.Host,
+            Port = settings.Port,
+            Database = settings.Database,
+            Username = settings.Username,
+        };
+
+        if (password.Length > 0)
+        {
+            builder.Password = password;
+        }
+
+        return builder.ConnectionString;
+    }
+
+    /// <summary>
+    /// Reads a pasted connection string: a <c>postgresql://</c> URI or Npgsql's <c>Key=Value;</c> syntax.
+    /// </summary>
+    /// <param name="text">The pasted text.</param>
+    /// <param name="import">What it says, when it was understood.</param>
+    /// <param name="problem">A sentence to show, when it was not.</param>
+    /// <returns><see langword="true"/> when the text was understood.</returns>
+    public static bool TryParse(
+        string? text,
+        [NotNullWhen(true)] out PostgresConnectionImport? import,
+        [NotNullWhen(false)] out string? problem)
+    {
+        string trimmed = text?.Trim() ?? "";
+
+        bool isUri = trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase);
+
+        import = isUri ? ReadUri(trimmed) : ReadKeyValues(trimmed);
+        problem = import is null ? NotUnderstood : null;
+
+        return import is not null;
+    }
+
+    private static string? CheckParameters(string? parameters)
+    {
+        NpgsqlConnectionStringBuilder parsed;
+
+        try
+        {
+            parsed = new NpgsqlConnectionStringBuilder(parameters);
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException)
+        {
+            return "Additional parameters: " + exception.Message;
+        }
+
+        bool setsAField = parsed.Host is not null ||
+            parsed.Database is not null ||
+            parsed.Username is not null ||
+            parsed.Password is not null ||
+            parsed.Passfile is not null;
+
+        return setsAField
+            ? "Additional parameters cannot set the host, the database, the user name or the password: use the fields."
+            : null;
+    }
+
+    private static PostgresConnectionImport? ReadUri(string text)
+    {
+        if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) || uri.Host.Length == 0)
+        {
+            return null;
+        }
+
+        string[] user = uri.UserInfo.Split(':', 2);
+        NpgsqlConnectionStringBuilder extras = new();
+        List<string> ignored = [];
+
+        foreach (string pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = pair.Split('=', 2);
+            string name = Uri.UnescapeDataString(parts[0]);
+            string value = parts.Length == 2 ? Uri.UnescapeDataString(parts[1]) : "";
+
+            if (!TryCarryOver(extras, name, value))
+            {
+                ignored.Add(name);
+            }
+        }
+
+        RemoteDatabaseSettings settings = new()
+        {
+            // An IPv6 address is in brackets in a URI, and only there.
+            Host = uri.Host.Trim('[', ']'),
+            Port = uri.Port == -1 ? RemoteDatabaseSettings.DefaultPort : uri.Port,
+            Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+            Username = Uri.UnescapeDataString(user[0]),
+            Parameters = NullIfEmpty(extras.ConnectionString),
+        };
+
+        return new PostgresConnectionImport(
+            settings,
+            user.Length == 2 ? NullIfEmpty(Uri.UnescapeDataString(user[1])) : null,
+            ignored);
+    }
+
+    private static bool TryCarryOver(NpgsqlConnectionStringBuilder extras, string name, string value)
+    {
+        try
+        {
+            switch (name)
+            {
+                case "sslmode":
+                    return TryCarryOverSslMode(extras, value);
+
+                case "channel_binding" when Enum.TryParse(value, ignoreCase: true, out ChannelBinding binding) &&
+                    Enum.IsDefined(binding):
+                    extras.ChannelBinding = binding;
+                    return true;
+
+                case "options":
+                    extras.Options = value;
+                    return true;
+
+                case "application_name":
+                    extras.ApplicationName = value;
+                    return true;
+
+                case "connect_timeout" when int.TryParse(
+                    value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out int seconds):
+                    extras.Timeout = seconds;
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+        catch (ArgumentException)
+        {
+            // The property refused the value.
+            return false;
+        }
+    }
+
+    private static bool TryCarryOverSslMode(NpgsqlConnectionStringBuilder extras, string value)
+    {
+        SslMode? mode = value switch
+        {
+            "verify-ca" => SslMode.VerifyCA,
+            "disable" => SslMode.Disable,
+            "allow" => SslMode.Allow,
+            "prefer" => SslMode.Prefer,
+            _ => null,
+        };
+
+        if (mode is { } known)
+        {
+            extras.SslMode = known;
+            return true;
+        }
+
+        // The default is at least as strict as these two, so there is nothing to carry over.
+        return value is "require" or "verify-full";
+    }
+
+    private static PostgresConnectionImport? ReadKeyValues(string text)
+    {
+        NpgsqlConnectionStringBuilder builder;
+
+        try
+        {
+            builder = new NpgsqlConnectionStringBuilder(text);
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(builder.Host))
+        {
+            return null;
+        }
+
+        RemoteDatabaseSettings settings = new()
+        {
+            Host = builder.Host,
+            Port = builder.Port,
+            Database = builder.Database ?? "",
+            Username = builder.Username ?? "",
+        };
+        string? password = NullIfEmpty(builder.Password);
+
+        foreach (string key in (string[])["Host", "Port", "Database", "Username", "Password", "Passfile"])
+        {
+            builder.Remove(key);
+        }
+
+        // As in a URI: Require does not check the certificate, and the default does.
+        if (builder.SslMode is SslMode.Require)
+        {
+            builder.Remove("SSL Mode");
+        }
+
+        return new PostgresConnectionImport(
+            settings with { Parameters = NullIfEmpty(builder.ConnectionString) },
+            password,
+            []);
+    }
+
+    private static string? NullIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;
+}
