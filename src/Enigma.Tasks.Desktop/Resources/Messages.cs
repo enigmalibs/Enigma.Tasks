@@ -225,4 +225,12 @@ public static class Messages
 
         return sentences.Count == 0 ? null : string.Join(' ', sentences);
     }
+
+    /// <summary>
+    /// Says that a connection stays because its password could not be deleted.
+    /// </summary>
+    /// <param name="reason">Why not, as a sentence.</param>
+    /// <returns>The sentences.</returns>
+    public static string RemoteNotRemoved(string reason)
+        => string.Create(CultureInfo.CurrentCulture, $"Nothing was removed: the password is still stored. {reason}");
 }

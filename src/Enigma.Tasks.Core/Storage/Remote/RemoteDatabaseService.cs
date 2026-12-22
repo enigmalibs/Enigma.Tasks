@@ -111,13 +111,22 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
     /// <inheritdoc />
     public async Task RemoveAsync(CancellationToken cancellationToken = default)
     {
-        await _settings
-            .UpdateAsync(current => current with { RemoteDatabase = null }, cancellationToken)
-            .ConfigureAwait(false);
+        // The password first: once the connection is forgotten, nothing is left to try again from.
+        try
+        {
+            await _secrets.DeleteAsync(PasswordSecretName, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SecretStoreException) when (Current is not { PasswordSaved: true })
+        {
+            // No password was kept, often because of the very same problem, such as a keyring that is not
+            // installed: that must not make the connection impossible to remove.
+        }
 
         SetSession(null);
 
-        await _secrets.DeleteAsync(PasswordSecretName, cancellationToken).ConfigureAwait(false);
+        await _settings
+            .UpdateAsync(current => current with { RemoteDatabase = null }, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />

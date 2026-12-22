@@ -236,18 +236,14 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
-            try
-            {
-                await _remote.RemoveAsync(cancellationToken);
-            }
-            catch (SecretStoreException exception)
-            {
-                // The connection is gone all the same; only its password could not be deleted.
-                _notifications.Show(exception.Message);
-            }
-
+            await _remote.RemoveAsync(cancellationToken);
             Clear();
             await _navigation.GoBackAsync();
+        }
+        catch (SecretStoreException exception)
+        {
+            // The connection stays, so that Remove can be tried again.
+            _notifications.Show(string.Format(CultureInfo.CurrentCulture, Strings.RemoteNotRemoved, exception.Message));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -215,9 +215,8 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
         }
         catch (SecretStoreException exception)
         {
-            // The connection is gone all the same; only its password could not be deleted.
-            Clear();
-            Report(Strings.RemoteHeader, exception.Message, InfoBarSeverity.Warning);
+            // The connection stays, so that Remove can be tried again.
+            Report(Strings.RemoteHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -118,7 +118,7 @@ Acceptance: render tests on both platforms find the box masked, and *Fill in* st
 
 ## PHASE06 — [Medium] A removal that can be retried
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase06-removal`
 **Finding:** SEC-06
 

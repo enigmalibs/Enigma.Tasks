@@ -51,13 +51,15 @@ public interface IRemoteDatabaseService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Forgets the connection and its password.
+    /// Forgets the connection and its password, the password first.
     /// </summary>
     /// <param name="cancellationToken">Cancels the removal.</param>
     /// <returns>A task that completes once both are gone.</returns>
     /// <exception cref="Security.SecretStoreException">
-    /// The connection is forgotten, but its password could not be deleted.
+    /// The saved password could not be deleted. The connection is as it was, so the removal can be tried again.
     /// </exception>
+    /// <exception cref="System.IO.IOException">The settings file could not be written.</exception>
+    /// <exception cref="System.UnauthorizedAccessException">The settings file could not be written.</exception>
     Task RemoveAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

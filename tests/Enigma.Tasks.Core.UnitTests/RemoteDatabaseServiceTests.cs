@@ -303,7 +303,7 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Removing_ForgetsTheConnectionEvenWhenThePasswordCannotBeDeleted()
+    public async Task ARemovalThatCannotDeleteThePassword_ChangesNothingAndCanBeTriedAgain()
     {
         RemoteDatabaseService service = Open();
         await service.SaveAsync(_server, Password, TestContext.Current.CancellationToken);
@@ -311,7 +311,30 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
 
         await Assert.ThrowsAsync<SecretStoreException>(() => service.RemoveAsync(TestContext.Current.CancellationToken));
 
+        Assert.Equal(_server with { PasswordSaved = true }, service.Current);
+        Assert.Equal(Password, PasswordIn(await service.GetConnectionStringAsync(TestContext.Current.CancellationToken)));
+
+        _secrets.Failure = null;
+        await service.RemoveAsync(TestContext.Current.CancellationToken);
+
         Assert.Null(service.Current);
+        Assert.Empty(_secrets.Secrets);
+    }
+
+    /// <summary>
+    /// As on a Linux without the keyring's command, where every call fails: keeping, then deleting.
+    /// </summary>
+    [Fact]
+    public async Task AConnectionWhosePasswordWasNeverKept_CanAlwaysBeRemoved()
+    {
+        _secrets.Failure = new SecretStoreException("not installed");
+        RemoteDatabaseService service = Open();
+        await service.SaveAsync(_server, Password, TestContext.Current.CancellationToken);
+
+        await service.RemoveAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(service.Current);
+        Assert.Null(await service.GetConnectionStringAsync(TestContext.Current.CancellationToken));
     }
 
     private static string? PasswordIn(string? connectionString)

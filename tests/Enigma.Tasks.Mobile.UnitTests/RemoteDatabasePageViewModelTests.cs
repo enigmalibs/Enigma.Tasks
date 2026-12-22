@@ -208,7 +208,7 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Removing_SaysWhenThePasswordCouldNotBeDeleted()
+    public async Task ARemovalThatCannotDeleteThePassword_StaysOnThePageAndCanBeTriedAgain()
     {
         await SaveAsync();
         _dialogs.Answer = true;
@@ -216,8 +216,19 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
 
         await Page.RemoveCommand.ExecuteAsync(null);
 
-        Assert.Equal("The storage is broken.", _notifications.Shown[^1]);
+        Assert.Equal(
+            "Nothing was removed: the password is still stored. The storage is broken.",
+            _notifications.Shown[^1]);
+        Assert.NotNull(Saved);
+        Assert.Equal(("h", "d", "u"), (Page.Host, Page.Database, Page.Username));
+        Assert.True(Page.RemoveCommand.CanExecute(null));
+        Assert.Equal(1, _navigation.Backs);
+
+        _secrets.Failure = null;
+        await Page.RemoveCommand.ExecuteAsync(null);
+
         Assert.Null(Saved);
+        Assert.Empty(_secrets.Secrets);
         Assert.Equal(2, _navigation.Backs);
     }
 

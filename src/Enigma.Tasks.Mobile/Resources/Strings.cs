@@ -430,6 +430,9 @@ public static class Strings
     public const string RemoteServerNotChecked =
         "The server's identity will not be checked: see SSL Mode in the additional parameters.";
 
+    /// <summary>The message when a connection stays because its password could not be deleted; {0} says why.</summary>
+    public const string RemoteNotRemoved = "Nothing was removed: the password is still stored. {0}";
+
     /// <summary>The status when there is no connection.</summary>
     public const string RemoteNotSetUp = "Not set up.";
 

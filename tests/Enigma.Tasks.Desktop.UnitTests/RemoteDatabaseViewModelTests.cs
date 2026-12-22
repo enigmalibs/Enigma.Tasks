@@ -226,7 +226,7 @@ public sealed class RemoteDatabaseViewModelTests
     }
 
     [Fact]
-    public void Removing_WarnsWhenThePasswordCouldNotBeDeleted()
+    public void ARemovalThatCannotDeleteThePassword_KeepsTheFormAndCanBeTriedAgain()
     {
         Run(async context =>
         {
@@ -236,9 +236,20 @@ public sealed class RemoteDatabaseViewModelTests
 
             await context.Form.RemoveCommand.ExecuteAsync(null);
 
-            AssertReported(context, InfoBarSeverity.Warning, "The keyring did not answer.");
+            AssertReported(
+                context,
+                InfoBarSeverity.Error,
+                "Nothing was removed: the password is still stored. The keyring did not answer.");
+            Assert.Equal(("h", "d", "u"), (context.Form.Host, context.Form.Database, context.Form.Username));
+            Assert.True(context.Form.IsConfigured);
+            Assert.True(context.Form.RemoveCommand.CanExecute(null));
+
+            context.App.Secrets.Failure = null;
+            await context.Form.RemoveCommand.ExecuteAsync(null);
+
             Assert.False(context.Form.IsConfigured);
             Assert.Empty(context.Form.Host);
+            Assert.Empty(context.App.Secrets.Secrets);
         });
     }
 
