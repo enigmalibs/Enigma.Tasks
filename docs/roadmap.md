@@ -26,3 +26,16 @@ completion records live in `docs/done/`.
 | - PHASE01    | Version 1.0.0 & release notes           | DONE   | (in FEATURE-393D.md)      |
 | - PHASE02    | Linux install & uninstall scripts       | DONE   | (in FEATURE-393D.md)      |
 | - PHASE03    | Release runbook & README                | DONE   | (in FEATURE-393D.md)      |
+| FEATURE-2B3B | Rename the app to Enigma.Tasks.Desktop  | TODO   | docs/plan/FEATURE-2B3B.md |
+| FEATURE-E6CB | SQLite repository instead of files      | TODO   | docs/plan/FEATURE-E6CB.md |
+| - PHASE01    | SQLite list repository                  | TODO   | (in FEATURE-E6CB.md)      |
+| - PHASE02    | One-time import of JSON files           | TODO   | (in FEATURE-E6CB.md)      |
+| - PHASE03    | Desktop on the database                 | TODO   | (in FEATURE-E6CB.md)      |
+| FEATURE-DFE6 | Android app in this repository          | TODO   | docs/plan/FEATURE-DFE6.md |
+| - PHASE01    | Catalog model & streams in Core         | TODO   | (in FEATURE-DFE6.md)      |
+| - PHASE02    | Mobile UI library                       | TODO   | (in FEATURE-DFE6.md)      |
+| - PHASE03    | Android head, scripts & docs            | TODO   | (in FEATURE-DFE6.md)      |
+| FEATURE-AB43 | Catalogs on the desktop                 | TODO   | docs/plan/FEATURE-AB43.md |
+| - PHASE01    | Catalogs page & editor                  | TODO   | (in FEATURE-AB43.md)      |
+| - PHASE02    | New list from a catalog                 | TODO   | (in FEATURE-AB43.md)      |
+| - PHASE03    | Save as & add from a catalog            | TODO   | (in FEATURE-AB43.md)      |
