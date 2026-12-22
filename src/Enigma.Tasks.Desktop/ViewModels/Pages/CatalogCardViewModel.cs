@@ -25,6 +25,7 @@ public sealed class CatalogCardViewModel : ViewModelBase
         Entry = entry;
 
         OpenCommand = new AsyncRelayCommand(() => page.OpenAsync(this));
+        NewListCommand = new RelayCommand(() => page.StartList(this));
         RenameCommand = new AsyncRelayCommand(() => page.RenameAsync(this));
         DuplicateCommand = new AsyncRelayCommand(() => page.DuplicateAsync(this));
         ExportJsonCommand = new AsyncRelayCommand(() => page.ExportAsync(this, ListFormat.Json));
@@ -44,6 +45,9 @@ public sealed class CatalogCardViewModel : ViewModelBase
 
     /// <summary>Gets the command that opens the catalog to edit it.</summary>
     public AsyncRelayCommand OpenCommand { get; }
+
+    /// <summary>Gets the command that picks a new list's items in the catalog.</summary>
+    public RelayCommand NewListCommand { get; }
 
     /// <summary>Gets the command that renames the catalog.</summary>
     public AsyncRelayCommand RenameCommand { get; }

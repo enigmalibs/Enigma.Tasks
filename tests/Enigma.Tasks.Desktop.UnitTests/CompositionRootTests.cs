@@ -70,10 +70,12 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<ChecklistPageView>());
             Assert.NotNull(provider.GetRequiredService<ListsPageView>());
             Assert.NotNull(provider.GetRequiredService<CatalogsPageView>());
+            Assert.NotNull(provider.GetRequiredService<PickItemsPageView>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageView>());
             Assert.NotNull(provider.GetRequiredService<ChecklistPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<ListsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<CatalogsPageViewModel>());
+            Assert.NotNull(provider.GetRequiredService<PickItemsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageViewModel>());
         });
     }

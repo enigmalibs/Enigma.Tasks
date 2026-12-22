@@ -35,6 +35,13 @@
 
           <Border Width="1" Margin="4,6" Background="{DynamicResource EnigmaBorderSubtleBrush}" />
 
+          <Button Classes="toolbar"
+                  Command="{Binding NewListFromCatalogCommand}"
+                  ToolTip.Tip="{x:Static res:Strings.NewListFromCatalog}"
+                  AutomationProperties.Name="{x:Static res:Strings.NewListFromCatalog}">
+            <ei:Icon Kind="Books" Size="{StaticResource IconSizeMedium}" />
+          </Button>
+
           <Button Classes="accent" Command="{Binding NewListCommand}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />

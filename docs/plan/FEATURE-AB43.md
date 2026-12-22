@@ -39,7 +39,7 @@ can be ticked; a list file imports as a catalog without its ticks.
 
 ## PHASE02 — New list from a catalog
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-ab43-phase02-new-list-from-catalog`
 
 The pick page (name, select-all per category, count) reached from the Lists and Catalogs pages.

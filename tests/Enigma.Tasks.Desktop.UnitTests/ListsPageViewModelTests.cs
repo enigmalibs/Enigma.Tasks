@@ -362,7 +362,7 @@ public sealed class ListsPageViewModelTests
             Shell = new RecordingShellNavigation();
 
             IListActions actions = App.BuildActions(Picker, InfoBar);
-            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell);
+            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell, new PickSession(Shell));
         }
 
         public TempApp App { get; }

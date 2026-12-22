@@ -18,7 +18,7 @@ public interface IShellNavigation
     INavigationService Service { get; }
 
     /// <summary>
-    /// Gets the page currently selected in the rail.
+    /// Gets the page this service last showed.
     /// </summary>
     ShellPage Current { get; }
 

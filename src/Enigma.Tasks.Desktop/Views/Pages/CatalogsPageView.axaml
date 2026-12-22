@@ -74,6 +74,9 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Command="{Binding NewListCommand}" Padding="12,5">
+                        <TextBlock Text="{x:Static res:Strings.NewListHere}" />
+                      </Button>
                       <Button Command="{Binding OpenCommand}" Padding="12,5">
                         <TextBlock Text="{x:Static res:Strings.Open}" />
                       </Button>

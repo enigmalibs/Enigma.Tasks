@@ -261,7 +261,8 @@ public sealed class CatalogsPageViewModelTests
                 App.Catalogs,
                 actions,
                 Dialogs,
-                new CatalogEditorViewModel(App.Catalogs, App.Settings, editor, Dialogs, actions));
+                new CatalogEditorViewModel(App.Catalogs, App.Settings, editor, Dialogs, actions),
+                new PickSession(Shell));
         }
 
         public TempApp App { get; } = new();
@@ -271,6 +272,8 @@ public sealed class CatalogsPageViewModelTests
         public RecordingInfoBarService InfoBar { get; } = new();
 
         public ScriptedContentDialogService Dialogs { get; } = new();
+
+        public RecordingShellNavigation Shell { get; } = new();
 
         public CatalogsPageViewModel Page { get; }
 

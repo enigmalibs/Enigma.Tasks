@@ -132,6 +132,12 @@ public static class Messages
     public static string Items(int count)
         => string.Create(CultureInfo.CurrentCulture, $"{count} {(count == 1 ? "item" : "items")}");
 
+    /// <summary>How many items are picked in a catalog.</summary>
+    /// <param name="count">The number of items.</param>
+    /// <returns>The message.</returns>
+    public static string Picked(int count)
+        => string.Create(CultureInfo.CurrentCulture, $"{Items(count)} picked");
+
     /// <summary>
     /// Says how a list is made up.
     /// </summary>

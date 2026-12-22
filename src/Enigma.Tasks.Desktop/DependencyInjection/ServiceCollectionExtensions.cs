@@ -55,6 +55,7 @@ public static class ServiceCollectionExtensions
         {
             services.AddSingleton<IListIdGenerator, ListIdGenerator>();
             services.AddSingleton<ListOperations>();
+            services.AddSingleton<CatalogOperations>();
             services.AddSingleton<ListJsonSerializer>();
             services.AddSingleton<MarkdownListSerializer>();
             services.AddSingleton<ListTextReader>();
@@ -94,6 +95,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
+            services.AddSingleton<IPickSession, PickSession>();
 
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainWindowViewModel>();
@@ -101,12 +103,14 @@ public static class ServiceCollectionExtensions
             services.AddTransient<ChecklistPageView>();
             services.AddTransient<ListsPageView>();
             services.AddTransient<CatalogsPageView>();
+            services.AddTransient<PickItemsPageView>();
             services.AddTransient<SettingsPageView>();
 
             services.AddSingleton<ChecklistPageViewModel>();
             services.AddSingleton<ListsPageViewModel>();
             services.AddSingleton<CatalogEditorViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
+            services.AddSingleton<PickItemsPageViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
 
             return services;

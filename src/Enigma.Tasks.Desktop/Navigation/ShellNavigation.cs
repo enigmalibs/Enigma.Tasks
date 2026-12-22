@@ -7,6 +7,7 @@ using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.Navigation;
@@ -18,6 +19,7 @@ namespace Enigma.Tasks.Desktop.Navigation;
 public sealed class ShellNavigation : IShellNavigation
 {
     private readonly Dictionary<ShellPage, NavigationItem> _items = [];
+    private readonly IServiceProvider _services;
 
     /// <summary>
     /// Initialises a new instance, building the rail.
@@ -38,6 +40,7 @@ public sealed class ShellNavigation : IShellNavigation
         ArgumentNullException.ThrowIfNull(logger);
 
         Service = navigation;
+        _services = services;
         navigation.PageFactory = new ContainerPageFactory(services).Create;
         navigation.NavigationFailed += (_, e) =>
             logger.LogError(e.Exception, "Navigation failed during {Phase}", e.Phase);
@@ -90,6 +93,15 @@ public sealed class ShellNavigation : IShellNavigation
         if (_items.TryGetValue(page, out NavigationItem? item))
         {
             Service.SelectedItem = item;
+            Current = page;
+        }
+        else if (page == ShellPage.PickItems)
+        {
+            PickItemsPageView view = _services.GetRequiredService<PickItemsPageView>();
+            view.DataContext = _services.GetRequiredService<PickItemsPageViewModel>();
+
+            // Not awaited, like a click on the rail: a failure is reported by NavigationFailed.
+            _ = Service.NavigateToAsync(view);
             Current = page;
         }
     }

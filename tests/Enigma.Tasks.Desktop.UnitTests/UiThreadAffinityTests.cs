@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Settings;
@@ -56,7 +57,8 @@ public sealed class UiThreadAffinityTests
                 app.Lists,
                 app.BuildActions(picker, infoBar),
                 new ScriptedContentDialogService(),
-                new RecordingShellNavigation());
+                new RecordingShellNavigation(),
+                new PickSession(new RecordingShellNavigation()));
 
             await page.ImportFileCommand.ExecuteAsync(null);
 

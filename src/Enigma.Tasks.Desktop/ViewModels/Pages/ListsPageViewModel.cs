@@ -27,6 +27,7 @@ public sealed class ListsPageViewModel : PageViewModelBase
     private readonly IListActions _actions;
     private readonly IContentDialogService _dialogs;
     private readonly IShellNavigation _shell;
+    private readonly IPickSession _picking;
 
     /// <summary>
     /// Initialises a new instance.
@@ -35,23 +36,28 @@ public sealed class ListsPageViewModel : PageViewModelBase
     /// <param name="actions">Everything that changes the workspace.</param>
     /// <param name="dialogs">Asks the user to confirm, to name, or to paste.</param>
     /// <param name="shell">Used to go to the list once one is open.</param>
+    /// <param name="picking">Starts a list from a catalog.</param>
     public ListsPageViewModel(
         IActiveListService lists,
         IListActions actions,
         IContentDialogService dialogs,
-        IShellNavigation shell)
+        IShellNavigation shell,
+        IPickSession picking)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(picking);
 
         _lists = lists;
         _actions = actions;
         _dialogs = dialogs;
         _shell = shell;
+        _picking = picking;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
+        NewListFromCatalogCommand = new RelayCommand(() => _picking.StartNewList(ShellPage.Lists));
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
 
@@ -83,6 +89,9 @@ public sealed class ListsPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that creates a list.</summary>
     public AsyncRelayCommand NewListCommand { get; }
+
+    /// <summary>Gets the command that picks a new list's items in a catalog.</summary>
+    public RelayCommand NewListFromCatalogCommand { get; }
 
     /// <summary>Gets the command that imports a file.</summary>
     public AsyncRelayCommand ImportFileCommand { get; }

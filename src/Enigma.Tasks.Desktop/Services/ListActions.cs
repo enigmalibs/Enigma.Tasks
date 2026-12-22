@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
 
@@ -56,21 +57,20 @@ public class ListActions : IListActions
     public async Task<WorkspaceEntry?> CreateAsync(
         string? name = null,
         CancellationToken cancellationToken = default)
+        => await StoreAsync(
+            () => _store.CreateAsync(name ?? Strings.NewListName, cancellationToken),
+            open: true,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> AddAsync(
+        TaskList list,
+        bool open = true,
+        CancellationToken cancellationToken = default)
     {
-        try
-        {
-            WorkspaceEntry entry = await _store.CreateAsync(name ?? Strings.NewListName, cancellationToken);
-            _lists.Track(entry);
-            await _lists.OpenAsync(entry, cancellationToken);
+        ArgumentNullException.ThrowIfNull(list);
 
-            return entry;
-        }
-        catch (Exception exception) when (IsExpected(exception))
-        {
-            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
-
-            return null;
-        }
+        return await StoreAsync(() => _store.AddAsync(list, cancellationToken), open, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -299,6 +299,31 @@ public class ListActions : IListActions
                 Strings.ImportFailedTitle,
                 Messages.FileProblem(Path.GetFileName(path), exception.Message),
                 InfoBarSeverity.Error);
+
+            return null;
+        }
+    }
+
+    private async Task<WorkspaceEntry?> StoreAsync(
+        Func<Task<WorkspaceEntry>> store,
+        bool open,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            WorkspaceEntry entry = await store();
+            _lists.Track(entry);
+
+            if (open)
+            {
+                await _lists.OpenAsync(entry, cancellationToken);
+            }
+
+            return entry;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return null;
         }

@@ -321,4 +321,25 @@ public static class Strings
 
     /// <summary>The heading of a catalog without categories.</summary>
     public const string EmptyCatalogTitle = "Empty catalog";
+
+    /// <summary>The button that starts a list from a catalog, on the lists page.</summary>
+    public const string NewListFromCatalog = "New list from a catalog…";
+
+    /// <summary>The button that starts a list from the catalog it is on.</summary>
+    public const string NewListHere = "New list…";
+
+    /// <summary>The pick page's heading when it makes a list.</summary>
+    public const string NewListFromCatalogTitle = "New list from a catalog";
+
+    /// <summary>The pick page's button that makes the list.</summary>
+    public const string Create = "Create";
+
+    /// <summary>The label of the pick page's catalog selector.</summary>
+    public const string CatalogLabel = "Catalog";
+
+    /// <summary>The label of the new list's name.</summary>
+    public const string ListNameLabel = "Name of the list";
+
+    /// <summary>What to do when there is no catalog to pick from.</summary>
+    public const string PickEmptyHint = "Create one under \"Catalogs\", or import a list file there.";
 }

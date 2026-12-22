@@ -163,6 +163,11 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
   </Style>
 
+  <!-- Except where ticking means picking: there, what is ticked is what matters. -->
+  <Style Selector="CheckBox.row.pick:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource CheckBoxForegroundUnchecked}" />
+  </Style>
+
   <!-- A toggle that reads as a state rather than as a button: edit mode. It sits in the same
        toolbar row as Button.toolbar, so it takes the same square. -->
   <Style Selector="ToggleButton.segment">

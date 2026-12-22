@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Model;
@@ -19,6 +20,7 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
     private readonly IActiveCatalogService _catalogs;
     private readonly ICatalogActions _actions;
     private readonly IContentDialogService _dialogs;
+    private readonly IPickSession _picking;
 
     /// <summary>
     /// Initialises a new instance.
@@ -27,20 +29,24 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
     /// <param name="actions">Everything that adds, changes or removes one.</param>
     /// <param name="dialogs">Asks the user to confirm or to name.</param>
     /// <param name="editor">The open catalog.</param>
+    /// <param name="picking">Starts a list from a catalog.</param>
     public CatalogsPageViewModel(
         IActiveCatalogService catalogs,
         ICatalogActions actions,
         IContentDialogService dialogs,
-        CatalogEditorViewModel editor)
+        CatalogEditorViewModel editor,
+        IPickSession picking)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(picking);
 
         _catalogs = catalogs;
         _actions = actions;
         _dialogs = dialogs;
+        _picking = picking;
         Editor = editor;
 
         NewCatalogCommand = new AsyncRelayCommand(() => _actions.CreateAsync(Strings.NewCatalogName));
@@ -88,6 +94,17 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
         ArgumentNullException.ThrowIfNull(card);
 
         return _catalogs.OpenAsync(card.Entry);
+    }
+
+    /// <summary>
+    /// Picks a new list's items in a catalog.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    public void StartList(CatalogCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        _picking.StartNewList(ShellPage.Catalogs, card.Entry);
     }
 
     /// <summary>

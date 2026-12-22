@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.Views;
@@ -154,6 +155,39 @@ public sealed class ShellRenderTests
         }
 
         Assert.True(condition(), "The application did not get there in time.");
+    }
+
+    /// <summary>
+    /// The pick page is not in the rail, so leaving it must work even for the entry it was reached from.
+    /// </summary>
+    [Fact]
+    public void ThePickPage_OpensFromOutsideTheRail_AndGoesBack()
+    {
+        _avalonia.Run(() =>
+        {
+            using ServiceProvider provider = BuildProvider();
+            INavigationService navigation = provider.GetRequiredService<INavigationService>();
+            IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
+            IPickSession picking = provider.GetRequiredService<IPickSession>();
+            string? failure = null;
+            navigation.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
+
+            shell.Start(ShellPage.Lists);
+            WaitFor(() => navigation.CurrentPage is ListsPageView);
+
+            for (int visit = 0; visit < 2; visit++)
+            {
+                picking.StartNewList(ShellPage.Lists);
+                WaitFor(() => navigation.CurrentPage is PickItemsPageView);
+                Assert.IsType<PickItemsPageView>(navigation.CurrentPage);
+
+                picking.Cancel();
+                WaitFor(() => navigation.CurrentPage is ListsPageView);
+                Assert.IsType<ListsPageView>(navigation.CurrentPage);
+            }
+
+            Assert.True(failure is null, failure);
+        });
     }
 
     /// <summary>

@@ -37,5 +37,5 @@ completion records live in `docs/done/`.
 | - PHASE03    | Android head, scripts & docs            | DONE        | (in FEATURE-DFE6.md)      |
 | FEATURE-AB43 | Catalogs on the desktop                 | IN PROGRESS | docs/plan/FEATURE-AB43.md |
 | - PHASE01    | Catalogs page & editor                  | DONE        | (in FEATURE-AB43.md)      |
-| - PHASE02    | New list from a catalog                 | TODO        | (in FEATURE-AB43.md)      |
+| - PHASE02    | New list from a catalog                 | DONE        | (in FEATURE-AB43.md)      |
 | - PHASE03    | Save as & add from a catalog            | TODO        | (in FEATURE-AB43.md)      |

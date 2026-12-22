@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
 
@@ -24,6 +25,15 @@ public interface IListActions
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>The new list, or <see langword="null"/> when it could not be created.</returns>
     Task<WorkspaceEntry?> CreateAsync(string? name = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stores a list built elsewhere.
+    /// </summary>
+    /// <param name="list">The list.</param>
+    /// <param name="open">Whether it becomes the open one.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>The stored list, or <see langword="null"/> when it could not be written.</returns>
+    Task<WorkspaceEntry?> AddAsync(TaskList list, bool open = true, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks for a file and adds it to the lists.

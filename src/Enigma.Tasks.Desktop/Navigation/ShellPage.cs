@@ -14,6 +14,9 @@ public enum ShellPage
     /// <summary>Every catalog, and the open one's editor.</summary>
     Catalogs,
 
+    /// <summary>Picks items in a catalog. Reached from another page, not from the rail.</summary>
+    PickItems,
+
     /// <summary>Preferences.</summary>
     Settings,
 }
