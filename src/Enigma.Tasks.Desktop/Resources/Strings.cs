@@ -146,7 +146,7 @@ public static class Strings
     public const string ImportFile = "Import a file…";
 
     /// <summary>Title of the import dialog.</summary>
-    public const string ImportFileTitle = "Import a list";
+    public const string ImportFileTitle = "Import a file";
 
     /// <summary>Label of the command that reads a pasted list.</summary>
     public const string PasteList = "Paste a list…";
@@ -170,10 +170,10 @@ public static class Strings
     public const string ExportMarkdown = "Export as Markdown…";
 
     /// <summary>Title of the JSON export dialog.</summary>
-    public const string ExportJsonTitle = "Export the list as JSON";
+    public const string ExportJsonTitle = "Export as JSON";
 
     /// <summary>Title of the Markdown export dialog.</summary>
-    public const string ExportMarkdownTitle = "Export the list as Markdown";
+    public const string ExportMarkdownTitle = "Export as Markdown";
 
     /// <summary>Label of the command that deletes a list.</summary>
     public const string Delete = "Delete…";
@@ -257,7 +257,7 @@ public static class Strings
 
     /// <summary>Description of the database card.</summary>
     public const string DatabaseDescription =
-        "All your lists are in this one database file. To back them up, copy it while the application " +
+        "All your lists and catalogs are in this one database file. To back them up, copy it while the application " +
         "is closed; to take one list elsewhere, export it.";
 
     /// <summary>Header of the preferences-file card.</summary>
@@ -285,4 +285,40 @@ public static class Strings
 
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public const string SaveFailedTitle = "Save failed";
+
+    /* -------------------------------------------------------------------- catalogs */
+
+    /// <summary>The rail's label for the catalogs page.</summary>
+    public const string PageCatalogs = "Catalogs";
+
+    /// <summary>The catalogs page's heading.</summary>
+    public const string CatalogsTitle = "My catalogs";
+
+    /// <summary>The empty catalogs page's heading.</summary>
+    public const string CatalogsEmptyTitle = "No catalogs yet";
+
+    /// <summary>What a catalog is for, on the empty catalogs page.</summary>
+    public const string CatalogsEmptyHint =
+        "A catalog holds everything you might ever need, such as all you could pack for a holiday.";
+
+    /// <summary>The button that creates a catalog.</summary>
+    public const string NewCatalog = "New catalog";
+
+    /// <summary>The name a new catalog starts with.</summary>
+    public const string NewCatalogName = "New catalog";
+
+    /// <summary>The accessible name of a catalog card's menu.</summary>
+    public const string CatalogActions = "Catalog actions";
+
+    /// <summary>The button, and the dialog, that rename a catalog.</summary>
+    public const string RenameCatalog = "Rename the catalog";
+
+    /// <summary>The question asked before a catalog is deleted.</summary>
+    public const string ConfirmDeleteCatalogTitle = "Delete this catalog?";
+
+    /// <summary>The button that leaves an open catalog.</summary>
+    public const string BackToCatalogs = "Back to the catalogs";
+
+    /// <summary>The heading of a catalog without categories.</summary>
+    public const string EmptyCatalogTitle = "Empty catalog";
 }

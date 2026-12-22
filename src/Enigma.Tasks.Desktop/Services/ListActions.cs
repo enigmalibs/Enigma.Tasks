@@ -18,9 +18,10 @@ namespace Enigma.Tasks.Desktop.Services;
 /// Every method here ends the same way: the database and
 /// <see cref="IActiveListService"/> agree, and the user has been told what happened. A failure is
 /// reported and swallowed rather than thrown — none of these is an operation the application can
-/// usefully crash over, and all of them are started by a deliberate click.
+/// usefully crash over, and all of them are started by a deliberate click. Not sealed so
+/// <see cref="CatalogActions"/> can do the same to the catalogs.
 /// </remarks>
-public sealed class ListActions : IListActions
+public class ListActions : IListActions
 {
     private readonly IWorkspaceStore _store;
     private readonly IActiveListService _lists;
@@ -88,7 +89,7 @@ public sealed class ListActions : IListActions
         {
             WorkspaceEntry entry = await _store.ImportTextAsync(text, cancellationToken);
             await AdoptAsync(entry, cancellationToken);
-            await ReportAsync(Strings.DoneTitle, Messages.Imported(entry), InfoBarSeverity.Success);
+            await ReportAsync(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
 
             return entry;
         }
@@ -262,6 +263,13 @@ public sealed class ListActions : IListActions
     }
 
     /// <summary>
+    /// Says that one file, or one pasted text, was added.
+    /// </summary>
+    /// <param name="entry">What it became.</param>
+    /// <returns>The message.</returns>
+    protected virtual string ImportedMessage(WorkspaceEntry entry) => Messages.Imported(entry);
+
+    /// <summary>
     /// Anything a file or the database is allowed to fail with. A bug in this application is not on the
     /// list, and still crashes.
     /// </summary>
@@ -280,7 +288,7 @@ public sealed class ListActions : IListActions
 
             if (report)
             {
-                await ReportAsync(Strings.DoneTitle, Messages.Imported(entry), InfoBarSeverity.Success);
+                await ReportAsync(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
             }
 
             return entry;

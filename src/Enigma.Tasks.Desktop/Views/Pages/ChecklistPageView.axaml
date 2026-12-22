@@ -32,26 +32,44 @@
               BorderThickness="0,0,0,1"
               Padding="20,14">
         <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Grid.Column="0" Classes="pagetitle" Text="{Binding Title}" />
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Grid.Column="0"
+                    Classes="toolbar"
+                    Margin="0,0,8,0"
+                    Command="{Binding BackCommand}"
+                    IsVisible="{Binding CanGoBack}"
+                    ToolTip.Tip="{x:Static res:Strings.BackToCatalogs}"
+                    AutomationProperties.Name="{x:Static res:Strings.BackToCatalogs}">
+              <ei:Icon Kind="ArrowLeft" Size="{StaticResource IconSizeMedium}" />
+            </Button>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-              <TextBlock Classes="caption" Text="{Binding ProgressText}" Margin="0,0,6,0" />
+            <TextBlock Grid.Column="1" Classes="pagetitle" Text="{Binding Title}" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
+              <TextBlock Classes="caption"
+                         Text="{Binding ProgressText}"
+                         Margin="0,0,6,0"
+                         IsVisible="{Binding CanTick}" />
 
               <Button Classes="toolbar"
                       Command="{Binding CheckAllCommand}"
+                      IsVisible="{Binding CanTick}"
                       ToolTip.Tip="{x:Static res:Strings.CheckAll}"
                       AutomationProperties.Name="{x:Static res:Strings.CheckAll}">
                 <ei:Icon Kind="CheckSquare" Size="{StaticResource IconSizeMedium}" />
               </Button>
               <Button Classes="toolbar"
                       Command="{Binding UncheckAllCommand}"
+                      IsVisible="{Binding CanTick}"
                       ToolTip.Tip="{x:Static res:Strings.UncheckAll}"
                       AutomationProperties.Name="{x:Static res:Strings.UncheckAll}">
                 <ei:Icon Kind="Square" Size="{StaticResource IconSizeMedium}" />
               </Button>
 
-              <Border Width="1" Margin="4,6" Background="{DynamicResource EnigmaBorderSubtleBrush}" />
+              <Border Width="1"
+                      Margin="4,6"
+                      Background="{DynamicResource EnigmaBorderSubtleBrush}"
+                      IsVisible="{Binding CanTick}" />
 
               <Button Classes="toolbar"
                       Command="{Binding UndoCommand}"
@@ -62,8 +80,8 @@
               <Button Classes="toolbar"
                       Command="{Binding RenameListCommand}"
                       IsVisible="{Binding IsEditing}"
-                      ToolTip.Tip="{x:Static res:Strings.RenameList}"
-                      AutomationProperties.Name="{x:Static res:Strings.RenameList}">
+                      ToolTip.Tip="{Binding RenameLabel}"
+                      AutomationProperties.Name="{Binding RenameLabel}">
                 <ei:Icon Kind="TextAa" Size="{StaticResource IconSizeMedium}" />
               </Button>
               <Button Classes="toolbar"
@@ -77,6 +95,7 @@
               <!-- Edit mode is the one switch on this page, so it gets the one accented control. -->
               <ToggleButton Classes="segment"
                             IsChecked="{Binding IsEditing, Mode=TwoWay}"
+                            IsVisible="{Binding CanTick}"
                             ToolTip.Tip="{Binding EditLabel}"
                             AutomationProperties.Name="{Binding EditLabel}">
                 <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeMedium}" />
@@ -85,6 +104,7 @@
           </Grid>
 
           <ProgressBar Value="{Binding ProgressPercent}"
+                       IsVisible="{Binding CanTick}"
                        Minimum="0"
                        Maximum="100"
                        Height="4"
@@ -96,7 +116,7 @@
 
       <Panel>
         <StackPanel Classes="emptystate" IsVisible="{Binding IsEmptyList}">
-          <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.EmptyListTitle}" />
+          <TextBlock Classes="pagetitle" Text="{Binding EmptyTitle}" />
           <TextBlock Classes="caption" Text="{x:Static res:Strings.EmptyListHint}" />
         </StackPanel>
 
@@ -160,7 +180,7 @@
 
                           <TextBlock Grid.Column="2"
                                      Classes="caption"
-                                     Text="{Binding ProgressText}"
+                                     Text="{Binding CountText}"
                                      VerticalAlignment="Center" />
                           <ei:Icon Grid.Column="3"
                                    Kind="CheckCircle"
@@ -248,9 +268,18 @@
 
                               <CheckBox Grid.Column="1"
                                         Classes="row"
-                                        IsVisible="{Binding IsNotRenaming}"
+                                        IsVisible="{Binding ShowsTick}"
                                         IsChecked="{Binding IsDone, Mode=TwoWay}"
                                         Content="{Binding Text}" />
+
+                              <!-- In a catalog there is nothing to tick: the label alone. -->
+                              <TextBlock Grid.Column="1"
+                                         Margin="10,8"
+                                         IsVisible="{Binding ShowsText}"
+                                         Text="{Binding Text}"
+                                         TextWrapping="Wrap"
+                                         VerticalAlignment="Center"
+                                         Foreground="{DynamicResource EnigmaForegroundBrush}" />
 
                               <TextBox Grid.Column="1"
                                        Margin="10,2"
@@ -334,7 +363,7 @@
                       <StackPanel Orientation="Horizontal"
                                   Spacing="4"
                                   Margin="8,6,0,0"
-                                  IsVisible="{Binding IsNotEmpty}">
+                                  IsVisible="{Binding ShowsTickAll}">
                         <Button Classes="toolbar"
                                 Command="{Binding CheckAllCommand}"
                                 ToolTip.Tip="{x:Static res:Strings.CheckAll}"

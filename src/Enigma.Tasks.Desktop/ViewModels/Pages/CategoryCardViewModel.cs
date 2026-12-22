@@ -77,6 +77,21 @@ public sealed class CategoryCardViewModel : ViewModelBase
     public bool IsEditing => _page.IsEditing;
 
     /// <summary>
+    /// Gets a value indicating whether the items can be ticked off.
+    /// </summary>
+    public bool CanTick => _page.CanTick;
+
+    /// <summary>
+    /// Gets a value indicating whether the card offers to tick all of its items.
+    /// </summary>
+    public bool ShowsTickAll => CanTick && IsNotEmpty;
+
+    /// <summary>
+    /// Gets what the heading counts: ticked items in a list, items in a catalog.
+    /// </summary>
+    public string CountText => CanTick ? ProgressText : Messages.Items(Items.Count);
+
+    /// <summary>
     /// Gets or sets a value indicating whether the card is folded.
     /// </summary>
     /// <remarks>
@@ -314,6 +329,8 @@ public sealed class CategoryCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsNotEmpty));
+        OnPropertyChanged(nameof(ShowsTickAll));
+        OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(IsEditing));
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(ProgressPercent));

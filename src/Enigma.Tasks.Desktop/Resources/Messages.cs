@@ -19,6 +19,14 @@ public static class Messages
             CultureInfo.CurrentCulture,
             $"\"{entry.List.Name}\" was added to your lists.");
 
+    /// <summary>Says that a catalog was added.</summary>
+    /// <param name="entry">The new catalog.</param>
+    /// <returns>The message.</returns>
+    public static string CatalogImported(WorkspaceEntry entry)
+        => string.Create(
+            CultureInfo.CurrentCulture,
+            $"\"{entry.List.Name}\" was added to your catalogs.");
+
     /// <summary>
     /// Says how many lists a drop added.
     /// </summary>
@@ -33,7 +41,7 @@ public static class Messages
     /// <param name="path">Where it went.</param>
     /// <returns>The sentence.</returns>
     public static string Exported(string path)
-        => string.Create(CultureInfo.CurrentCulture, $"List saved to \"{path}\".");
+        => string.Create(CultureInfo.CurrentCulture, $"Saved to \"{path}\".");
 
     /// <summary>
     /// Says a list was copied.
@@ -64,6 +72,15 @@ public static class Messages
             1 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds 1 item. The whole list will be deleted."),
             _ => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds {items} items. The whole list will be deleted."),
         };
+
+    /// <summary>What deleting a catalog takes with it.</summary>
+    /// <param name="name">The catalog's name.</param>
+    /// <param name="items">How many items it holds.</param>
+    /// <returns>The message.</returns>
+    public static string ConfirmDeleteCatalog(string name, int items)
+        => string.Create(
+            CultureInfo.CurrentCulture,
+            $"\"{name}\" holds {items} {(items == 1 ? "item" : "items")}. The lists made from it are not affected.");
 
     /// <summary>
     /// Says an item was deleted, and how to get it back.
@@ -108,6 +125,12 @@ public static class Messages
     /// <returns>The text.</returns>
     public static string Progress(int done, int total)
         => string.Create(CultureInfo.CurrentCulture, $"{done} / {total}");
+
+    /// <summary>How many items there are.</summary>
+    /// <param name="count">The number of items.</param>
+    /// <returns>The message.</returns>
+    public static string Items(int count)
+        => string.Create(CultureInfo.CurrentCulture, $"{count} {(count == 1 ? "item" : "items")}");
 
     /// <summary>
     /// Says how a list is made up.

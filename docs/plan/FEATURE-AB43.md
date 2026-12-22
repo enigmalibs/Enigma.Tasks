@@ -1,6 +1,6 @@
 # FEATURE-AB43 — Catalogs on the desktop
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-ab43-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-android-sqlite-catalogs
@@ -30,7 +30,7 @@ nothing to tick, that lists are built from.
 
 ## PHASE01 — Catalogs page & editor
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-ab43-phase01-catalogs-page`
 
 Catalog services over the catalog store, the Catalogs page (create, open, rename, duplicate, import,

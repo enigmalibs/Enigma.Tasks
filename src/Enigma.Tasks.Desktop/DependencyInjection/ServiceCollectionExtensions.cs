@@ -68,7 +68,8 @@ public static class ServiceCollectionExtensions
 
             services.AddSingleton<IWorkspaceInitializer, WorkspaceInitializer>();
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
-            services.AddSingleton<SaveScheduler>();
+            services.AddSingleton<ICatalogStore, CatalogStore>();
+            services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
 
             return services;
         }
@@ -90,16 +91,22 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();
             services.AddSingleton<IListEditor, ListEditor>();
+            services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<ICatalogActions, CatalogActions>();
+            services.AddSingleton<ICatalogEditor, CatalogEditor>();
 
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainWindowViewModel>();
 
             services.AddTransient<ChecklistPageView>();
             services.AddTransient<ListsPageView>();
+            services.AddTransient<CatalogsPageView>();
             services.AddTransient<SettingsPageView>();
 
             services.AddSingleton<ChecklistPageViewModel>();
             services.AddSingleton<ListsPageViewModel>();
+            services.AddSingleton<CatalogEditorViewModel>();
+            services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
 
             return services;

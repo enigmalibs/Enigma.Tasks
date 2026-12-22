@@ -30,8 +30,12 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// than it is restructured, and ninety rows carrying five buttons each is not a list anyone can
 /// read.
 /// </para>
+/// <para>
+/// Not sealed so <see cref="CatalogEditorViewModel"/> can edit a catalog with the same cards and the
+/// same gestures; a catalog has nothing to tick, which is what <see cref="CanTick"/> says.
+/// </para>
 /// </remarks>
-public sealed class ChecklistPageViewModel : PageViewModelBase
+public class ChecklistPageViewModel : PageViewModelBase
 {
     private readonly IActiveListService _lists;
     private readonly ISettingsService _settings;
@@ -50,13 +54,35 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
     /// <param name="editor">Changes the list's structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
-    /// <param name="actions">Renames the list, which renames its file too.</param>
+    /// <param name="actions">Renames the list.</param>
     public ChecklistPageViewModel(
         IActiveListService lists,
         ISettingsService settings,
         IListEditor editor,
         IContentDialogService dialogs,
         IListActions actions)
+        : this(lists, settings, editor, dialogs, actions, canTick: true)
+    {
+    }
+
+    /// <summary>
+    /// Initialises a new instance over lists or over catalogs.
+    /// </summary>
+    /// <param name="lists">The lists, or the catalogs, the application knows about.</param>
+    /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
+    /// <param name="editor">Changes the structure, and remembers the last deletion.</param>
+    /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
+    /// <param name="actions">Renames what is open.</param>
+    /// <param name="canTick">
+    /// Whether there is something to tick; when there is not, the page is always in edit mode.
+    /// </param>
+    protected ChecklistPageViewModel(
+        IActiveListService lists,
+        ISettingsService settings,
+        IListEditor editor,
+        IContentDialogService dialogs,
+        IListActions actions,
+        bool canTick)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(settings);
@@ -70,11 +96,12 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
         _dialogs = dialogs;
         _actions = actions;
 
-        IsEditing = settings.Current.EditMode;
+        CanTick = canTick;
+        IsEditing = !canTick || settings.Current.EditMode;
 
         CheckAllCommand = new RelayCommand(() => SetAllDone(category: null, done: true));
         UncheckAllCommand = new RelayCommand(() => SetAllDone(category: null, done: false));
-        ToggleEditCommand = new RelayCommand(() => IsEditing = !IsEditing);
+        ToggleEditCommand = new RelayCommand(() => IsEditing = !IsEditing, () => CanTick);
         AddCategoryCommand = new RelayCommand(AddCategory);
         RenameListCommand = new AsyncRelayCommand(RenameListAsync);
         UndoCommand = new RelayCommand(Undo, () => _editor.CanUndo);
@@ -105,6 +132,31 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     public bool IsEmptyList => HasList && Categories.Count == 0;
 
     /// <summary>
+    /// Gets a value indicating whether items can be ticked off: in a list, never in a catalog.
+    /// </summary>
+    public bool CanTick { get; }
+
+    /// <summary>
+    /// Gets what the rename button and its dialog say.
+    /// </summary>
+    public virtual string RenameLabel => Strings.RenameList;
+
+    /// <summary>
+    /// Gets what the page says when there is no category yet.
+    /// </summary>
+    public virtual string EmptyTitle => Strings.EmptyListTitle;
+
+    /// <summary>
+    /// Gets the command that leaves the page, where there is somewhere to go back to.
+    /// </summary>
+    public virtual AsyncRelayCommand? BackCommand => null;
+
+    /// <summary>
+    /// Gets a value indicating whether the page shows a back button.
+    /// </summary>
+    public bool CanGoBack => BackCommand is not null;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the structural controls are shown.
     /// </summary>
     /// <remarks>
@@ -121,7 +173,10 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
                 OnPropertyChanged(nameof(EditLabel));
                 RefreshCards();
 
-                _ = _settings.UpdateAsync(settings => settings with { EditMode = value });
+                if (CanTick)
+                {
+                    _ = _settings.UpdateAsync(settings => settings with { EditMode = value });
+                }
             }
         }
     }
@@ -176,7 +231,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     /// <summary>Gets the command that adds a category at the end of the list.</summary>
     public RelayCommand AddCategoryCommand { get; }
 
-    /// <summary>Gets the command that renames the list, and its file with it.</summary>
+    /// <summary>Gets the command that renames the list.</summary>
     public AsyncRelayCommand RenameListCommand { get; }
 
     /// <summary>Gets the command that puts back the last thing deleted.</summary>
@@ -195,7 +250,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (_lists.Current is not { } entry)
+        if (!CanTick || _lists.Current is not { } entry)
         {
             return;
         }
@@ -214,7 +269,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
     /// <returns>How many items actually changed.</returns>
     public int SetAllDone(CategoryCardViewModel? category, bool done)
     {
-        if (_lists.Current is not { } entry)
+        if (!CanTick || _lists.Current is not { } entry)
         {
             return 0;
         }
@@ -666,7 +721,7 @@ public sealed class ChecklistPageViewModel : PageViewModelBase
             return;
         }
 
-        string? name = await Dialogs.PromptAsync(_dialogs, Strings.RenameList, entry.List.Name);
+        string? name = await Dialogs.PromptAsync(_dialogs, RenameLabel, entry.List.Name);
 
         if (!string.IsNullOrWhiteSpace(name) && await _actions.RenameAsync(entry, name))
         {

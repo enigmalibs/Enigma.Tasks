@@ -14,9 +14,10 @@ namespace Enigma.Tasks.Desktop.Services;
 /// Undo is deliberately one level deep, and only for deletions. Deleting is the one gesture
 /// here that destroys something a user cannot reconstruct by looking at the screen; renaming and
 /// reordering are visible, immediate and as easy to undo by hand as by command. A full undo
-/// stack would be a second model of the list to keep in step with the first.
+/// stack would be a second model of the list to keep in step with the first. Not sealed so
+/// <see cref="CatalogEditor"/> can edit the open catalog with the same code.
 /// </remarks>
-public sealed class ListEditor : IListEditor
+public class ListEditor : IListEditor
 {
     private readonly IActiveListService _lists;
     private readonly ListOperations _operations;

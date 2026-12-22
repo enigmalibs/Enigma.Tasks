@@ -59,6 +59,14 @@ public sealed class ShellNavigation : IShellNavigation
             typeof(ListsPageViewModel));
 
         Add(
+            navigation.Items,
+            ShellPage.Catalogs,
+            Strings.PageCatalogs,
+            PhosphorIcon.Books,
+            typeof(CatalogsPageView),
+            typeof(CatalogsPageViewModel));
+
+        Add(
             navigation.FooterItems,
             ShellPage.Settings,
             Strings.PageSettings,

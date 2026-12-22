@@ -79,7 +79,7 @@ public sealed class ListsPageViewTests
 
     [Fact]
     public void TheImportDialogIsTitledForImporting()
-        => Assert.Equal("Import a list", Strings.ImportFileTitle);
+        => Assert.Equal("Import a file", Strings.ImportFileTitle);
 
     private static ServiceProvider BuildProvider()
     {

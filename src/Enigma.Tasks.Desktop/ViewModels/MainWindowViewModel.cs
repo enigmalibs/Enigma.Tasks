@@ -25,6 +25,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly IInfoBarService _infoBar;
     private readonly IListActions _actions;
     private readonly IWorkspaceInitializer _initializer;
+    private readonly IActiveCatalogService _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
@@ -34,24 +35,28 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="infoBar">Where a problem is reported.</param>
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
     /// <param name="initializer">Gets the database ready before the lists are read.</param>
+    /// <param name="catalogs">The catalogs, read and watched like the lists.</param>
     public MainWindowViewModel(
         IShellNavigation shell,
         IActiveListService lists,
         IInfoBarService infoBar,
         IListActions actions,
-        IWorkspaceInitializer initializer)
+        IWorkspaceInitializer initializer,
+        IActiveCatalogService catalogs)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(initializer);
+        ArgumentNullException.ThrowIfNull(catalogs);
 
         _shell = shell;
         _lists = lists;
         _infoBar = infoBar;
         _actions = actions;
         _initializer = initializer;
+        _catalogs = catalogs;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
@@ -60,6 +65,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
         _lists.SaveFailed += OnSaveFailed;
+        _catalogs.SaveFailed += OnSaveFailed;
     }
 
     /// <summary>Gets the command behind Ctrl+N: a new list, opened.</summary>
@@ -104,6 +110,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             problems = await _initializer.InitializeAsync(cancellationToken);
             await _lists.ReloadAsync(cancellationToken);
+            await _catalogs.ReloadAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

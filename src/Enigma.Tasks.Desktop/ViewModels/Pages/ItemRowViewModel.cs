@@ -51,6 +51,16 @@ public sealed class ItemRowViewModel : ViewModelBase
     public bool IsEditing => _category.IsEditing;
 
     /// <summary>
+    /// Gets a value indicating whether the row shows its tick box.
+    /// </summary>
+    public bool ShowsTick => IsNotRenaming && _category.CanTick;
+
+    /// <summary>
+    /// Gets a value indicating whether the row shows its label alone, as in a catalog.
+    /// </summary>
+    public bool ShowsText => IsNotRenaming && !_category.CanTick;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the item is ticked.
     /// </summary>
     /// <remarks>
@@ -81,6 +91,8 @@ public sealed class ItemRowViewModel : ViewModelBase
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(IsNotRenaming));
+                OnPropertyChanged(nameof(ShowsTick));
+                OnPropertyChanged(nameof(ShowsText));
             }
         }
     }

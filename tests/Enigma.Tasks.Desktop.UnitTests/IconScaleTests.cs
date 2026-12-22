@@ -69,6 +69,7 @@ public sealed class IconScaleTests
             {
                 nameof(ChecklistPageView) => provider.GetRequiredService<ChecklistPageView>(),
                 nameof(ListsPageView) => provider.GetRequiredService<ListsPageView>(),
+                nameof(CatalogsPageView) => provider.GetRequiredService<CatalogsPageView>(),
                 _ => provider.GetRequiredService<SettingsPageView>(),
             };
 
@@ -115,11 +116,15 @@ public sealed class IconScaleTests
     /// </remarks>
     public static TheoryData<string, double[]> Pages => new()
     {
-        // The empty-state glyph, then the five header commands and the edit toggle.
-        { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 48] },
+        // The empty-state glyph, then the back arrow, the five header commands and the edit toggle.
+        { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
         { nameof(ListsPageView), [16, 20, 20, 48] },
+
+        // The "+" beside the New catalog label, the import command and the empty-state glyph; then
+        // the editor beneath, which is the checklist page.
+        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
 
         // The one glyph that sits beside a label; the settings cards' own icons are geometry.
         { nameof(SettingsPageView), [16] },

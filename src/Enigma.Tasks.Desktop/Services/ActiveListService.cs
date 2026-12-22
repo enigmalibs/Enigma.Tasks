@@ -11,7 +11,10 @@ namespace Enigma.Tasks.Desktop.Services;
 /// <summary>
 /// Default <see cref="IActiveListService"/>, over the workspace store and the save scheduler.
 /// </summary>
-public sealed class ActiveListService : IActiveListService
+/// <remarks>
+/// Not sealed so <see cref="ActiveCatalogService"/> can keep the catalogs with the very same code.
+/// </remarks>
+public class ActiveListService : IActiveListService
 {
     private readonly IWorkspaceStore _store;
     private readonly SaveScheduler _scheduler;
@@ -61,16 +64,7 @@ public sealed class ActiveListService : IActiveListService
         _entries.AddRange(entries);
         EntriesChanged?.Invoke(this, EventArgs.Empty);
 
-        string? wanted = _settings.Current.LastListId;
-
-        WorkspaceEntry? reopened = wanted is null
-            ? null
-            : _entries.FirstOrDefault(entry =>
-                string.Equals(entry.Id, wanted, StringComparison.Ordinal));
-
-        // A list that has gone away since last time is not an error: fall back to the first one,
-        // which is what a user who opens the application expects to see anyway.
-        await OpenAsync(reopened ?? _entries.FirstOrDefault(), cancellationToken).ConfigureAwait(true);
+        await OpenAsync(ChooseFirst(), cancellationToken).ConfigureAwait(true);
     }
 
     /// <inheritdoc />
@@ -84,9 +78,7 @@ public sealed class ActiveListService : IActiveListService
         Current = entry;
         CurrentChanged?.Invoke(this, EventArgs.Empty);
 
-        await _settings
-            .UpdateAsync(settings => settings with { LastListId = entry?.Id }, cancellationToken)
-            .ConfigureAwait(true);
+        await RememberAsync(entry, cancellationToken).ConfigureAwait(true);
     }
 
     /// <inheritdoc />
@@ -143,4 +135,27 @@ public sealed class ActiveListService : IActiveListService
     /// <inheritdoc />
     public Task FlushAsync(CancellationToken cancellationToken = default)
         => _scheduler.FlushAsync(cancellationToken);
+
+    /// <summary>
+    /// Says what is opened once everything is loaded.
+    /// </summary>
+    /// <returns>The list, or <see langword="null"/> to open none.</returns>
+    protected virtual WorkspaceEntry? ChooseFirst()
+    {
+        string? wanted = _settings.Current.LastListId;
+
+        // A list that has gone away since last time is not an error: fall back to the first one,
+        // which is what a user who opens the application expects to see anyway.
+        return _entries.FirstOrDefault(entry => string.Equals(entry.Id, wanted, StringComparison.Ordinal))
+            ?? _entries.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Keeps what is open for the next start.
+    /// </summary>
+    /// <param name="entry">What was just opened, or <see langword="null"/> for nothing.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>A task that completes once it is remembered.</returns>
+    protected virtual Task RememberAsync(WorkspaceEntry? entry, CancellationToken cancellationToken)
+        => _settings.UpdateAsync(settings => settings with { LastListId = entry?.Id }, cancellationToken);
 }

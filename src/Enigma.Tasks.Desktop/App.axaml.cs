@@ -212,5 +212,10 @@ public partial class App : Application
         {
             await lists.FlushAsync();
         }
+
+        if (host.Services.GetService<IActiveCatalogService>() is { } catalogs)
+        {
+            await catalogs.FlushAsync();
+        }
     }
 }

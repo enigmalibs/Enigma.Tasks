@@ -51,6 +51,8 @@ public sealed class TempApp : IDisposable
         Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
         Lists = new ActiveListService(Store, Scheduler, Settings);
+        CatalogStore = new CatalogStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Catalogs = new ActiveCatalogService(CatalogStore, Settings);
     }
 
     /// <summary>
@@ -104,6 +106,16 @@ public sealed class TempApp : IDisposable
     public IActiveListService Lists { get; }
 
     /// <summary>
+    /// Gets the catalog store.
+    /// </summary>
+    public ICatalogStore CatalogStore { get; }
+
+    /// <summary>
+    /// Gets the service the catalog pages observe.
+    /// </summary>
+    public IActiveCatalogService Catalogs { get; }
+
+    /// <summary>
     /// Builds the action layer over this installation.
     /// </summary>
     /// <param name="picker">What the file dialogs answer.</param>
@@ -123,9 +135,10 @@ public sealed class TempApp : IDisposable
     /// Reads a list back from the database.
     /// </summary>
     /// <param name="id">Which list.</param>
+    /// <param name="kind">Whether it is a list or a catalog.</param>
     /// <returns>What is stored, or <see langword="null"/> when it is not there.</returns>
-    public async Task<TaskList?> StoredAsync(string id)
-        => (await Repository.GetAllAsync(ListKind.List)).SingleOrDefault(stored => stored.Id == id)?.List;
+    public async Task<TaskList?> StoredAsync(string id, ListKind kind = ListKind.List)
+        => (await Repository.GetAllAsync(kind)).SingleOrDefault(stored => stored.Id == id)?.List;
 
     /// <summary>
     /// Writes a file into version 1's folder.
@@ -145,6 +158,7 @@ public sealed class TempApp : IDisposable
     public void Dispose()
     {
         Scheduler.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        ((IDisposable)Catalogs).Dispose();
 
         try
         {

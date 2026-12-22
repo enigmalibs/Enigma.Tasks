@@ -11,6 +11,9 @@ public enum ShellPage
     /// <summary>Every list in the workspace, and everything that reads or writes a file.</summary>
     Lists,
 
+    /// <summary>Every catalog, and the open one's editor.</summary>
+    Catalogs,
+
     /// <summary>Preferences.</summary>
     Settings,
 }

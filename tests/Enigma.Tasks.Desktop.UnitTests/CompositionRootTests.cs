@@ -69,9 +69,11 @@ public sealed class CompositionRootTests
             // The pages, both halves.
             Assert.NotNull(provider.GetRequiredService<ChecklistPageView>());
             Assert.NotNull(provider.GetRequiredService<ListsPageView>());
+            Assert.NotNull(provider.GetRequiredService<CatalogsPageView>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageView>());
             Assert.NotNull(provider.GetRequiredService<ChecklistPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<ListsPageViewModel>());
+            Assert.NotNull(provider.GetRequiredService<CatalogsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageViewModel>());
         });
     }
@@ -93,7 +95,7 @@ public sealed class CompositionRootTests
     }
 
     [Fact]
-    public void TheRailOffersTheThreePagesWithTheSettingsOneInTheFooter()
+    public void TheRailOffersThePagesWithTheSettingsOneInTheFooter()
     {
         _avalonia.Run(() =>
         {
@@ -101,7 +103,7 @@ public sealed class CompositionRootTests
 
             INavigationService navigation = provider.GetRequiredService<IShellNavigation>().Service;
 
-            Assert.Equal(["Checklist", "Lists"], navigation.Items.Select(item => item.Header));
+            Assert.Equal(["Checklist", "Lists", "Catalogs"], navigation.Items.Select(item => item.Header));
             Assert.Equal(["Settings"], navigation.FooterItems.Select(item => item.Header));
             Assert.All(navigation.Items, item => Assert.NotNull(item.IconData));
         });
