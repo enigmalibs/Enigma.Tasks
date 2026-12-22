@@ -130,7 +130,7 @@ the SDK's debug key, which is fine for trying a build on your own phone and wron
 APK=src/Enigma.Tasks.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.mobiletasks-Signed.apk
 
 "$BT"apksigner verify --verbose --print-certs "$APK"
-"$BT"aapt2 dump badging "$APK" | grep -E "^package:|^application-label:"
+"$BT"aapt2 dump badging "$APK" | grep -E "^package:|^application-label:|^uses-permission:"
 ```
 
 `apksigner` runs the `java` on your `PATH`, not `JAVA_HOME`'s; on a JDK newer than 21 it first prints
@@ -146,6 +146,9 @@ fingerprint from step 1, in lower case without the colons.
 package: name='io.github.enigmalibs.mobiletasks' versionCode='30000' versionName='3.0.0' …
 application-label:'Enigma tasks'
 ```
+
+Among the `uses-permission:` lines it prints, `android.permission.INTERNET` is the one the application
+asks for itself, for the remote database. Any other comes from a library: check a new one before you release.
 
 ## 5. Install it
 

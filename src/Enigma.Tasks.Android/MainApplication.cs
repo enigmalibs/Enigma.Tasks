@@ -2,6 +2,9 @@ using Android.App;
 using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
+using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Settings;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Enigma.Tasks.Android;
 
@@ -37,11 +40,18 @@ public class MainApplication : AvaloniaAndroidApplication<Mobile.App>
     }
 
     /// <summary>
-    /// Adds the Inter font the Enigma theme is designed around to Avalonia's set-up.
+    /// Adds the Inter font the Enigma theme is designed around to Avalonia's set-up, and the phone's
+    /// protected storage to the application's services.
     /// </summary>
     /// <param name="builder">The builder Avalonia prepared for Android.</param>
     /// <returns>The builder.</returns>
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
-        => base.CustomizeAppBuilder(builder)
+    {
+        Mobile.App.PlatformServices = services => services.AddSingleton<ISecretStore>(provider => new FileSecretStore(
+            provider.GetRequiredService<DataLocation>().SecretsPath,
+            new AndroidKeystoreProtector()));
+
+        return base.CustomizeAppBuilder(builder)
             .WithInterFont();
+    }
 }

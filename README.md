@@ -80,7 +80,7 @@ reported and skipped.
 
 ## Remote database
 
-The **Settings** page has a *Remote database* card, which saves and tests a connection to a PostgreSQL
+On the desktop, the **Settings** page has a *Remote database* card, which saves and tests a connection to a PostgreSQL
 server such as [Neon](https://neon.com), Supabase or your own. **That is all it does for now**: your lists
 stay in the local database, and nothing is sent to the server but the connection test.
 
@@ -148,8 +148,14 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Add from a catalog…**, in the open list's ⋮ menu, picks more items for it. What the list already
   holds is shown, and cannot be picked twice.
 
-Lists and catalogs are in a SQLite database in the application's private storage, so no permission is
-asked for. To move one between the phone and the desktop, export it on one and import it on the other;
+- **Remote database**, under *Settings*, saves and tests a connection to a PostgreSQL server, as the
+  desktop does: see *Remote database* above. The lists stay on the phone for now. The password is
+  encrypted with a key that never leaves the phone's Android Keystore, so a backup restored on another
+  phone asks for it again.
+
+Lists and catalogs are in a SQLite database in the application's private storage, so Android asks you
+nothing. The application's one permission, network access, is granted at installation and used only for
+the remote database. To move one between the phone and the desktop, export it on one and import it on the other;
 a catalog travels as a list file with nothing ticked. **Uninstalling the application deletes its
 lists**: export the ones you want to keep first.
 

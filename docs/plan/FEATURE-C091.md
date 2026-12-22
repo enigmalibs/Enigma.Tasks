@@ -1,6 +1,6 @@
 # FEATURE-C091 — Remote database connection
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-c091-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-feature-c091
@@ -432,7 +432,7 @@ Acceptance:
 
 ## PHASE06 — Android Keystore & network permission
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase06-android-keystore`
 
 The head is not built by the solution: build it explicitly (`README.md`, *Building it*).
