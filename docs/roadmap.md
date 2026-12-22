@@ -39,3 +39,10 @@ completion records live in `docs/done/`.
 | - PHASE01    | Catalogs page & editor                  | DONE   | (in FEATURE-AB43.md)      |
 | - PHASE02    | New list from a catalog                 | DONE   | (in FEATURE-AB43.md)      |
 | - PHASE03    | Save as & add from a catalog            | DONE   | (in FEATURE-AB43.md)      |
+| FEATURE-C091 | Remote database connection              | TODO   | docs/plan/FEATURE-C091.md |
+| - PHASE01    | Connection settings & string builder    | TODO   | (in FEATURE-C091.md)      |
+| - PHASE02    | Secret store, service & connection test | TODO   | (in FEATURE-C091.md)      |
+| - PHASE03    | Desktop password stores                 | TODO   | (in FEATURE-C091.md)      |
+| - PHASE04    | Desktop settings card                   | TODO   | (in FEATURE-C091.md)      |
+| - PHASE05    | Phone remote database page              | TODO   | (in FEATURE-C091.md)      |
+| - PHASE06    | Android Keystore & network permission   | TODO   | (in FEATURE-C091.md)      |
