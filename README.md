@@ -1,20 +1,19 @@
 # Enigma.Tasks
 
-A desktop application for the lists that get reused: packing lists, shopping lists, anything
-with categories you tick off and then reset for the next time.
+A desktop application and an Android application for the lists that get reused: packing lists,
+shopping lists, anything with categories you tick off and then reset for the next time.
 
-It is the desktop counterpart of the [Listes](../Lists) web app, and it reads and writes **the
-same files**, byte for byte. A list written here opens there; a list exported there opens here
-and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
+They are the counterparts of the [Listes](../Lists) web app, and they read and write **the same
+files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 1.0** — the first release: the application, and a Linux installer that puts it
-> in your application launcher. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.0** (unreleased) — the Android application joins the desktop one, and both keep
+> their lists in a database. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
 
-## Installing it on Linux
+## Installing the desktop application on Linux
 
 One command, and "Lists" is in your application launcher with its icon — KDE Plasma, GNOME, or
 anything else that reads the XDG directories:
@@ -43,7 +42,7 @@ runtime's location with it.
 packaging/linux/uninstall.sh        # removes all four; your lists are not touched
 ```
 
-## Running it from the source tree
+## Running the desktop application from the source tree
 
 ```bash
 dotnet run --project src/Enigma.Tasks.Desktop
@@ -63,7 +62,7 @@ Linux and macOS.
 
 ## Where your lists live
 
-All of them are in one SQLite database:
+On the desktop, all of them are in one SQLite database (for the phone, see *On Android*):
 
 | Platform | Database |
 |---|---|
@@ -79,7 +78,7 @@ folder you were using, reopens the one that was open, and leaves the files exact
 are not read or updated after that, so they are yours to keep or delete. A file that is not a list is
 reported and skipped.
 
-## Using it
+## Using it on the desktop
 
 - **Tick things off.** Click a row, anywhere on it. The header counts the whole list, each card
   counts its own, and a finished category is marked.
@@ -107,6 +106,47 @@ reported and skipped.
 
 Everything reachable by pointer is reachable by keyboard: the move buttons do what the drag grip
 does, and every icon-only button carries an accessible name.
+
+## On Android
+
+The phone application is called **Enigma tasks** and needs Android 7.0 or later. It does what the
+desktop does, laid out for a phone, and follows the phone's dark mode.
+
+- **Lists**, its first page, holds every list with its progress. **+** creates one, the file icon
+  imports, and each list's ⋮ menu renames, duplicates, exports or deletes it.
+- **Catalogs** (the books icon) hold everything you might ever need, such as all you could pack for a
+  holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
+- **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
+  a copy: editing the catalog later never changes it.
+- **Add from a catalog…**, in the open list's ⋮ menu, picks more items for it. What the list already
+  holds is shown, and cannot be picked twice.
+
+Lists and catalogs are in a SQLite database in the application's private storage, so no permission is
+asked for. To move one between the phone and the desktop, export it on one and import it on the other;
+a catalog travels as a list file with nothing ticked. **Uninstalling the application deletes its
+lists**: export the ones you want to keep first.
+
+An update over version 2 or earlier, which kept one file per list, brings its lists and catalogs into
+the database the first time it starts.
+
+### Building it
+
+You need the Android workload, an Android SDK with platform 36, and a JDK 17 or 21:
+
+```bash
+dotnet workload install android
+export ANDROID_HOME=~/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+
+dotnet build src/Enigma.Tasks.Android -t:Run        # on a connected phone or a running emulator
+dotnet build src/Enigma.Tasks.Android -c Release    # an .apk to install yourself
+adb install -r src/Enigma.Tasks.Android/bin/Release/net10.0-android/io.github.enigmalibs.mobiletasks-Signed.apk
+```
+
+That Release `.apk` is signed with this machine's debug key, which is fine for your own phone. Android
+only updates an application with a package signed by the same key, so a release is signed with yours:
+`scripts/publish-android.sh`, or `scripts\publish-android.bat` on Windows, builds it, and
+[docs/RELEASE-ANDROID.md](docs/RELEASE-ANDROID.md) has the rest. A Debug `.apk` installed by hand does
+not start: use `-t:Run`.
 
 ## The file format
 
@@ -161,19 +201,25 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 221 tests
+dotnet test --solution Enigma.Tasks.slnx       # 423 tests
 ```
 
 ```
 src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the database
-src/Enigma.Tasks.Desktop  the Avalonia application: services, ViewModels, views, theme
-tests/                    xUnit v3 suites for both, including headless Avalonia render tests
-packaging/linux/          the installer, the desktop entry and the icons
-docs/                     the roadmap, the plans, a record per completed piece of work, RELEASE.md
+src/Enigma.Tasks.Desktop  the desktop application: services, ViewModels, views, theme
+src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that needs no Android tools
+src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
+tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
+packaging/linux/          the desktop installer, the desktop entry and the icons
+scripts/                  the signed release build of the .apk
+docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```
+
+The solution build skips `Enigma.Tasks.Android`, so it and the tests run on any machine. Build that
+project yourself after touching it.
 
 The model layer knows nothing about the UI, and the UI layer decides nothing about what a move or
 a toggle means. That is what lets the compatibility guarantee be a test rather than a hope.
 
-Built with [Avalonia](https://avaloniaui.net), `Enigma.Avalonia.Desktop` and
-`Enigma.Icons.Avalonia`. MIT licensed — see `LICENSE.md`.
+Built with [Avalonia](https://avaloniaui.net), `Enigma.Avalonia.Desktop`,
+`Enigma.Avalonia.Mobile` and `Enigma.Icons.Avalonia`. MIT licensed — see `LICENSE.md`.

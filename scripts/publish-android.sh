@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+#
+# Wipes the working tree back to what git tracks, then builds the release APK of Enigma tasks, signed
+# with the release key (or, with --debug-key, with the SDK's debug key):
+#
+#   src/Enigma.Tasks.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.mobiletasks-Signed.apk
+#
+# Why the clean: a signing that fails leaves an unsigned "-Signed.apk" behind, which the next build takes
+# as up to date, and `dotnet clean` does not remove the publish folder. `git clean -dxf` deletes every
+# ignored and untracked file (bin/, obj/, .vs/, TestResults/, ...), so the release is built from the
+# sources alone. Keystores (*.keystore, *.jks) are never deleted. Untracked files that are not ignored
+# may be work in progress: the script lists them and stops, unless --force is given.
+#
+# Why the release key: Android only accepts an update signed with the key the installed app was signed
+# with, so every release is signed with the one release key (docs/RELEASE-ANDROID.md, step 1), never with the
+# SDK's debug key. Without the keystore the script stops before anything is deleted.
+#
+# --debug-key signs with the SDK's debug key instead, as a plain `dotnet build -c Release` does: no
+# keystore and no password, and the ENIGMA_TASKS_* variables are ignored. That APK is for your own
+# phone, never for a release. The debug key is this machine's own, created by the SDK on first use
+# (~/.local/share/Xamarin/Mono for Android/debug.keystore): only a build signed with it can update an
+# app installed from one, so back it up.
+#
+# Usage:
+#   scripts/publish-android.sh [--force] [--debug-key]
+#
+#   --force      also delete the untracked files that are not ignored
+#   --debug-key  sign with the SDK's debug key: no keystore, no password; never for a release
+#   -h, --help   print this help
+#
+# Environment:
+#   ENIGMA_TASKS_KEYSTORE   the release keystore (default: $HOME/keystores/enigma-tasks.keystore)
+#   ENIGMA_TASKS_KEY_ALIAS  the key's alias in it (default: enigma-tasks)
+#   ENIGMA_TASKS_KEY_PASS   its password, which is also the key's; asked for, without echo, when unset
+#
+# Requires git, the .NET SDK pinned in global.json, the .NET android workload, an Android SDK and a JDK
+# (docs/RELEASE-ANDROID.md, "What you need"). Close the IDEs that have the repository open first.
+
+set -euo pipefail
+
+readonly DEFAULT_KEYSTORE="$HOME/keystores/enigma-tasks.keystore"
+readonly DEFAULT_KEY_ALIAS=enigma-tasks
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(dirname -- "$SCRIPT_DIR")"
+readonly SCRIPT_DIR ROOT
+readonly PROJECT_DIR="$ROOT/src/Enigma.Tasks.Android"
+readonly PUBLISH_DIR="$PROJECT_DIR/bin/Release/net10.0-android/publish"
+
+usage() {
+    # The header comment is the help: print it without its leading "# ".
+    sed -n '2,/^[^#]/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+}
+
+fail() {
+    echo "error: $*" >&2
+    exit 1
+}
+
+force=false
+debug_key=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --force) force=true ;;
+        --debug-key) debug_key=true ;;
+        -h | --help) usage; exit 0 ;;
+        *)
+            echo "error: unknown argument '$1'" >&2
+            echo >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+# Everything is checked before anything is deleted: a refusal leaves the tree as it was.
+
+command -v git >/dev/null 2>&1 || fail "git is not on PATH."
+command -v dotnet >/dev/null 2>&1 || fail "dotnet is not on PATH."
+
+# git clean must wipe this repository from its root: not a parent repository, not a copy without .git.
+prefix="$(git -C "$ROOT" rev-parse --show-prefix 2>/dev/null)" || fail "$ROOT is not a git work tree."
+[[ -z "$prefix" ]] || fail "$ROOT is not the root of its git work tree."
+
+if [[ "$debug_key" != true ]]; then
+    keystore="${ENIGMA_TASKS_KEYSTORE:-$DEFAULT_KEYSTORE}"
+    key_alias="${ENIGMA_TASKS_KEY_ALIAS:-$DEFAULT_KEY_ALIAS}"
+
+    if [[ ! -f "$keystore" ]]; then
+        cat >&2 <<EOF
+error: no release keystore at '$keystore', so nothing was deleted or built.
+Set ENIGMA_TASKS_KEYSTORE to the keystore (and ENIGMA_TASKS_KEY_ALIAS if its alias is not
+"$DEFAULT_KEY_ALIAS"). Creating the key is a one-time step: docs/RELEASE-ANDROID.md, step 1.
+For your own phone, --debug-key signs with the SDK's debug key instead, with no keystore.
+EOF
+        exit 1
+    fi
+
+    # MSBuild would resolve a relative path against the project directory, not against the caller's.
+    keystore="$(cd -- "$(dirname -- "$keystore")" && pwd)/$(basename -- "$keystore")"
+fi
+
+untracked="$(git -C "$ROOT" ls-files --others --exclude-standard)"
+if [[ -n "$untracked" && "$force" != true ]]; then
+    {
+        echo "error: these untracked files are not ignored, and git clean would delete them:"
+        printf '%s\n' "$untracked" | sed 's/^/    /'
+        echo "Commit, stash or move them, or re-run with --force to delete them."
+    } >&2
+    exit 1
+fi
+
+signing=()
+if [[ "$debug_key" != true ]]; then
+    if [[ -z "${ENIGMA_TASKS_KEY_PASS:-}" ]]; then
+        [[ -t 0 ]] || fail "ENIGMA_TASKS_KEY_PASS is not set, and there is no terminal to ask for it."
+        read -rsp "Keystore password: " ENIGMA_TASKS_KEY_PASS
+        echo
+        [[ -n "$ENIGMA_TASKS_KEY_PASS" ]] || fail "the keystore password is empty."
+    fi
+
+    # The Android build reads the password from the environment (the env: references below), so it
+    # appears neither on a command line, nor in the process list, nor in the build log. It goes with
+    # this process.
+    export ENIGMA_TASKS_KEY_PASS
+
+    # Without these properties the Android build signs with the SDK's debug key.
+    signing=(
+        -p:AndroidKeyStore=true
+        -p:AndroidSigningKeyStore="$keystore"
+        -p:AndroidSigningKeyAlias="$key_alias"
+        -p:AndroidSigningStorePass=env:ENIGMA_TASKS_KEY_PASS
+        -p:AndroidSigningKeyPass=env:ENIGMA_TASKS_KEY_PASS
+    )
+    what="signed release APK"
+else
+    what="APK signed with the SDK's debug key"
+fi
+
+# dotnet picks its SDK from the global.json above the current directory, not above the project: from
+# anywhere else, the SDK pinned in global.json would be ignored.
+cd -- "$ROOT"
+
+version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$ROOT/Directory.Build.props")"
+echo "Enigma tasks ${version:-(unknown version)}: $what"
+echo
+
+# Build servers left running by earlier builds can hold files under bin/ and obj/, which git clean then
+# cannot delete. They start again on demand.
+echo "==> Stopping the .NET build servers"
+dotnet build-server shutdown >/dev/null || echo "warning: could not stop the .NET build servers." >&2
+
+echo "==> Cleaning the working tree (git clean -dxf, keystores kept)"
+git -C "$ROOT" clean -dxf -e '*.keystore' -e '*.jks'
+
+echo "==> Publishing the $what"
+# ${signing[@]+...}: bash before 4.4 calls an empty array unbound under set -u.
+if ! dotnet publish "$PROJECT_DIR/Enigma.Tasks.Android.csproj" -c Release ${signing[@]+"${signing[@]}"}; then
+    fail "dotnet publish failed. A signing failure shows only as MSB6006 (\"java\" exited with code 2): see docs/RELEASE-ANDROID.md, \"When it goes wrong\"."
+fi
+
+# The build leaves the unsigned package beside the signed one; only the signed one can be installed.
+shopt -s nullglob
+signed=("$PUBLISH_DIR"/*-Signed.apk)
+shopt -u nullglob
+[[ ${#signed[@]} -eq 1 ]] || fail "expected exactly one *-Signed.apk in $PUBLISH_DIR, found ${#signed[@]}."
+apk="${signed[0]}"
+
+echo
+echo "    $apk ($(du -h -- "$apk" | cut -f1))"
+echo
+if [[ "$debug_key" == true ]]; then
+    echo "Done. Signed with the SDK's debug key: for your own phone, never for a release. To install it:"
+    echo "    adb install -r \"$apk\""
+else
+    echo "Done. Check the signature before it goes anywhere (docs/RELEASE-ANDROID.md, step 4):"
+    echo "    apksigner verify --verbose --print-certs \"$apk\""
+fi

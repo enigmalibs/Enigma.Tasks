@@ -1,6 +1,6 @@
 # FEATURE-DFE6 — Android app in this repository
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-dfe6-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-android-sqlite-catalogs
@@ -57,7 +57,7 @@ existing lists, catalogs and folded categories are imported.
 
 ## PHASE03 — Android head, scripts & docs
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-dfe6-phase03-android-head`
 
 `Enigma.Tasks.Android` (not built by the solution), `scripts/publish-android.*`, version 3.0.0, release

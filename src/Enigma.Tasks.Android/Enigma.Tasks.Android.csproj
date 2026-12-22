@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Android head: platform glue only — the Android Application and Activity, the manifest,
+       Android resources and the launcher icon. Every line of UI lives in Enigma.Tasks.Mobile.
+
+       Building it needs the .NET "android" workload and an Android SDK, which is why
+       Enigma.Tasks.slnx lists it with <Build Project="false" />: the solution build and test
+       stay green on a machine without them. Build it explicitly — see README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Avalonia.Android 12.1.6 ships lib/net10.0-android36.0 only; the unversioned TFM resolves to
+         the workload's default API level, 36 for .NET 10. -->
+    <TargetFramework>net10.0-android</TargetFramework>
+    <!-- Android 7.0 — Avalonia.Android 12.1.6 marks AvaloniaAndroidApplication<TApp> as
+         [SupportedOSPlatform("android24.0")], so 24 is the floor the package itself declares, and
+         anything lower leaves CA1416 free to fail this TreatWarningsAsErrors build. -->
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <RootNamespace>Enigma.Tasks.Android</RootNamespace>
+
+    <!-- Unique on a device; the GitHub organisation in the conventional io.github.<org> form, as the
+         house's mobile showcase does it. It is the installed app's identity and the key to its private
+         storage — it follows neither the display name nor the project's: a new id would install a second
+         app and leave the lists behind in the first. -->
+    <ApplicationId>io.github.enigmalibs.mobiletasks</ApplicationId>
+    <!-- The name the launcher shows. Also written in MainActivity's Label and the manifest's
+         android:label; change the three together. -->
+    <ApplicationTitle>Enigma tasks</ApplicationTitle>
+    <!-- versionName is the solution's Version (Directory.Build.props). versionCode must grow with
+         every release, or Android refuses the update; it is derived from that same Version as
+         major × 10000 + minor × 100 + patch — 3.0.0 is 30000, above the 20000 of the last release
+         made from the Enigma.MobileTasks repository — so a release bumps one number. Version therefore stays a plain major.minor.patch. -->
+    <_VersionMajor>$([System.Version]::Parse('$(Version)').Major)</_VersionMajor>
+    <_VersionMinor>$([System.Version]::Parse('$(Version)').Minor)</_VersionMinor>
+    <_VersionPatch>$([System.Version]::Parse('$(Version)').Build)</_VersionPatch>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Multiply($(_VersionMajor), 10000)), $([MSBuild]::Add($([MSBuild]::Multiply($(_VersionMinor), 100)), $(_VersionPatch)))))</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+
+    <!-- An .apk installs directly with adb or a file manager; Release would otherwise default to an
+         .aab, which only a store can install. -->
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- As Avalonia's own 12.x template sets it. -->
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+  </PropertyGroup>
+
+  <!-- Resources/** and Properties/AndroidManifest.xml are picked up by the Android SDK's default
+       items; nothing needs listing. No Version= — Central Package Management. -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Enigma.Tasks.Mobile/Enigma.Tasks.Mobile.csproj" />
+  </ItemGroup>
+
+</Project>

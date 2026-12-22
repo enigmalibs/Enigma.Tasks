@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- EnigmaBackgroundColor, Dark variant. Android resources cannot read XAML, so this repeats the
+       literal from the Enigma.Avalonia.Mobile package (Directory.Packages.props); when a package
+       bump re-values it, change both together - PaletteTests pins the value. -->
+  <color name="enigma_background">#1E1F22</color>
+</resources>

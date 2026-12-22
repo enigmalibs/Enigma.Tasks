@@ -3,12 +3,14 @@
 Reusable checklist for cutting a new **Enigma.Tasks** version.
 
 Replace `X.Y.Z` with the version being released (e.g. `1.1.0`) throughout. The version lives in
-`Directory.Build.props` (`<Version>`) and covers the whole solution: `Enigma.Tasks.Core` and
-`Enigma.Tasks.Desktop` ship as one application, so they never carry separate numbers.
+`Directory.Build.props` (`<Version>`) and covers the whole solution: the desktop and
+Android applications share their model and are released together, so they never carry separate
+numbers. It stays a plain `major.minor.patch`: Android's versionCode is derived from it.
 
-**Nothing here is published to NuGet.** Neither project has a `PackageId`, so there is no `pack`
+**Nothing here is published to NuGet.** No project has a `PackageId`, so there is no `pack`
 step, no `nuget push`, and no package metadata to keep in order. What a release produces is a
-tag and, for whoever wants it, an installed application. Steps 4 and 5 replace what would be the
+tag, an installed desktop application, and the Android `.apk`, which has its own runbook for the
+signing: [RELEASE-ANDROID.md](RELEASE-ANDROID.md). Steps 4 and 5 replace what would be the
 pack-and-push steps for a library.
 
 ## 1. Pre-release checks
@@ -34,6 +36,11 @@ Run from the repository root, on the branch that will be merged:
       strings src/Enigma.Tasks.Desktop/bin/Release/net10.0/Enigma.Tasks.Desktop.dll | grep -m1 '^X\.Y\.Z'
       ```
 
+- [ ] The Android application builds, which the solution build does not check:
+      ```bash
+      dotnet build src/Enigma.Tasks.Android -c Release
+      ```
+
 ## 2. Merge to the default branch
 
 Merge the release branch into `main`, then check it out locally:
@@ -55,7 +62,7 @@ git tag X.Y.Z
 There is no remote configured. When one is added, the tag is pushed with
 `git push origin X.Y.Z` — until then the tag is local, which is all it needs to be.
 
-## 4. Publish the application
+## 4. Publish the desktop application
 
 A release build for a specific platform, with the .NET runtime bundled so the result runs on a
 machine that has no .NET installed:
@@ -95,6 +102,8 @@ It writes only under `$HOME`:
 Windows and macOS have no installer: publish as in step 4 and run the result.
 
 ## 6. Post-release verification
+
+The desktop application; the `.apk` is checked in RELEASE-ANDROID.md, step 4.
 
 - [ ] "Lists" appears in the application launcher, with its icon, and starts when clicked.
       A launcher starts a process from a bare environment, so this is not the same test as
