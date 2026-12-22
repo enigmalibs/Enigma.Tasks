@@ -96,8 +96,8 @@ stay in the local database, and nothing is sent to the server but the connection
   goes to the desktop's keyring (GNOME Keyring, KWallet) through the `secret-tool` command: install
   `libsecret`, or `libsecret-tools` on Debian and Ubuntu. Without it, and on macOS, the password is kept
   until you close the application and asked for again next time.
-- A saved password is only used for the host, port and user name it was entered for. Change one of them
-  and it is asked for again.
+- A saved password is only used for the host, port and user name it was entered for. Change one of them, or
+  set a weaker `SSL Mode`, and it is asked for again.
 
 [database/postgresql/create-database.sql](database/postgresql/create-database.sql) creates the tables that lists
 and catalogs need on such a server. The applications do not use them yet. Run it once, in an empty database, in your

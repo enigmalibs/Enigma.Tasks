@@ -57,18 +57,30 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
 
         Assert.True(result is { Saved: true, PasswordRemembered: true });
         Assert.Equal("other", _workspace.Settings.Current.RemoteDatabase?.Database);
-        Assert.Equal(Password, _secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+        Assert.Equal(Password, PasswordIn(await Open().GetConnectionStringAsync(TestContext.Current.CancellationToken)));
     }
 
     [Theory]
-    [InlineData("evil.example.org", 5432, "alex")]
-    [InlineData("db.example.org", 5433, "alex")]
-    [InlineData("db.example.org", 5432, "Alex")]
-    public async Task AnEmptyPassword_IsRefusedForAnotherServer(string host, int port, string username)
+    [InlineData("evil.example.org", 5432, "alex", null)]
+    [InlineData("db.example.org", 5433, "alex", null)]
+    [InlineData("db.example.org", 5432, "Alex", null)]
+    [InlineData("db.example.org", 5432, "alex", "SSL Mode=VerifyCA")]
+    [InlineData("db.example.org", 5432, "alex", "SSL Mode=Disable")]
+    public async Task AnEmptyPassword_IsRefusedForAnotherServerOrWeakerProtection(
+        string host,
+        int port,
+        string username,
+        string? parameters)
     {
         RemoteDatabaseService service = Open();
         await service.SaveAsync(_server, Password, TestContext.Current.CancellationToken);
-        RemoteDatabaseSettings other = _server with { Host = host, Port = port, Username = username };
+        RemoteDatabaseSettings other = _server with
+        {
+            Host = host,
+            Port = port,
+            Username = username,
+            Parameters = parameters,
+        };
 
         Assert.Equal(
             new RemoteSaveResult(false, false, EnterPassword),
@@ -136,6 +148,102 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
         Assert.Null(await Open().GetConnectionStringAsync(TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("\"host\": \"db.example.org\"", "\"host\": \"evil.example.org\"")]
+    [InlineData("\"port\": 5432", "\"port\": 5433")]
+    [InlineData("\"username\": \"alex\"", "\"username\": \"bob\"")]
+    [InlineData("\"parameters\": \"SSL Mode=Require\"", "\"parameters\": \"SSL Mode=Prefer\"")]
+    [InlineData("\"parameters\": \"SSL Mode=Require\"", "\"parameters\": \"SSL Mode=\"")]
+    public async Task ASettingsFileEditedByHand_DoesNotGetThePassword(string written, string edited)
+    {
+        RemoteDatabaseSettings server = _server with { Parameters = "SSL Mode=Require" };
+        await Open().SaveAsync(server, Password, TestContext.Current.CancellationToken);
+        RemoteDatabaseService service = Open(await EditSettingsAsync(written, edited));
+
+        Assert.Equal(
+            new RemoteConnectionResult(RemoteConnectionFailure.PasswordRequired, EnterPassword),
+            await service.TestAsync(service.Current!, "", TestContext.Current.CancellationToken));
+        Assert.Null(await service.GetConnectionStringAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(_tester.Tried);
+    }
+
+    [Fact]
+    public async Task AnUntouchedSettingsFile_NeedsNoPasswordAfterARestart()
+    {
+        await Open().SaveAsync(_server, Password, TestContext.Current.CancellationToken);
+        RemoteDatabaseService service = Open(await ReopenSettingsAsync());
+
+        Assert.True((await service.TestAsync(service.Current!, "", TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Equal(Password, PasswordIn(Assert.Single(_tester.Tried)));
+    }
+
+    [Fact]
+    public async Task APasswordWhoseSettingsCouldNotBeWritten_IsNotUsedForTheOldServer()
+    {
+        await Open().SaveAsync(_server, Password, TestContext.Current.CancellationToken);
+
+        // A folder where the settings service writes its temporary file.
+        string obstacle = _workspace.Settings.SettingsPath + ".tmp";
+        Directory.CreateDirectory(obstacle);
+        await Assert.ThrowsAnyAsync<Exception>(() => Open().SaveAsync(
+            _server with { Host = "other.example.org" },
+            "the other password",
+            TestContext.Current.CancellationToken));
+        Directory.Delete(obstacle);
+
+        RemoteDatabaseService service = Open(await ReopenSettingsAsync());
+        Assert.Equal("db.example.org", service.Current?.Host);
+        Assert.Contains("the other password", Assert.Single(_secrets.Secrets).Value, StringComparison.Ordinal);
+        Assert.Equal(
+            new RemoteConnectionResult(RemoteConnectionFailure.PasswordRequired, EnterPassword),
+            await service.TestAsync(_server, "", TestContext.Current.CancellationToken));
+        Assert.Empty(_tester.Tried);
+    }
+
+    [Fact]
+    public async Task AStricterConnection_CannotGoBackWithoutThePassword()
+    {
+        RemoteDatabaseSettings weak = _server with { Parameters = "SSL Mode=Disable" };
+        await Open().SaveAsync(weak, Password, TestContext.Current.CancellationToken);
+
+        RemoteSaveResult result = await Open().SaveAsync(_server, "", TestContext.Current.CancellationToken);
+
+        Assert.Equal(new RemoteSaveResult(true, true, null), result);
+        Assert.Equal(Password, PasswordIn(await Open().GetConnectionStringAsync(TestContext.Current.CancellationToken)));
+        Assert.Equal(
+            RemoteConnectionFailure.PasswordRequired,
+            (await Open().TestAsync(weak, "", TestContext.Current.CancellationToken)).Failure);
+    }
+
+    [Theory]
+    [InlineData("hunter2")]
+    [InlineData("12345")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("{\"host\":null,\"port\":5432,\"username\":\"alex\",\"sslMode\":\"Disable\",\"password\":\"x\"}")]
+    [InlineData("{\"host\":\"db.example.org\",\"port\":5432,\"username\":\"alex\",\"password\":\"x\"}")]
+    public async Task ASecretThatDoesNotSayItsServer_IsAskedForAgain(string secret)
+    {
+        await Open().SaveAsync(_server, Password, TestContext.Current.CancellationToken);
+        _secrets.Secrets[RemoteDatabaseService.PasswordSecretName] = secret;
+
+        Assert.Equal(
+            new RemoteConnectionResult(
+                RemoteConnectionFailure.PasswordRequired,
+                "The saved password could not be read back. Enter it again."),
+            await Open().TestAsync(_server, "", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void ABoundPassword_IsOneLineAndDoesNotPrintItself()
+    {
+        ServerPassword bound = ServerPassword.For(_server, "hunter2\n\"é");
+
+        Assert.Equal("alex@db.example.org:5432", bound.ToString());
+        Assert.DoesNotContain('\n', bound.Serialize());
+        Assert.Equal(bound, ServerPassword.Parse(bound.Serialize()));
+    }
+
     [Fact]
     public async Task ATest_UsesWhatWasTypedAndSavesNothing()
     {
@@ -200,5 +308,30 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
         Assert.Null(await Open().GetConnectionStringAsync(TestContext.Current.CancellationToken));
     }
 
-    private RemoteDatabaseService Open() => new(_workspace.Settings, _secrets, _tester);
+    private async Task<ISettingsService> EditSettingsAsync(string written, string edited)
+    {
+        string path = _workspace.Settings.SettingsPath;
+        string file = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        Assert.Contains(written, file, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(
+            path,
+            file.Replace(written, edited, StringComparison.Ordinal),
+            TestContext.Current.CancellationToken);
+
+        return await ReopenSettingsAsync();
+    }
+
+    /// <summary>
+    /// Reads the settings file as the next start of the application does.
+    /// </summary>
+    private async Task<ISettingsService> ReopenSettingsAsync()
+    {
+        SettingsService settings = new(_workspace.Location);
+        Assert.Null(await settings.LoadAsync(TestContext.Current.CancellationToken));
+
+        return settings;
+    }
+
+    private RemoteDatabaseService Open(ISettingsService? settings = null)
+        => new(settings ?? _workspace.Settings, _secrets, _tester);
 }

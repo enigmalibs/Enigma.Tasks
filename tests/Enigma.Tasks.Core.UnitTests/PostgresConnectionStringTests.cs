@@ -60,6 +60,20 @@ public sealed class PostgresConnectionStringTests
         Assert.Equal("alex", built.Username);
     }
 
+    [Theory]
+    [InlineData(null, SslMode.VerifyFull)]
+    [InlineData("Timeout=5", SslMode.VerifyFull)]
+    [InlineData("SSL Mode=Require", SslMode.Require)]
+    [InlineData("sslmode=disable", SslMode.Disable)]
+    [InlineData("SSL Mode=", SslMode.Prefer)]
+    public void EffectiveSslMode_IsTheOneBuildUses(string? parameters, SslMode expected)
+    {
+        RemoteDatabaseSettings settings = _valid with { Parameters = parameters };
+
+        Assert.Equal(expected, PostgresConnectionString.EffectiveSslMode(settings));
+        Assert.Equal(expected, new NpgsqlConnectionStringBuilder(PostgresConnectionString.Build(settings, "x")).SslMode);
+    }
+
     [Fact]
     public void Build_RefusesWhatCheckRefuses()
         => Assert.Throws<ArgumentException>(() => PostgresConnectionString.Build(_valid with { Host = "" }, "secret"));

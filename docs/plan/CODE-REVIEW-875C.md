@@ -1,6 +1,6 @@
 # CODE-REVIEW-875C — Password handling security
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-875c-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-22-code-review-875c
@@ -33,7 +33,7 @@ on how the remote database's password is entered, kept and sent, on Windows, Lin
 
 ## PHASE01 — [High] Bind the password to its server
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase01-bind-password`
 **Finding:** SEC-01
 

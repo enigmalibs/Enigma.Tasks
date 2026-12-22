@@ -23,7 +23,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
     private readonly ISecretStore _secrets;
     private readonly IRemoteConnectionTester _tester;
     private readonly Lock _gate = new();
-    private SessionPassword? _session;
+    private ServerPassword? _session;
 
     /// <summary>
     /// Initialises a new instance.
@@ -59,21 +59,24 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
             return new RemoteSaveResult(false, false, invalid);
         }
 
-        (string? resolved, string? unresolved) = await ResolveAsync(settings, password, cancellationToken)
+        (ServerPassword? known, string? unknown) = await ResolveAsync(settings, password, cancellationToken)
             .ConfigureAwait(false);
 
-        if (resolved is null)
+        if (known is null)
         {
-            return new RemoteSaveResult(false, false, unresolved);
+            return new RemoteSaveResult(false, false, unknown);
         }
 
-        // The secret first: the settings must never claim a password that was not kept.
-        string? notRemembered = string.IsNullOrEmpty(password)
+        ServerPassword bound = ServerPassword.For(settings, known.Password);
+
+        // The secret first: the settings must never claim a password that was not kept. A password already
+        // kept is written again when the connection got stricter, so that nothing can go back unnoticed.
+        string? notRemembered = string.IsNullOrEmpty(password) && bound.SslMode == known.SslMode
             ? NotRememberedBefore()
-            : await RememberAsync(password, cancellationToken).ConfigureAwait(false);
+            : await RememberAsync(bound, cancellationToken).ConfigureAwait(false);
         bool remembered = notRemembered is null;
 
-        SetSession(new SessionPassword(settings, resolved));
+        SetSession(bound);
 
         await _settings
             .UpdateAsync(
@@ -95,13 +98,13 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
             return new RemoteConnectionResult(RemoteConnectionFailure.InvalidSettings, invalid);
         }
 
-        (string? resolved, string? unresolved) = await ResolveAsync(settings, password, cancellationToken)
+        (ServerPassword? known, string? unknown) = await ResolveAsync(settings, password, cancellationToken)
             .ConfigureAwait(false);
 
-        return resolved is null
-            ? new RemoteConnectionResult(RemoteConnectionFailure.PasswordRequired, unresolved ?? EnterPassword)
+        return known is null
+            ? new RemoteConnectionResult(RemoteConnectionFailure.PasswordRequired, unknown ?? EnterPassword)
             : await _tester
-                .TestAsync(PostgresConnectionString.Build(settings, resolved), cancellationToken)
+                .TestAsync(PostgresConnectionString.Build(settings, known.Password), cancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -126,66 +129,69 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
             return null;
         }
 
-        (string? password, _) = await ResolveAsync(current, null, cancellationToken).ConfigureAwait(false);
+        (ServerPassword? known, _) = await ResolveAsync(current, null, cancellationToken).ConfigureAwait(false);
 
-        return password is null ? null : PostgresConnectionString.Build(current, password);
+        return known is null ? null : PostgresConnectionString.Build(current, known.Password);
     }
-
-    private static bool IsSameServer(RemoteDatabaseSettings left, RemoteDatabaseSettings right)
-        => string.Equals(left.Host, right.Host, StringComparison.OrdinalIgnoreCase) &&
-            left.Port == right.Port &&
-            string.Equals(left.Username, right.Username, StringComparison.Ordinal);
 
     /// <summary>
     /// Finds the password to use for a server.
     /// </summary>
     /// <returns>The password, or <see langword="null"/> and a sentence asking for it.</returns>
-    private async Task<(string? Password, string? Problem)> ResolveAsync(
+    private async Task<(ServerPassword? Known, string? Problem)> ResolveAsync(
         RemoteDatabaseSettings settings,
         string? typed,
         CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(typed))
         {
-            return (typed, null);
+            return (ServerPassword.For(settings, typed), null);
         }
 
-        if (Current is not { } saved || !IsSameServer(saved, settings))
+        if (Current is not { } saved)
         {
             return (null, EnterPassword);
         }
 
-        if (GetSession() is { } session && IsSameServer(session.Server, settings))
+        ServerPassword? known = GetSession();
+
+        if (known is null)
         {
-            return (session.Password, null);
+            if (!saved.PasswordSaved)
+            {
+                return (null, EnterPassword);
+            }
+
+            known = await ReadStoredAsync(cancellationToken).ConfigureAwait(false);
+
+            if (known is null)
+            {
+                return (null, "The saved password could not be read back. Enter it again.");
+            }
         }
 
-        if (!saved.PasswordSaved)
-        {
-            return (null, EnterPassword);
-        }
+        return known.MayBeSentTo(settings) ? (known, null) : (null, EnterPassword);
+    }
 
-        string? stored = null;
-
+    private async Task<ServerPassword?> ReadStoredAsync(CancellationToken cancellationToken)
+    {
         try
         {
-            stored = await _secrets.ReadAsync(PasswordSecretName, cancellationToken).ConfigureAwait(false);
+            return ServerPassword.Parse(
+                await _secrets.ReadAsync(PasswordSecretName, cancellationToken).ConfigureAwait(false));
         }
         catch (SecretStoreException)
         {
             // Same outcome as a secret that is gone: the user has to enter it.
+            return null;
         }
-
-        return string.IsNullOrEmpty(stored)
-            ? (null, "The saved password could not be read back. Enter it again.")
-            : (stored, null);
     }
 
     /// <summary>
-    /// Keeps a typed password.
+    /// Keeps a password, with the server it is for.
     /// </summary>
     /// <returns><see langword="null"/>, or why it is not remembered.</returns>
-    private async Task<string?> RememberAsync(string password, CancellationToken cancellationToken)
+    private async Task<string?> RememberAsync(ServerPassword password, CancellationToken cancellationToken)
     {
         if (!_secrets.IsPersistent)
         {
@@ -194,7 +200,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
 
         try
         {
-            await _secrets.WriteAsync(PasswordSecretName, password, cancellationToken).ConfigureAwait(false);
+            await _secrets.WriteAsync(PasswordSecretName, password.Serialize(), cancellationToken).ConfigureAwait(false);
 
             return null;
         }
@@ -216,7 +222,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
 
     private static string NowhereSafe() => $"This system has nowhere safe to keep the password. {AskedAgain}";
 
-    private SessionPassword? GetSession()
+    private ServerPassword? GetSession()
     {
         lock (_gate)
         {
@@ -224,21 +230,11 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
         }
     }
 
-    private void SetSession(SessionPassword? session)
+    private void SetSession(ServerPassword? session)
     {
         lock (_gate)
         {
             _session = session;
         }
-    }
-
-    /// <summary>
-    /// The password of this run, with the server it was entered for.
-    /// </summary>
-    private sealed class SessionPassword(RemoteDatabaseSettings server, string password)
-    {
-        public RemoteDatabaseSettings Server { get; } = server;
-
-        public string Password { get; } = password;
     }
 }

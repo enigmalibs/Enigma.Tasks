@@ -92,7 +92,10 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         await SaveAsync();
 
         Assert.Equal(new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", PasswordSaved = true }, Saved);
-        Assert.Equal("secret", _secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+        Assert.Contains(
+            "\"secret\"",
+            _secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+            StringComparison.Ordinal);
         Assert.Empty(Page.Password);
         Assert.Equal("u@h/d. The password is kept by the phone's secure storage.", Page.StatusText);
         Assert.Equal(Strings.RemotePasswordKeep, Page.PasswordPlaceholder);
@@ -112,7 +115,10 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
 
         Assert.Equal("other", Saved?.Database);
         Assert.Equal("h", Saved?.Host);
-        Assert.Equal("secret", _secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+        Assert.Contains(
+            "\"secret\"",
+            _secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+            StringComparison.Ordinal);
         Assert.Equal("Enter the password for this server.", _notifications.Shown[^1]);
         Assert.Equal(2, _navigation.Backs);
     }

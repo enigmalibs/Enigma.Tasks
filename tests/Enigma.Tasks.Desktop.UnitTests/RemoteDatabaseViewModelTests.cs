@@ -88,7 +88,10 @@ public sealed class RemoteDatabaseViewModelTests
             await SaveAsync(context);
 
             Assert.Equal("h", context.App.Settings.Current.RemoteDatabase?.Host);
-            Assert.Equal("secret", context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+            Assert.Contains(
+                "\"secret\"",
+                context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+                StringComparison.Ordinal);
             Assert.Equal("h", context.Form.Host);
             Assert.Empty(context.Form.Password);
             Assert.Equal(Strings.RemotePasswordKeep, context.Form.PasswordPlaceholder);
@@ -128,7 +131,10 @@ public sealed class RemoteDatabaseViewModelTests
             context.Form.Database = "other";
             await context.Form.SaveCommand.ExecuteAsync(null);
             Assert.Equal("other", context.App.Settings.Current.RemoteDatabase?.Database);
-            Assert.Equal("secret", context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName]);
+            Assert.Contains(
+                "\"secret\"",
+                context.App.Secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+                StringComparison.Ordinal);
 
             context.Form.Host = "elsewhere";
             await context.Form.SaveCommand.ExecuteAsync(null);
