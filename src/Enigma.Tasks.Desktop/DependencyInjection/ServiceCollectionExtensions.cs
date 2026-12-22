@@ -121,6 +121,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<CatalogEditorViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<PickItemsPageViewModel>();
+            services.AddSingleton<RemoteDatabaseViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
 
             return services;

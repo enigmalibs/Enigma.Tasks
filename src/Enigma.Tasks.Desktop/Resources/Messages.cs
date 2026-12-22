@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using Enigma.Tasks.Core.Workspace;
 
@@ -185,4 +186,22 @@ public static class Messages
         => string.Create(
             CultureInfo.CurrentCulture,
             $"{head} (and {others} more {(others == 1 ? "file" : "files")})");
+
+    /// <summary>
+    /// Says which connection is saved.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="host">The server.</param>
+    /// <param name="database">The database.</param>
+    /// <returns>The sentence.</returns>
+    public static string RemoteSaved(string username, string host, string database)
+        => string.Create(CultureInfo.CurrentCulture, $"{username}@{host}/{database}.");
+
+    /// <summary>
+    /// Says which parameters of a pasted connection string were left out.
+    /// </summary>
+    /// <param name="names">Their names.</param>
+    /// <returns>The sentence.</returns>
+    public static string RemoteIgnored(IReadOnlyList<string> names)
+        => string.Create(CultureInfo.CurrentCulture, $"Not carried over: {string.Join(", ", names)}.");
 }

@@ -95,7 +95,11 @@ public sealed class UiThreadAffinityTests
     {
         Run(async app =>
         {
-            SettingsPageViewModel page = new(app.Settings, app.Location, new RecordingSystemInterop());
+            SettingsPageViewModel page = new(
+                app.Settings,
+                app.Location,
+                new RecordingSystemInterop(),
+                app.BuildRemoteForm(new RecordingInfoBarService(), new ScriptedContentDialogService()));
 
             List<(string? Name, bool OnUiThread)> notified = [];
             page.PropertyChanged += (_, e) => notified.Add((e.PropertyName, Dispatcher.UIThread.CheckAccess()));

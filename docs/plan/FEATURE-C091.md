@@ -297,7 +297,7 @@ Acceptance:
 
 ## PHASE04 — Desktop settings card
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase04-desktop-settings-card`
 
 1. New `src/Enigma.Tasks.Desktop/ViewModels/Pages/RemoteDatabaseViewModel.cs : ViewModelBase`,

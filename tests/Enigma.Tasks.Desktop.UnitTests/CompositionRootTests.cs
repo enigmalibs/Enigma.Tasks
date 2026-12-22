@@ -83,6 +83,7 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<CatalogsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<PickItemsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageViewModel>());
+            Assert.NotNull(provider.GetRequiredService<RemoteDatabaseViewModel>());
         });
     }
 

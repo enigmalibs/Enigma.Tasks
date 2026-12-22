@@ -360,4 +360,79 @@ public static class Strings
 
     /// <summary>What to do when there is no catalog to pick from.</summary>
     public const string PickEmptyHint = "Create one under \"Catalogs\", or import a list file there.";
+
+    /// <summary>Header of the remote database card.</summary>
+    public const string RemoteHeader = "Remote database";
+
+    /// <summary>What the remote database card is for.</summary>
+    public const string RemoteDescription
+        = "A connection to a PostgreSQL server such as Neon. Your lists stay in the local database for now: this saves and tests the connection.";
+
+    /// <summary>The accessible name of the box a connection string is pasted into.</summary>
+    public const string RemotePaste = "Connection string";
+
+    /// <summary>What a pasted connection string looks like.</summary>
+    public const string RemotePasteHint = "postgresql://user:password@host/database";
+
+    /// <summary>The button that spreads the pasted string over the fields.</summary>
+    public const string RemoteFill = "Fill in";
+
+    /// <summary>The label of the host name.</summary>
+    public const string RemoteHost = "Host";
+
+    /// <summary>The label of the port.</summary>
+    public const string RemotePort = "Port";
+
+    /// <summary>The label of the database name.</summary>
+    public const string RemoteDatabaseName = "Database";
+
+    /// <summary>The label of the user name.</summary>
+    public const string RemoteUsername = "User name";
+
+    /// <summary>The label of the password.</summary>
+    public const string RemotePassword = "Password";
+
+    /// <summary>The label of the additional parameters.</summary>
+    public const string RemoteParameters = "Additional parameters";
+
+    /// <summary>An example of additional parameters.</summary>
+    public const string RemoteParametersHint = "Timeout=15;Channel Binding=Require";
+
+    /// <summary>What the empty password box says when a password is saved.</summary>
+    public const string RemotePasswordKeep = "Saved. Leave empty to keep it.";
+
+    /// <summary>The button that tries the connection out.</summary>
+    public const string RemoteTest = "Test connection";
+
+    /// <summary>The button that saves the connection.</summary>
+    public const string RemoteSave = "Save";
+
+    /// <summary>The button that forgets the connection.</summary>
+    public const string RemoveRemote = "Remove";
+
+    /// <summary>The title of a connection test's outcome.</summary>
+    public const string RemoteTestTitle = "Connection test";
+
+    /// <summary>The title of the message that says the connection was saved.</summary>
+    public const string RemoteSavedTitle = "Connection saved";
+
+    /// <summary>The title of the message that says why it was not.</summary>
+    public const string RemoteFailedTitle = "Connection not saved";
+
+    /// <summary>The status when there is no connection.</summary>
+    public const string RemoteNotSetUp = "Not set up.";
+
+    /// <summary>The status when the password survives a restart.</summary>
+    public const string RemotePasswordKept = "The password is kept in this system's protected storage.";
+
+    /// <summary>The status when it does not.</summary>
+    public const string RemotePasswordNotKept
+        = "The password is not kept: it is asked again after a restart.";
+
+    /// <summary>The question asked before the connection is forgotten.</summary>
+    public const string RemoteRemoveTitle = "Remove the connection?";
+
+    /// <summary>What forgetting the connection does.</summary>
+    public const string RemoteRemoveMessage
+        = "The saved connection and its password are deleted from this computer. The database itself is not touched.";
 }
