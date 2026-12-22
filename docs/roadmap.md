@@ -33,7 +33,7 @@ completion records live in `docs/done/`.
 | - PHASE03    | Desktop on the database                 | DONE        | (in FEATURE-E6CB.md)      |
 | FEATURE-DFE6 | Android app in this repository          | IN PROGRESS | docs/plan/FEATURE-DFE6.md |
 | - PHASE01    | Catalog model & streams in Core         | DONE        | (in FEATURE-DFE6.md)      |
-| - PHASE02    | Mobile UI library                       | TODO        | (in FEATURE-DFE6.md)      |
+| - PHASE02    | Mobile UI library                       | DONE        | (in FEATURE-DFE6.md)      |
 | - PHASE03    | Android head, scripts & docs            | TODO        | (in FEATURE-DFE6.md)      |
 | FEATURE-AB43 | Catalogs on the desktop                 | TODO        | docs/plan/FEATURE-AB43.md |
 | - PHASE01    | Catalogs page & editor                  | TODO        | (in FEATURE-AB43.md)      |

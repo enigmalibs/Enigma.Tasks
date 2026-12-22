@@ -48,7 +48,7 @@ Acceptance: the mobile Core tests for these pass here; the desktop is unchanged;
 
 ## PHASE02 — Mobile UI library
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-dfe6-phase02-mobile-ui`
 
 Copy `Enigma.MobileTasks.App` and its tests as `Enigma.Tasks.Mobile` / `.UnitTests`, on the shared Core

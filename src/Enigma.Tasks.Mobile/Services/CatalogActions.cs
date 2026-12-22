@@ -1,0 +1,25 @@
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Mobile.Services;
+
+/// <summary>
+/// Default <see cref="ICatalogActions"/>: the lists' actions over the catalog store.
+/// </summary>
+public sealed class CatalogActions : ListActions, ICatalogActions
+{
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="store">The stored catalogs.</param>
+    /// <param name="catalogs">What the application knows about them.</param>
+    /// <param name="notifications">Where outcomes are reported.</param>
+    /// <param name="picker">The system picker an export or an import goes through.</param>
+    public CatalogActions(
+        ICatalogStore store,
+        IActiveCatalogService catalogs,
+        INotificationService notifications,
+        IFilePicker picker)
+        : base(store, catalogs, notifications, picker, ListActionWording.Catalogs)
+    {
+    }
+}

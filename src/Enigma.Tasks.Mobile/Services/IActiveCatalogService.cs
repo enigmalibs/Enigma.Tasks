@@ -1,0 +1,7 @@
+namespace Enigma.Tasks.Mobile.Services;
+
+/// <summary>
+/// The catalogs the application knows about, and the one being edited — the same contract as the
+/// lists' <see cref="IActiveListService"/>, over the catalog store.
+/// </summary>
+public interface IActiveCatalogService : IActiveListService;

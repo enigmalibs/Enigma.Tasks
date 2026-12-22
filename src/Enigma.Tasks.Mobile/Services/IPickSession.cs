@@ -1,0 +1,63 @@
+using System;
+using System.Threading.Tasks;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Mobile.Services;
+
+/// <summary>
+/// One trip through the catalog chooser and the item picker: what it is for, which catalog was
+/// chosen, and — when adding — which list the items go to.
+/// </summary>
+/// <remarks>
+/// The chooser and the picker are separate pages with singleton ViewModels; this is what they share,
+/// and what starts, steers and ends the trip.
+/// </remarks>
+public interface IPickSession
+{
+    /// <summary>
+    /// Gets what the picked items are for.
+    /// </summary>
+    PickMode Mode { get; }
+
+    /// <summary>
+    /// Gets the catalog chosen to pick from, once there is one.
+    /// </summary>
+    WorkspaceEntry? Catalog { get; }
+
+    /// <summary>
+    /// Gets the list the picked items go to, in <see cref="PickMode.AddToList"/>.
+    /// </summary>
+    WorkspaceEntry? Target { get; }
+
+    /// <summary>
+    /// Raised when a catalog is chosen, before the picker is shown, so it starts afresh.
+    /// </summary>
+    event EventHandler? CatalogChosen;
+
+    /// <summary>
+    /// Starts a session that builds a new list, and shows the catalog chooser.
+    /// </summary>
+    /// <returns>A task that completes once the chooser is shown.</returns>
+    Task StartNewListAsync();
+
+    /// <summary>
+    /// Starts a session that adds items to a list, and shows the catalog chooser.
+    /// </summary>
+    /// <param name="list">The list the items go to.</param>
+    /// <returns>A task that completes once the chooser is shown.</returns>
+    Task StartAddToListAsync(WorkspaceEntry list);
+
+    /// <summary>
+    /// Chooses the catalog to pick from, and shows the picker.
+    /// </summary>
+    /// <param name="catalog">The chosen catalog.</param>
+    /// <returns>A task that completes once the picker is shown.</returns>
+    Task ChooseAsync(WorkspaceEntry catalog);
+
+    /// <summary>
+    /// Ends the session once its items are in, on the Checklist page of the list they went to,
+    /// with the chooser and the picker gone.
+    /// </summary>
+    /// <returns>A task that completes once the Checklist page is shown.</returns>
+    Task FinishAsync();
+}

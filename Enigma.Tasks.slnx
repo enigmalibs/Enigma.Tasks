@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/Enigma.Tasks.Core/Enigma.Tasks.Core.csproj" />
     <Project Path="src/Enigma.Tasks.Desktop/Enigma.Tasks.Desktop.csproj" />
+    <Project Path="src/Enigma.Tasks.Mobile/Enigma.Tasks.Mobile.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enigma.Tasks.Core.UnitTests/Enigma.Tasks.Core.UnitTests.csproj" />
     <Project Path="tests/Enigma.Tasks.Desktop.UnitTests/Enigma.Tasks.Desktop.UnitTests.csproj" />
+    <Project Path="tests/Enigma.Tasks.Mobile.UnitTests/Enigma.Tasks.Mobile.UnitTests.csproj" />
   </Folder>
 </Solution>
