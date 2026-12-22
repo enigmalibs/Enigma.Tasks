@@ -157,8 +157,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 
 - **Remote database**, under *Settings*, saves and tests a connection to a PostgreSQL server, as the
   desktop does: see *Remote database* above. The lists stay on the phone for now. The password is
-  encrypted with a key that never leaves the phone's Android Keystore, so a backup restored on another
-  phone asks for it again.
+  encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
+  backups, so a phone restored from one asks for it again.
 
 Lists and catalogs are in a SQLite database in the application's private storage, so Android asks you
 nothing. The application's one permission, network access, is granted at installation and used only for

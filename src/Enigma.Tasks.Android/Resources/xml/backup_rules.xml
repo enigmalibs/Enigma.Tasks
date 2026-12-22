@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier. Everything is backed up but the encrypted password: its key never leaves the
+     phone's Keystore, so the copy would be of no use. Say the same in data_extraction_rules.xml. The folder
+     is DataLocation.SecretsPath, below the application's files. -->
+<full-backup-content>
+  <exclude domain="file" path="Enigma.MobileTasks/secrets" />
+</full-backup-content>

@@ -55,5 +55,5 @@ completion records live in `docs/done/`.
 | - PHASE05        | [Medium] Mask the pasted string         | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE06        | [Medium] A removal that can be retried  | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE07        | [Low] Forget typed secrets on leaving   | DONE        | (in CODE-REVIEW-875C.md)      |
-| - PHASE08        | [Low] Keep secrets out of phone backups | TODO        | (in CODE-REVIEW-875C.md)      |
+| - PHASE08        | [Low] Keep secrets out of phone backups | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE09        | [Low] Wipe clear-text buffers           | TODO        | (in CODE-REVIEW-875C.md)      |

@@ -146,7 +146,7 @@ phone, switching to another application and back keeps what was typed.
 
 ## PHASE08 — [Low] Keep secrets out of phone backups
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase08-backup-rules`
 **Finding:** SEC-08
 
