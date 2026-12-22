@@ -88,7 +88,7 @@ stay in the local database, and nothing is sent to the server but the connection
   `postgresql://user:password@host/database?sslmode=require`, and *Fill in* spreads it over the fields.
   Or type the host, port, database, user name and password yourself. *Additional parameters* takes
   anything else in [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as
-  `Timeout=15`.
+  `Timeout=15`, except `SSL Password`: it would be saved in clear.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
   pasted string only says `sslmode=require`. For a server without a trusted certificate, set `SSL Mode`
   yourself in the additional parameters. The password is then only given to a server that uses SCRAM,

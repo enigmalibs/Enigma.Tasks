@@ -87,7 +87,8 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     [InlineData("postgres://u@h/d?sslmode=require", null)]
     [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
     [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
-    public void FillingIn_WarnsWhenTheServerWillNotBeChecked(string text, string? warning)
+    [InlineData("Host=h;Database=d;Username=u;SSL Password=KEYPASS", "Not carried over: SSL Password.")]
+    public void FillingIn_WarnsAboutAnUncheckedServerAndWhatItLeftOut(string text, string? warning)
     {
         Page.ConnectionText = text;
 

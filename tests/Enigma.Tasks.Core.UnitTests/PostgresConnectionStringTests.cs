@@ -124,6 +124,14 @@ public sealed class PostgresConnectionStringTests
         => Assert.Equal(UseTheFields, PostgresConnectionString.Check(_valid with { Parameters = parameters }));
 
     [Theory]
+    [InlineData("SSL Password=KEYPASS")]
+    [InlineData("SSL Certificate=/c.pfx;sslpassword=KEYPASS")]
+    public void Check_RefusesTheClientKeysPassword(string parameters)
+        => Assert.Equal(
+            "Additional parameters cannot set SSL Password: it would be saved in clear.",
+            PostgresConnectionString.Check(_valid with { Parameters = parameters }));
+
+    [Theory]
     [InlineData("NotAKeyword=1")]
     [InlineData("Timeout=soon")]
     [InlineData("nonsense")]
@@ -196,6 +204,21 @@ public sealed class PostgresConnectionStringTests
             new RemoteDatabaseSettings { Host = "h", Port = 6543, Database = "d", Username = "u", Parameters = "Timeout=5" },
             import.Settings);
         Assert.Equal("p", import.Password);
+    }
+
+    [Fact]
+    public void TryParse_LeavesTheClientKeysPasswordOutAndNamesIt()
+    {
+        PostgresConnectionImport import = Parse(
+            "Host=h;Database=d;Username=u;Password=p;SSL Certificate=/c.pfx;SslPassword=KEYPASS");
+
+        Assert.Equal(
+            new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", Parameters = "SSL Certificate=/c.pfx" },
+            import.Settings);
+        Assert.Equal("p", import.Password);
+        Assert.Equal(["SSL Password"], import.Ignored);
+        Assert.Null(PostgresConnectionString.Check(import.Settings));
+        Assert.Equal(["sslpassword"], Parse("postgres://u@h/d?sslpassword=KEYPASS").Ignored);
     }
 
     [Fact]

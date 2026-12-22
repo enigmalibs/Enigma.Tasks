@@ -51,7 +51,7 @@ completion records live in `docs/done/`.
 | - PHASE01        | [High] Bind the password to its server  | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE02        | [High] Never weaken TLS silently        | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE03        | [High] Run secret-tool by full path     | DONE        | (in CODE-REVIEW-875C.md)      |
-| - PHASE04        | [High] Refuse SSL Password in settings  | TODO        | (in CODE-REVIEW-875C.md)      |
+| - PHASE04        | [High] Refuse SSL Password in settings  | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE05        | [Medium] Mask the pasted string         | TODO        | (in CODE-REVIEW-875C.md)      |
 | - PHASE06        | [Medium] A removal that can be retried  | TODO        | (in CODE-REVIEW-875C.md)      |
 | - PHASE07        | [Low] Forget typed secrets on leaving   | TODO        | (in CODE-REVIEW-875C.md)      |

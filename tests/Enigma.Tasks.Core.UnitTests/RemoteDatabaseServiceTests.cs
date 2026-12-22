@@ -272,6 +272,24 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task TheClientKeysPassword_NeverReachesTheSettingsFile()
+    {
+        const string Refusal = "Additional parameters cannot set SSL Password: it would be saved in clear.";
+        RemoteDatabaseSettings withKey = _server with { Parameters = "SSL Certificate=/c.pfx;SSL Password=KEYPASS" };
+
+        Assert.Equal(
+            new RemoteSaveResult(false, false, Refusal),
+            await Open().SaveAsync(withKey, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(
+            new RemoteConnectionResult(RemoteConnectionFailure.InvalidSettings, Refusal),
+            await Open().TestAsync(withKey, Password, TestContext.Current.CancellationToken));
+
+        Assert.False(File.Exists(_workspace.Settings.SettingsPath));
+        Assert.Empty(_secrets.Secrets);
+        Assert.Empty(_tester.Tried);
+    }
+
+    [Fact]
     public async Task Removing_ForgetsTheConnectionAndItsPassword()
     {
         RemoteDatabaseService service = Open();

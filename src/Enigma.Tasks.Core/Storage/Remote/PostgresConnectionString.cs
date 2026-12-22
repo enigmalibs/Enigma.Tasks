@@ -154,8 +154,14 @@ public static class PostgresConnectionString
             parsed.Password is not null ||
             parsed.Passfile is not null;
 
-        return setsAField
-            ? "Additional parameters cannot set the host, the database, the user name or the password: use the fields."
+        if (setsAField)
+        {
+            return "Additional parameters cannot set the host, the database, the user name or the password: use the fields.";
+        }
+
+        // The parameters go to the settings file, which is plain text.
+        return parsed.SslPassword is not null
+            ? "Additional parameters cannot set SSL Password: it would be saved in clear."
             : null;
     }
 
@@ -287,7 +293,10 @@ public static class PostgresConnectionString
         };
         string? password = NullIfEmpty(builder.Password);
 
-        foreach (string key in (string[])["Host", "Port", "Database", "Username", "Password", "Passfile"])
+        // The client key's password: there is no safe place for it, so it is left out, and its name is said.
+        string[] ignored = builder.SslPassword is null ? [] : ["SSL Password"];
+
+        foreach (string key in (string[])["Host", "Port", "Database", "Username", "Password", "Passfile", "SSL Password"])
         {
             builder.Remove(key);
         }
@@ -301,7 +310,7 @@ public static class PostgresConnectionString
         return new PostgresConnectionImport(
             settings with { Parameters = NullIfEmpty(builder.ConnectionString) },
             password,
-            []);
+            ignored);
     }
 
     private static string? NullIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;

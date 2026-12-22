@@ -92,7 +92,7 @@ Acceptance:
 
 ## PHASE04 — [High] Refuse SSL Password in settings
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase04-ssl-password`
 **Finding:** SEC-04
 
