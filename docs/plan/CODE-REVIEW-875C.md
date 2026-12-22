@@ -74,7 +74,7 @@ Acceptance:
 
 ## PHASE03 — [High] Run secret-tool by full path
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase03-command-path`
 **Finding:** SEC-03
 

@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Desktop.Services.Secrets;
@@ -60,4 +61,112 @@ public sealed class ProcessCommandRunnerTests
     public async Task AMissingCommand_IsAWin32Exception()
         => await Assert.ThrowsAsync<Win32Exception>(
             () => _runner.RunAsync("enigma-no-such-command", [], null, TestContext.Current.CancellationToken));
+
+    /// <summary>
+    /// .NET itself would start it: a folder somebody else filled must not choose what gets the password.
+    /// </summary>
+    [Fact]
+    public async Task AProgramInTheWorkingDirectory_IsNotStarted()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs a Unix shell.");
+        string name = "enigma-planted-" + Guid.NewGuid().ToString("N");
+        string planted = Plant(Directory.GetCurrentDirectory(), name);
+
+        try
+        {
+            await Assert.ThrowsAsync<Win32Exception>(
+                () => _runner.RunAsync(name, [], null, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            File.Delete(planted);
+        }
+    }
+
+    [Fact]
+    public void FindingAProgram_TakesTheFirstAbsoluteFolderThatHasIt()
+    {
+        InTempFolders((first, second) =>
+        {
+            Plant(second, "tool");
+            Assert.Equal(Path.Combine(second, "tool"), Find("tool", first, second));
+
+            Plant(first, "tool");
+            Assert.Equal(Path.Combine(first, "tool"), Find("tool", first, second));
+        });
+    }
+
+    [Fact]
+    public void FindingAProgram_SkipsAFileThatCannotRunAndAFolder()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no executable bit.");
+
+        InTempFolders((first, second) =>
+        {
+            string text = Plant(first, "tool", executable: false);
+            File.CreateSymbolicLink(Path.Combine(first, "link"), text);
+            Directory.CreateDirectory(Path.Combine(first, "folder"));
+            Assert.Null(Find("tool", first, second));
+            Assert.Null(Find("link", first, second));
+            Assert.Null(Find("folder", first, second));
+
+            Plant(second, "tool");
+            Assert.Equal(Path.Combine(second, "tool"), Find("tool", first, second));
+        });
+    }
+
+    /// <summary>
+    /// The folder is there, and holds the program: only the way it is written differs.
+    /// </summary>
+    [Fact]
+    public void FindingAProgram_SkipsEmptyAndRelativeFolders()
+    {
+        string working = Directory.GetCurrentDirectory();
+        string name = "enigma-planted-" + Guid.NewGuid().ToString("N");
+        string planted = Plant(working, name);
+
+        try
+        {
+            string relative = Path.Combine("..", Path.GetFileName(working));
+
+            Assert.Null(Find(name, "", ".", relative));
+            Assert.Null(ProcessCommandRunner.FindProgram(name, ""));
+            Assert.Null(ProcessCommandRunner.FindProgram(name, null));
+            Assert.Equal(planted, Find(name, "", ".", relative, working));
+        }
+        finally
+        {
+            File.Delete(planted);
+        }
+    }
+
+    private static string? Find(string name, params string[] folders)
+        => ProcessCommandRunner.FindProgram(name, string.Join(Path.PathSeparator, folders));
+
+    private static void InTempFolders(Action<string, string> body)
+    {
+        DirectoryInfo root = Directory.CreateTempSubdirectory("enigma-tasks-tests-");
+
+        try
+        {
+            body(root.CreateSubdirectory("first").FullName, root.CreateSubdirectory("second").FullName);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    private static string Plant(string folder, string name, bool executable = true)
+    {
+        string path = Path.Combine(folder, name);
+        File.WriteAllText(path, "#!/bin/sh\nexit 0\n");
+
+        if (executable && !OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute);
+        }
+
+        return path;
+    }
 }
