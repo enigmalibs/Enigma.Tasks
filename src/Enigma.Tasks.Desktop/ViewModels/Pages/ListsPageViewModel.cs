@@ -28,6 +28,7 @@ public sealed class ListsPageViewModel : PageViewModelBase
     private readonly IContentDialogService _dialogs;
     private readonly IShellNavigation _shell;
     private readonly IPickSession _picking;
+    private readonly ICatalogActions _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
@@ -37,24 +38,28 @@ public sealed class ListsPageViewModel : PageViewModelBase
     /// <param name="dialogs">Asks the user to confirm, to name, or to paste.</param>
     /// <param name="shell">Used to go to the list once one is open.</param>
     /// <param name="picking">Starts a list from a catalog.</param>
+    /// <param name="catalogs">Saves a list as a catalog.</param>
     public ListsPageViewModel(
         IActiveListService lists,
         IListActions actions,
         IContentDialogService dialogs,
         IShellNavigation shell,
-        IPickSession picking)
+        IPickSession picking,
+        ICatalogActions catalogs)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(picking);
+        ArgumentNullException.ThrowIfNull(catalogs);
 
         _lists = lists;
         _actions = actions;
         _dialogs = dialogs;
         _shell = shell;
         _picking = picking;
+        _catalogs = catalogs;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         NewListFromCatalogCommand = new RelayCommand(() => _picking.StartNewList(ShellPage.Lists));
@@ -122,6 +127,18 @@ public sealed class ListsPageViewModel : PageViewModelBase
         ArgumentNullException.ThrowIfNull(card);
 
         await _actions.DuplicateAsync(card.Entry);
+    }
+
+    /// <summary>
+    /// Copies a list into a new catalog.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once the catalog is stored.</returns>
+    public async Task SaveAsCatalogAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        await _catalogs.SaveAsCatalogAsync(card.Entry);
     }
 
     /// <summary>

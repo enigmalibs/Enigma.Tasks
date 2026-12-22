@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Resources;
@@ -21,6 +22,7 @@ public class ListEditor : IListEditor
 {
     private readonly IActiveListService _lists;
     private readonly ListOperations _operations;
+    private readonly CatalogOperations _catalogs;
     private readonly IInfoBarService _infoBar;
 
     private ListRemoval? _removal;
@@ -30,21 +32,31 @@ public class ListEditor : IListEditor
     /// </summary>
     /// <param name="lists">The list being edited.</param>
     /// <param name="operations">The model rules.</param>
+    /// <param name="catalogs">The rules for adding items from a catalog.</param>
     /// <param name="infoBar">Where a deletion is announced.</param>
-    public ListEditor(IActiveListService lists, ListOperations operations, IInfoBarService infoBar)
+    public ListEditor(
+        IActiveListService lists,
+        ListOperations operations,
+        CatalogOperations catalogs,
+        IInfoBarService infoBar)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(operations);
+        ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(infoBar);
 
         _lists = lists;
         _operations = operations;
+        _catalogs = catalogs;
         _infoBar = infoBar;
 
         // An undo descriptor holds a category or an item that belongs to one list; restoring it
         // into another would be nonsense.
         _lists.CurrentChanged += (_, _) => ForgetUndo();
     }
+
+    /// <inheritdoc />
+    public event EventHandler? ItemsAdded;
 
     /// <inheritdoc />
     public bool CanUndo => _removal is not null;
@@ -111,6 +123,35 @@ public class ListEditor : IListEditor
         _lists.Touch();
 
         return item;
+    }
+
+    /// <inheritdoc />
+    public int AddFromCatalog(TaskList catalog, IReadOnlySet<string> pickedItemIds)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(pickedItemIds);
+
+        if (List is not { } list)
+        {
+            return 0;
+        }
+
+        int added = _catalogs.AddFromCatalog(list, catalog, pickedItemIds);
+
+        if (added > 0)
+        {
+            _lists.Touch();
+            ItemsAdded?.Invoke(this, EventArgs.Empty);
+
+            _ = _infoBar.ShowAsync(bar =>
+            {
+                bar.Title = Strings.ItemsAddedTitle;
+                bar.Message = Messages.ItemsAdded(added, list.Name);
+                bar.Severity = InfoBarSeverity.Success;
+            });
+        }
+
+        return added;
     }
 
     /// <inheritdoc />

@@ -335,7 +335,14 @@ public class ListActions : IListActions
         await _lists.OpenAsync(entry, cancellationToken);
     }
 
-    private async Task ReportAsync(string title, string message, InfoBarSeverity severity)
+    /// <summary>
+    /// Shows an outcome in the info bar.
+    /// </summary>
+    /// <param name="title">The bar's title.</param>
+    /// <param name="message">What happened.</param>
+    /// <param name="severity">How serious it is.</param>
+    /// <returns>A task that completes once the bar is shown.</returns>
+    protected async Task ReportAsync(string title, string message, InfoBarSeverity severity)
         => await _infoBar.ShowAsync(bar =>
         {
             bar.Title = title;

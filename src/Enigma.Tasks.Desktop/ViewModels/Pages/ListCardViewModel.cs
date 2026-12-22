@@ -30,6 +30,7 @@ public sealed class ListCardViewModel : ViewModelBase
 
         OpenCommand = new AsyncRelayCommand(() => _page.OpenAsync(this));
         DuplicateCommand = new AsyncRelayCommand(() => _page.DuplicateAsync(this));
+        SaveAsCatalogCommand = new AsyncRelayCommand(() => _page.SaveAsCatalogAsync(this));
         RenameCommand = new AsyncRelayCommand(() => _page.RenameAsync(this));
         ExportJsonCommand = new AsyncRelayCommand(() => _page.ExportAsync(this, ListFormat.Json));
         ExportMarkdownCommand = new AsyncRelayCommand(() => _page.ExportAsync(this, ListFormat.Markdown));
@@ -80,6 +81,9 @@ public sealed class ListCardViewModel : ViewModelBase
 
     /// <summary>Gets the command that copies this list.</summary>
     public AsyncRelayCommand DuplicateCommand { get; }
+
+    /// <summary>Gets the command that copies this list into a new catalog.</summary>
+    public AsyncRelayCommand SaveAsCatalogCommand { get; }
 
     /// <summary>Gets the command that renames this list.</summary>
     public AsyncRelayCommand RenameCommand { get; }

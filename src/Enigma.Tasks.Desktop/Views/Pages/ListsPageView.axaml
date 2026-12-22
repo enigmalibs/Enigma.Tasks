@@ -126,6 +126,11 @@
                               <ei:Icon Kind="Copy" Size="{StaticResource IconSizeSmall}" />
                             </MenuItem.Icon>
                           </MenuItem>
+                          <MenuItem Header="{x:Static res:Strings.SaveAsCatalog}" Command="{Binding SaveAsCatalogCommand}">
+                            <MenuItem.Icon>
+                              <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
+                            </MenuItem.Icon>
+                          </MenuItem>
                           <Separator />
                           <MenuItem Header="{x:Static res:Strings.ExportJson}" Command="{Binding ExportJsonCommand}">
                             <MenuItem.Icon>

@@ -106,6 +106,11 @@ public sealed class TempApp : IDisposable
     public IActiveListService Lists { get; }
 
     /// <summary>
+    /// Gets the rules that go between lists and catalogs.
+    /// </summary>
+    public CatalogOperations CatalogRules => new(Operations);
+
+    /// <summary>
     /// Gets the catalog store.
     /// </summary>
     public ICatalogStore CatalogStore { get; }
@@ -125,11 +130,20 @@ public sealed class TempApp : IDisposable
         => new ListActions(Store, Lists, picker, infoBar);
 
     /// <summary>
+    /// Builds the catalogs' action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The actions.</returns>
+    public ICatalogActions BuildCatalogActions(IFilePicker picker, IInfoBarService infoBar)
+        => new CatalogActions(CatalogStore, Catalogs, picker, infoBar, CatalogRules);
+
+    /// <summary>
     /// Builds the structural editor over this installation.
     /// </summary>
     /// <param name="infoBar">Where a deletion is announced.</param>
     /// <returns>The editor.</returns>
-    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, infoBar);
+    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, CatalogRules, infoBar);
 
     /// <summary>
     /// Reads a list back from the database.

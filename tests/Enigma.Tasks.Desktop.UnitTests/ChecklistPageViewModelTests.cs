@@ -837,7 +837,8 @@ public sealed class ChecklistPageViewModelTests
                 other.Settings,
                 other.BuildEditor(InfoBar),
                 Dialogs,
-                other.BuildActions(new ScriptedFilePicker(), InfoBar));
+                other.BuildActions(new ScriptedFilePicker(), InfoBar),
+                new PickSession(new RecordingShellNavigation()));
         }
 
         public CategoryCardViewModel Card(string name)
@@ -853,6 +854,6 @@ public sealed class ChecklistPageViewModelTests
         public void Dispose() => App.Dispose();
 
         private ChecklistPageViewModel BuildPage()
-            => new(App.Lists, App.Settings, App.BuildEditor(InfoBar), Dialogs, Actions);
+            => new(App.Lists, App.Settings, App.BuildEditor(InfoBar), Dialogs, Actions, new PickSession(new RecordingShellNavigation()));
     }
 }

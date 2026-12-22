@@ -1,6 +1,6 @@
 # FEATURE-AB43 — Catalogs on the desktop
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-ab43-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-android-sqlite-catalogs
@@ -47,7 +47,7 @@ Acceptance: the new list holds only the picked items, unticked, and opens; the c
 
 ## PHASE03 — Save as & add from a catalog
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-ab43-phase03-save-and-add`
 
 *Save as catalog* on a list, *Add from a catalog…* on the open list: items already there are shown

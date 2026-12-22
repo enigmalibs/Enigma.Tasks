@@ -11,6 +11,7 @@ using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Core.Storage;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -310,6 +311,29 @@ public sealed class ListsPageViewModelTests
         });
     }
 
+    /* --------------------------------------------------------------- as a catalog */
+
+    [Fact]
+    public void SaveAsCatalog_CopiesTheList_AndLeavesItsTicks()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            string? before = await StoredJsonAsync(context, card);
+
+            await card.SaveAsCatalogCommand.ExecuteAsync(null);
+
+            WorkspaceEntry catalog = Assert.Single(context.App.Catalogs.Entries);
+            TaskList stored = (await context.App.StoredAsync(catalog.Id, ListKind.Catalog))!;
+            Assert.Equal("Liste Judith", stored.Name);
+            Assert.Equal(new ListProgress(0, 94), ListProgress.Of(stored));
+            Assert.Null(context.App.Catalogs.Current);
+            Assert.Equal(before, await StoredJsonAsync(context, card));
+            Assert.True(ListProgress.Of(card.Entry.List).Done > 0);
+            Assert.Equal("\"Liste Judith\" was added to your catalogs.", context.InfoBar.Last?.Message);
+        });
+    }
+
     /* ------------------------------------------------------------------ opening */
 
     [Fact]
@@ -362,7 +386,7 @@ public sealed class ListsPageViewModelTests
             Shell = new RecordingShellNavigation();
 
             IListActions actions = App.BuildActions(Picker, InfoBar);
-            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell, new PickSession(Shell));
+            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell, new PickSession(Shell), App.BuildCatalogActions(Picker, InfoBar));
         }
 
         public TempApp App { get; }

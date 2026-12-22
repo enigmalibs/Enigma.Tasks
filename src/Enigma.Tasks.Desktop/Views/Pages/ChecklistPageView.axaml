@@ -72,6 +72,13 @@
                       IsVisible="{Binding CanTick}" />
 
               <Button Classes="toolbar"
+                      Command="{Binding AddFromCatalogCommand}"
+                      IsVisible="{Binding CanTick}"
+                      ToolTip.Tip="{x:Static res:Strings.AddFromCatalog}"
+                      AutomationProperties.Name="{x:Static res:Strings.AddFromCatalog}">
+                <ei:Icon Kind="Books" Size="{StaticResource IconSizeMedium}" />
+              </Button>
+              <Button Classes="toolbar"
                       Command="{Binding UndoCommand}"
                       ToolTip.Tip="{x:Static res:Strings.Undo}"
                       AutomationProperties.Name="{x:Static res:Strings.Undo}">

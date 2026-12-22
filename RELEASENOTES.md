@@ -13,6 +13,9 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   list. The first start imports what the previous version had: lists, catalogs, folded categories, and
   the list that was open. The old files are left exactly as they were, and are not read again. A file
   that cannot be read is reported and skipped.
+- **The desktop has the phone's catalogs**: a *Catalogs* page to keep everything you might need, a new
+  list made from the items you pick in one, *Save as catalog* on a list, and *Add from a catalog…* on
+  the open list.
 - **The phone also imports Markdown lists**, as the desktop does.
 
 ## Breaking Changes

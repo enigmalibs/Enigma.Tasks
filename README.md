@@ -91,6 +91,12 @@ reported and skipped.
   first.
 - **Lists** (the second page) holds every list: create, open, rename, duplicate,
   delete, import and export.
+- **Catalogs** (the third page) hold everything you might ever need, such as all you could pack for a
+  holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
+- **New list from a catalog**: *New list…* on a catalog, or the books icon on the Lists page, then
+  pick what you need this time. The list is a copy: editing the catalog later never changes it.
+- **Add from a catalog…** (the books icon on the open list) picks more items for it. What the list
+  already holds is shown, and cannot be picked twice.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
 
 ### Keyboard
@@ -201,7 +207,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 439 tests
+dotnet test --solution Enigma.Tasks.slnx       # 442 tests
 ```
 
 ```

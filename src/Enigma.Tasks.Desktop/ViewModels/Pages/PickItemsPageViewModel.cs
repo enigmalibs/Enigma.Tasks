@@ -14,7 +14,7 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
 /// <summary>
 /// The pick page: a catalog, its items with nothing picked at first, and the button that makes a list
-/// of the picked ones.
+/// of the picked ones, or adds them to the open list.
 /// </summary>
 public sealed class PickItemsPageViewModel : PageViewModelBase
 {
@@ -22,6 +22,8 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
     private readonly IActiveCatalogService _catalogs;
     private readonly CatalogOperations _operations;
     private readonly IListActions _actions;
+    private readonly IActiveListService _lists;
+    private readonly IListEditor _editor;
 
     /// <summary>
     /// Initialises a new instance.
@@ -30,21 +32,29 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
     /// <param name="catalogs">The catalogs to pick from.</param>
     /// <param name="operations">The rules a list is built by.</param>
     /// <param name="actions">Stores and opens the new list.</param>
+    /// <param name="lists">Opens the list the items go to.</param>
+    /// <param name="editor">Adds the items to it.</param>
     public PickItemsPageViewModel(
         IPickSession session,
         IActiveCatalogService catalogs,
         CatalogOperations operations,
-        IListActions actions)
+        IListActions actions,
+        IActiveListService lists,
+        IListEditor editor)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(operations);
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(editor);
 
         _session = session;
         _catalogs = catalogs;
         _operations = operations;
         _actions = actions;
+        _lists = lists;
+        _editor = editor;
 
         ConfirmCommand = new AsyncRelayCommand(ConfirmAsync, () => PickedCount > 0);
         CancelCommand = new RelayCommand(_session.Cancel);
@@ -83,6 +93,16 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
             ShowItems();
         }
     }
+
+    /// <summary>Gets the heading: a new list, or the list the items are added to.</summary>
+    public string Title
+        => _session.Target is { } target ? Messages.AddTo(target.List.Name) : Strings.NewListFromCatalogTitle;
+
+    /// <summary>Gets what the button that ends the picking says.</summary>
+    public string ConfirmText => MakesList ? Strings.Create : Strings.AddPicked;
+
+    /// <summary>Gets a value indicating whether the items make a new list, which needs a name.</summary>
+    public bool MakesList => _session.Target is null;
 
     /// <summary>Gets a value indicating whether there is no catalog to pick from.</summary>
     public bool HasNoCatalog => Catalogs.Count == 0;
@@ -124,6 +144,9 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
         Catalogs = [.. _catalogs.Entries];
         OnPropertyChanged(nameof(HasNoCatalog));
         OnPropertyChanged(nameof(HasCatalog));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(ConfirmText));
+        OnPropertyChanged(nameof(MakesList));
 
         // The same catalog as last time still starts afresh, name included.
         WorkspaceEntry? first = _session.Catalog ?? Catalogs.FirstOrDefault();
@@ -138,9 +161,13 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
 
         if (HasCatalog && Catalog is { } catalog)
         {
+            IReadOnlySet<string> present = _session.Target is { } target
+                ? CatalogOperations.PresentItemIds(target.List, catalog.List)
+                : new HashSet<string>();
+
             foreach (TaskCategory category in catalog.List.Categories.Where(category => category.Items.Count > 0))
             {
-                Categories.Add(new PickCategoryViewModel(category, this));
+                Categories.Add(new PickCategoryViewModel(category, this, present));
             }
         }
 
@@ -157,7 +184,18 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
         HashSet<string> picked =
             [.. Categories.SelectMany(card => card.Items).Where(row => row.IsPicked).Select(row => row.Item.Id)];
 
-        if (await _actions.AddAsync(_operations.CreateFromCatalog(catalog.List, picked, Name)) is not null)
+        if (_session.Target is { } target)
+        {
+            // The editor works on the open list, and a file dropped on the window may have opened another.
+            if (!ReferenceEquals(_lists.Current, target))
+            {
+                await _lists.OpenAsync(target);
+            }
+
+            _editor.AddFromCatalog(catalog.List, picked);
+            _session.Finish();
+        }
+        else if (await _actions.AddAsync(_operations.CreateFromCatalog(catalog.List, picked, Name)) is not null)
         {
             _session.Finish();
         }

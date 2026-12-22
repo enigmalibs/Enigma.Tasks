@@ -13,9 +13,14 @@ public sealed class CatalogEditor : ListEditor, ICatalogEditor
     /// </summary>
     /// <param name="catalogs">The catalog being edited.</param>
     /// <param name="operations">The model rules.</param>
+    /// <param name="catalogOperations">The rules for adding items from a catalog.</param>
     /// <param name="infoBar">Where a deletion is announced.</param>
-    public CatalogEditor(IActiveCatalogService catalogs, ListOperations operations, IInfoBarService infoBar)
-        : base(catalogs, operations, infoBar)
+    public CatalogEditor(
+        IActiveCatalogService catalogs,
+        ListOperations operations,
+        CatalogOperations catalogOperations,
+        IInfoBarService infoBar)
+        : base(catalogs, operations, catalogOperations, infoBar)
     {
     }
 }

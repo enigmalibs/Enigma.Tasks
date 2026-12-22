@@ -29,13 +29,17 @@ public sealed class PickSession : IPickSession
     public WorkspaceEntry? Catalog { get; private set; }
 
     /// <inheritdoc />
-    public void StartNewList(ShellPage returnTo, WorkspaceEntry? catalog = null)
-    {
-        _returnTo = returnTo;
-        Catalog = catalog;
+    public WorkspaceEntry? Target { get; private set; }
 
-        Started?.Invoke(this, EventArgs.Empty);
-        _shell.GoTo(ShellPage.PickItems);
+    /// <inheritdoc />
+    public void StartNewList(ShellPage returnTo, WorkspaceEntry? catalog = null)
+        => Begin(returnTo, catalog, target: null);
+
+    /// <inheritdoc />
+    public void StartAddTo(WorkspaceEntry target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        Begin(ShellPage.Checklist, catalog: null, target);
     }
 
     /// <inheritdoc />
@@ -43,4 +47,14 @@ public sealed class PickSession : IPickSession
 
     /// <inheritdoc />
     public void Finish() => _shell.GoTo(ShellPage.Checklist);
+
+    private void Begin(ShellPage returnTo, WorkspaceEntry? catalog, WorkspaceEntry? target)
+    {
+        _returnTo = returnTo;
+        Catalog = catalog;
+        Target = target;
+
+        Started?.Invoke(this, EventArgs.Empty);
+        _shell.GoTo(ShellPage.PickItems);
+    }
 }

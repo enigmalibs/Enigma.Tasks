@@ -58,7 +58,8 @@ public sealed class UiThreadAffinityTests
                 app.BuildActions(picker, infoBar),
                 new ScriptedContentDialogService(),
                 new RecordingShellNavigation(),
-                new PickSession(new RecordingShellNavigation()));
+                new PickSession(new RecordingShellNavigation()),
+                app.BuildCatalogActions(picker, infoBar));
 
             await page.ImportFileCommand.ExecuteAsync(null);
 

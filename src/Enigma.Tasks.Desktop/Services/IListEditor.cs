@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Enigma.Tasks.Core.Model;
 
 namespace Enigma.Tasks.Desktop.Services;
@@ -14,6 +16,11 @@ namespace Enigma.Tasks.Desktop.Services;
 /// </remarks>
 public interface IListEditor
 {
+    /// <summary>
+    /// Raised when <see cref="AddFromCatalog"/> added something, so a page showing the list redraws it.
+    /// </summary>
+    event EventHandler? ItemsAdded;
+
     /// <summary>
     /// Gets a value indicating whether there is a deletion to undo.
     /// </summary>
@@ -53,6 +60,15 @@ public interface IListEditor
     /// <param name="text">The item's label; a blank one is refused.</param>
     /// <returns>The new item, or <see langword="null"/> when nothing was added.</returns>
     TaskItem? AddItem(TaskCategory category, string? text);
+
+    /// <summary>
+    /// Adds items picked in a catalog, each to the category of the same name or else to a new one, and
+    /// says how many went in. An item the list already holds is skipped.
+    /// </summary>
+    /// <param name="catalog">The catalog; left untouched.</param>
+    /// <param name="pickedItemIds">Which of its items to add.</param>
+    /// <returns>How many items were added.</returns>
+    int AddFromCatalog(TaskList catalog, IReadOnlySet<string> pickedItemIds);
 
     /// <summary>
     /// Renames an item.

@@ -331,6 +331,24 @@ public static class Strings
     /// <summary>The pick page's heading when it makes a list.</summary>
     public const string NewListFromCatalogTitle = "New list from a catalog";
 
+    /// <summary>The menu entry that copies a list into a catalog.</summary>
+    public const string SaveAsCatalog = "Save as catalog";
+
+    /// <summary>The title of the message that says a list was saved as a catalog.</summary>
+    public const string CatalogSavedTitle = "Catalog saved";
+
+    /// <summary>The button that picks items for the open list.</summary>
+    public const string AddFromCatalog = "Add from a catalog…";
+
+    /// <summary>The pick page's button that adds the items.</summary>
+    public const string AddPicked = "Add";
+
+    /// <summary>What the pick page says of an item the list already holds.</summary>
+    public const string AlreadyInList = "Already in the list";
+
+    /// <summary>The title of the message that says how many items were added.</summary>
+    public const string ItemsAddedTitle = "Items added";
+
     /// <summary>The pick page's button that makes the list.</summary>
     public const string Create = "Create";
 

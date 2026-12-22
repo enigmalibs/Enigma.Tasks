@@ -12,7 +12,6 @@ using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -58,8 +57,8 @@ public sealed class PickItemsPageViewModelTests
             Assert.Equal("Holidays", context.Page.Name);
             Assert.False(context.Page.ConfirmCommand.CanExecute(null));
 
-            context.Page.Categories[0].Items[1].IsPicked = true;
-            context.Page.Categories[1].Items[0].IsPicked = true;
+            context.Page.Categories[0].Items[1].IsTicked = true;
+            context.Page.Categories[1].Items[0].IsTicked = true;
             Assert.Equal("2 items picked", context.Page.PickedText);
             context.Page.Name = "Rome";
             await context.Page.ConfirmCommand.ExecuteAsync(null);
@@ -87,7 +86,7 @@ public sealed class PickItemsPageViewModelTests
             PickCategoryViewModel clothes = context.Page.Categories[1];
 
             Assert.False(clothes.AllPicked);
-            clothes.Items[0].IsPicked = true;
+            clothes.Items[0].IsTicked = true;
             Assert.Null(clothes.AllPicked);
             Assert.Equal("1 / 3", clothes.CountText);
 
@@ -111,7 +110,7 @@ public sealed class PickItemsPageViewModelTests
             context.Session.StartNewList(ShellPage.Catalogs, work);
             Assert.Same(work, context.Page.Catalog);
 
-            context.Page.Categories[0].Items[0].IsPicked = true;
+            context.Page.Categories[0].Items[0].IsTicked = true;
             context.Page.Catalog = holidays;
             Assert.Equal("Holidays", context.Page.Name);
             Assert.Equal(0, context.Page.PickedCount);
@@ -129,7 +128,7 @@ public sealed class PickItemsPageViewModelTests
         {
             WorkspaceEntry catalog = await context.AddCatalogAsync(Holidays);
             context.Session.StartNewList(ShellPage.Catalogs, catalog);
-            context.Page.Categories[0].Items[0].IsPicked = true;
+            context.Page.Categories[0].Items[0].IsTicked = true;
             context.Page.Name = "Rome";
 
             context.Page.CancelCommand.Execute(null);
@@ -139,6 +138,72 @@ public sealed class PickItemsPageViewModelTests
             context.Session.StartNewList(ShellPage.Lists);
             Assert.Equal(0, context.Page.PickedCount);
             Assert.Equal("Holidays", context.Page.Name);
+        });
+    }
+
+    [Fact]
+    public void AddingToTheOpenList_SkipsWhatItHolds_AndFindsTheCategoryByName()
+    {
+        Run(async context =>
+        {
+            await context.AddCatalogAsync(Holidays);
+            WorkspaceEntry list = await context.OpenListAsync(
+                """{"name":"Rome","categories":[{"name":"clothes","items":[{"text":"SOCKS","done":true}]}]}""");
+            ChecklistPageViewModel checklist = new(
+                context.App.Lists,
+                context.App.Settings,
+                context.Editor,
+                new ScriptedContentDialogService(),
+                context.App.BuildActions(new ScriptedFilePicker(), context.InfoBar),
+                context.Session);
+
+            checklist.AddFromCatalogCommand!.Execute(null);
+
+            Assert.Equal("Add to \"Rome\"", context.Page.Title);
+            Assert.False(context.Page.MakesList);
+            PickCategoryViewModel clothes = context.Page.Categories[1];
+            PickItemViewModel socks = clothes.Items[0];
+            Assert.True(socks.IsTicked);
+            Assert.False(socks.CanPick);
+            socks.IsTicked = false;
+            Assert.True(socks.IsTicked);
+            Assert.Equal("0 / 2", clothes.CountText);
+            Assert.False(context.Page.ConfirmCommand.CanExecute(null));
+
+            clothes.ToggleAllCommand.Execute(null);
+            context.Page.Categories[0].Items[0].IsTicked = true;
+            Assert.Equal(3, context.Page.PickedCount);
+            await context.Page.ConfirmCommand.ExecuteAsync(null);
+
+            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            Assert.Equal("3 items added to \"Rome\".", context.InfoBar.Last?.Message);
+            Assert.Equal(["clothes", "Papers"], checklist.Categories.Select(card => card.Name));
+
+            await context.App.Lists.FlushAsync();
+            TaskList stored = (await context.App.StoredAsync(list.Id))!;
+            Assert.Equal(["SOCKS", "Hat", "Shirts"], stored.Categories[0].Items.Select(item => item.Text));
+            Assert.Equal(["Passport"], stored.Categories[1].Items.Select(item => item.Text));
+            Assert.Equal(new ListProgress(1, 4), ListProgress.Of(stored));
+            Assert.Single(context.App.Lists.Entries);
+        });
+    }
+
+    [Fact]
+    public void AddingGoesToTheListItStartedFrom_EvenWhenAnotherWasOpenedMeanwhile()
+    {
+        Run(async context =>
+        {
+            await context.AddCatalogAsync(Holidays);
+            WorkspaceEntry rome = await context.OpenListAsync("""{"name":"Rome","categories":[]}""");
+            context.Session.StartAddTo(rome);
+            WorkspaceEntry other = await context.OpenListAsync("""{"name":"Other","categories":[]}""");
+
+            context.Page.Categories[0].Items[0].IsTicked = true;
+            await context.Page.ConfirmCommand.ExecuteAsync(null);
+
+            Assert.Same(rome, context.App.Lists.Current);
+            Assert.Single(rome.List.Categories);
+            Assert.Empty(other.List.Categories);
         });
     }
 
@@ -188,7 +253,7 @@ public sealed class PickItemsPageViewModelTests
                     Assert.Equal(expected, box.IsChecked);
                 }
 
-                context.Page.Categories[0].Items[0].IsPicked = false;
+                context.Page.Categories[0].Items[0].IsTicked = false;
                 Assert.Null(box.IsChecked);
                 Assert.Same(context.Page.Catalog, window.GetVisualDescendants().OfType<ComboBox>().Single().SelectedItem);
             }
@@ -222,18 +287,25 @@ public sealed class PickItemsPageViewModelTests
         public PageContext()
         {
             Session = new PickSession(Shell);
+            Editor = App.BuildEditor(InfoBar);
             Page = new PickItemsPageViewModel(
                 Session,
                 App.Catalogs,
-                new CatalogOperations(App.Operations),
-                App.BuildActions(new ScriptedFilePicker(), new RecordingInfoBarService()));
+                App.CatalogRules,
+                App.BuildActions(new ScriptedFilePicker(), InfoBar),
+                App.Lists,
+                Editor);
         }
 
         public TempApp App { get; } = new();
 
         public RecordingShellNavigation Shell { get; } = new();
 
+        public RecordingInfoBarService InfoBar { get; } = new();
+
         public PickSession Session { get; }
+
+        public IListEditor Editor { get; }
 
         public PickItemsPageViewModel Page { get; }
 
@@ -241,6 +313,15 @@ public sealed class PickItemsPageViewModelTests
         {
             WorkspaceEntry entry = await App.CatalogStore.ImportTextAsync(json);
             App.Catalogs.Track(entry);
+
+            return entry;
+        }
+
+        public async System.Threading.Tasks.Task<WorkspaceEntry> OpenListAsync(string json)
+        {
+            WorkspaceEntry entry = await App.Store.ImportTextAsync(json);
+            App.Lists.Track(entry);
+            await App.Lists.OpenAsync(entry);
 
             return entry;
         }

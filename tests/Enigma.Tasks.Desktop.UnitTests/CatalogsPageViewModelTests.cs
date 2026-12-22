@@ -255,8 +255,8 @@ public sealed class CatalogsPageViewModelTests
     {
         public PageContext()
         {
-            CatalogActions actions = new(App.CatalogStore, App.Catalogs, Picker, InfoBar);
-            CatalogEditor editor = new(App.Catalogs, App.Operations, InfoBar);
+            ICatalogActions actions = App.BuildCatalogActions(Picker, InfoBar);
+            CatalogEditor editor = new(App.Catalogs, App.Operations, App.CatalogRules, InfoBar);
             Page = new CatalogsPageViewModel(
                 App.Catalogs,
                 actions,

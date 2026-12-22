@@ -23,11 +23,22 @@ public interface IPickSession
     WorkspaceEntry? Catalog { get; }
 
     /// <summary>
+    /// Gets the list the items go to, or <see langword="null"/> when they make a new one.
+    /// </summary>
+    WorkspaceEntry? Target { get; }
+
+    /// <summary>
     /// Starts picking the items of a new list.
     /// </summary>
     /// <param name="returnTo">The page to go back to when it is given up.</param>
     /// <param name="catalog">The catalog to start from, when the user already chose it.</param>
     void StartNewList(ShellPage returnTo, WorkspaceEntry? catalog = null);
+
+    /// <summary>
+    /// Starts picking items to add to the open list.
+    /// </summary>
+    /// <param name="target">The list.</param>
+    void StartAddTo(WorkspaceEntry target);
 
     /// <summary>
     /// Goes back to where the visit started.

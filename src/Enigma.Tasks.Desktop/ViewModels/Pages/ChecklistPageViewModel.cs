@@ -55,14 +55,25 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <param name="editor">Changes the list's structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
     /// <param name="actions">Renames the list.</param>
+    /// <param name="picking">Picks items for the list in a catalog.</param>
     public ChecklistPageViewModel(
         IActiveListService lists,
         ISettingsService settings,
         IListEditor editor,
         IContentDialogService dialogs,
-        IListActions actions)
+        IListActions actions,
+        IPickSession picking)
         : this(lists, settings, editor, dialogs, actions, canTick: true)
     {
+        ArgumentNullException.ThrowIfNull(picking);
+
+        AddFromCatalogCommand = new RelayCommand(() =>
+        {
+            if (_lists.Current is { } entry)
+            {
+                picking.StartAddTo(entry);
+            }
+        });
     }
 
     /// <summary>
@@ -107,6 +118,7 @@ public class ChecklistPageViewModel : PageViewModelBase
         UndoCommand = new RelayCommand(Undo, () => _editor.CanUndo);
 
         _lists.CurrentChanged += (_, _) => Rebuild();
+        _editor.ItemsAdded += (_, _) => Rebuild();
 
         Rebuild();
     }
@@ -230,6 +242,9 @@ public class ChecklistPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that adds a category at the end of the list.</summary>
     public RelayCommand AddCategoryCommand { get; }
+
+    /// <summary>Gets the command that picks items for the list in a catalog; a catalog has none.</summary>
+    public RelayCommand? AddFromCatalogCommand { get; }
 
     /// <summary>Gets the command that renames the list.</summary>
     public AsyncRelayCommand RenameListCommand { get; }
