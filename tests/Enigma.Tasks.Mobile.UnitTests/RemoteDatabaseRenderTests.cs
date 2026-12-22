@@ -1,0 +1,63 @@
+using System.Linq;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
+using Enigma.Tasks.Mobile.ViewModels;
+using Enigma.Tasks.Mobile.ViewModels.Pages;
+using Enigma.Tasks.Mobile.Views;
+using Enigma.Tasks.Mobile.Views.Pages;
+using Xunit;
+
+namespace Enigma.Tasks.Mobile.UnitTests;
+
+/// <summary>
+/// The Remote database page as a phone shows it, reached from the Settings page in the real shell.
+/// </summary>
+[Collection(HeadlessCollection.Name)]
+public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
+{
+    [Fact]
+    public void ThePage_ShowsItsBoxesAndButtonsAtAThumbsHeight()
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            ShellView shell = App.CreateShell(app.Services);
+            Window window = new() { Width = 400, Height = 1100, Content = shell };
+            window.Show();
+            await app.Get<ShellViewModel>().InitializeAsync();
+
+            await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
+            Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));
+            Assert.Same(app.Get<SettingsPageViewModel>().RemoteDatabaseCommand, open.Command);
+
+            await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
+            app.Get<RemoteDatabasePageViewModel>().Host = "db.example.org";
+            window.UpdateLayout();
+            RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
+
+            TextBox[] boxes = [.. page.GetVisualDescendants().OfType<TextBox>()];
+            Assert.Equal(
+                ["Connection string", "Host", "Port", "Database", "User name", "Password", "Additional parameters"],
+                boxes.Select(AutomationProperties.GetName));
+            Assert.Equal("db.example.org", boxes[1].Text);
+            Assert.Equal("5432", boxes[2].Text);
+            Assert.NotEqual(default, boxes[5].PasswordChar);
+            Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48));
+
+            Button[] buttons = [.. page.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null)];
+            Assert.Equal(["Fill in", "Test connection", "Save", "Remove"], buttons.Select(AutomationProperties.GetName));
+            Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48));
+            Assert.False(buttons[3].IsEffectivelyEnabled);
+
+            window.Close();
+        });
+    }
+
+    private static object Top(ShellView shell) => ((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1];
+}

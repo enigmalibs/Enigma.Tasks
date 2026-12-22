@@ -356,4 +356,90 @@ public static class Strings
 
     /// <summary>The message shown once items were added from a catalog; {0} is how many.</summary>
     public const string ItemsAdded = "{0} items added.";
+
+    /* ------------------------------------------------- the remote database */
+
+    /// <summary>The Remote database page's header.</summary>
+    public const string RemoteHeader = "Remote database";
+
+    /// <summary>The Settings page's remote database section.</summary>
+    public const string RemoteSection = "Remote database";
+
+    /// <summary>The Settings page's button that opens the Remote database page.</summary>
+    public const string RemoteOpen = "Set up";
+
+    /// <summary>What the remote database is for.</summary>
+    public const string RemoteHint =
+        "A PostgreSQL server such as Neon. Your lists stay on the phone for now: this saves and tests the connection.";
+
+    /// <summary>A saved connection; {0} is the user, {1} the server, {2} the database.</summary>
+    public const string RemoteSummary = "{0}@{1}/{2}";
+
+    /// <summary>The accessible name of the box a connection string is pasted into.</summary>
+    public const string RemotePaste = "Connection string";
+
+    /// <summary>What a pasted connection string looks like.</summary>
+    public const string RemotePasteHint = "postgresql://user:password@host/database";
+
+    /// <summary>The button that spreads the pasted string over the fields.</summary>
+    public const string RemoteFill = "Fill in";
+
+    /// <summary>The label of the host name.</summary>
+    public const string RemoteHost = "Host";
+
+    /// <summary>The label of the port.</summary>
+    public const string RemotePort = "Port";
+
+    /// <summary>The label of the database name.</summary>
+    public const string RemoteDatabaseName = "Database";
+
+    /// <summary>The label of the user name.</summary>
+    public const string RemoteUsername = "User name";
+
+    /// <summary>The label of the password.</summary>
+    public const string RemotePassword = "Password";
+
+    /// <summary>The label of the additional parameters.</summary>
+    public const string RemoteParameters = "Additional parameters";
+
+    /// <summary>An example of additional parameters.</summary>
+    public const string RemoteParametersHint = "Timeout=15;Channel Binding=Require";
+
+    /// <summary>What the empty password box says when a password is saved.</summary>
+    public const string RemotePasswordKeep = "Saved. Leave empty to keep it.";
+
+    /// <summary>The button that tries the connection out.</summary>
+    public const string RemoteTest = "Test connection";
+
+    /// <summary>The button that saves the connection.</summary>
+    public const string RemoteSave = "Save";
+
+    /// <summary>The button that forgets the connection.</summary>
+    public const string RemoveRemote = "Remove";
+
+    /// <summary>The message shown once the connection was saved.</summary>
+    public const string RemoteSaved = "Connection saved.";
+
+    /// <summary>The message shown when it was not, and nothing says why.</summary>
+    public const string RemoteFailed = "The connection was not saved.";
+
+    /// <summary>What a pasted string held that has no equivalent; {0} is the names.</summary>
+    public const string RemoteIgnored = "Not carried over: {0}.";
+
+    /// <summary>The status when there is no connection.</summary>
+    public const string RemoteNotSetUp = "Not set up.";
+
+    /// <summary>The status when the password survives a restart.</summary>
+    public const string RemotePasswordKept = "The password is kept by the phone's secure storage.";
+
+    /// <summary>The status when it does not.</summary>
+    public const string RemotePasswordNotKept =
+        "The password is not kept: it is asked again after a restart.";
+
+    /// <summary>The question asked before the connection is forgotten.</summary>
+    public const string RemoteRemoveTitle = "Remove the connection?";
+
+    /// <summary>What forgetting the connection does.</summary>
+    public const string RemoteRemoveMessage =
+        "The saved connection and its password are deleted from this phone. The database itself is not touched.";
 }

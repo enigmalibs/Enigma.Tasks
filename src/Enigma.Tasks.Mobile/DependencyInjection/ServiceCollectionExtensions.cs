@@ -102,6 +102,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<CatalogPageViewModel>();
             services.AddSingleton<ChooseCatalogPageViewModel>();
             services.AddSingleton<PickItemsPageViewModel>();
+            services.AddSingleton<RemoteDatabasePageViewModel>();
 
             services.AddTransient<ShellView>();
             services.AddTransient<ListsPage>();
@@ -111,6 +112,7 @@ public static class ServiceCollectionExtensions
             services.AddTransient<CatalogPage>();
             services.AddTransient<ChooseCatalogPage>();
             services.AddTransient<PickItemsPage>();
+            services.AddTransient<RemoteDatabasePage>();
 
             return services;
         }

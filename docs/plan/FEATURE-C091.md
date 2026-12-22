@@ -374,7 +374,7 @@ Acceptance:
 
 ## PHASE05 — Phone remote database page
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-c091-phase05-phone-page`
 
 `Enigma.Tasks.Mobile` only; it builds and tests without the Android workload.

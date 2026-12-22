@@ -3,7 +3,7 @@ using Avalonia.Controls;
 namespace Enigma.Tasks.Mobile.Views.Pages;
 
 /// <summary>
-/// The theme, where the lists live, and which version this is.
+/// The theme, where the lists live, the remote database, and which version this is.
 /// </summary>
 public partial class SettingsPage : ContentPage
 {

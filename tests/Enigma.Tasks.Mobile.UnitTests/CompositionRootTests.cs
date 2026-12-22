@@ -8,6 +8,7 @@ using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
@@ -68,6 +69,29 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
             Assert.IsType<CatalogsPageViewModel>(app.Get<IPageFactory>().Create(ShellPage.Catalogs).DataContext);
             Assert.IsType<CatalogPageViewModel>(app.Get<IPageFactory>().Create(ShellPage.Catalog).DataContext);
         });
+    }
+
+    [Fact]
+    public void PageFactory_BuildsTheRemoteDatabasePage()
+    {
+        using TempApp app = new();
+
+        fixture.Run(() =>
+        {
+            Assert.IsType<RemoteDatabasePageViewModel>(app.Get<IPageFactory>().Create(ShellPage.RemoteDatabase).DataContext);
+        });
+    }
+
+    [Fact]
+    public void WhatThePlatformRegisters_WinsOverTheApplicationsOwn()
+    {
+        RecordingSecretStore platforms = new();
+        ServiceCollection services = new();
+        App.ConfigureServices(services, collection => collection.AddSingleton<ISecretStore>(platforms));
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.Same(platforms, provider.GetRequiredService<ISecretStore>());
     }
 
     [Fact]

@@ -40,6 +40,7 @@ public sealed class ContainerPageFactory : IPageFactory
         ShellPage.Catalog => Bind<CatalogPage, CatalogPageViewModel>(),
         ShellPage.ChooseCatalog => Bind<ChooseCatalogPage, ChooseCatalogPageViewModel>(),
         ShellPage.PickItems => Bind<PickItemsPage, PickItemsPageViewModel>(),
+        ShellPage.RemoteDatabase => Bind<RemoteDatabasePage, RemoteDatabasePageViewModel>(),
         _ => throw new ArgumentOutOfRangeException(nameof(page), page, "Unknown page."),
     };
 
