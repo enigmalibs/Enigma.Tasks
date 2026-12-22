@@ -1,0 +1,216 @@
+using System;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.App.DependencyInjection;
+using Enigma.Tasks.App.Services;
+using Enigma.Tasks.App.ViewModels;
+using Enigma.Tasks.App.Views;
+using Enigma.Tasks.Core.Settings;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Enigma.Tasks.App;
+
+/// <summary>
+/// The Avalonia <see cref="Application"/> for Enigma.Tasks, and the composition root.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The host is <em>started</em>, never run: Avalonia's classic desktop lifetime runs the
+/// application, and the host only supplies configuration, logging and services.
+/// </para>
+/// <para>
+/// Every <c>using</c> directive in this project sits at file scope, above the namespace
+/// declaration, and no type is ever written as an inline <c>Avalonia.Xxx</c> reference: inside a
+/// namespace starting with <c>Enigma.</c>, <c>Avalonia</c> would bind to the
+/// <c>Enigma.Avalonia</c> namespace shipped by Enigma.Avalonia.Desktop.
+/// </para>
+/// </remarks>
+public partial class App : Application
+{
+    private IHost? _host;
+
+    /// <inheritdoc />
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    /// <inheritdoc />
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            IHost host = BuildHost();
+            host.Start();
+            _host = host;
+
+            IServiceProvider services = host.Services;
+
+            // Before the window: the theme is a preference, and a window that paints dark and
+            // then flips to light is a worse first impression than one that starts right.
+            ISettingsService settings = services.GetRequiredService<ISettingsService>();
+            settings.LoadAsync().GetAwaiter().GetResult();
+            ObserveTheme(settings);
+
+            MainWindow window = services.GetRequiredService<MainWindow>();
+            window.DataContext = services.GetRequiredService<MainWindowViewModel>();
+
+            RegisterHosts(services, window);
+
+            // Reading the workspace is I/O, so it happens once the window is on screen and has
+            // somewhere to report a problem — not while the container is still resolving.
+            window.Opened += OnMainWindowOpened;
+
+            desktop.MainWindow = window;
+            desktop.Exit += OnExit;
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Paints the application in the preferred theme, now and whenever the preference changes.
+    /// </summary>
+    /// <param name="settings">What the application remembers.</param>
+    /// <remarks>
+    /// <para>
+    /// <see cref="ISettingsService.Changed"/> is raised wherever the settings file finished being
+    /// written — a thread-pool thread, in practice — and the theme is an
+    /// <see cref="AvaloniaObject"/> property, which may only be written from the UI thread. The
+    /// handler therefore marshals; before this did so, every settings change threw
+    /// "The calling thread cannot access this object because a different thread owns it" inside
+    /// whatever had asked for the change, which is how opening a list file came to report an
+    /// import failure.
+    /// </para>
+    /// <para>
+    /// <see cref="Dispatcher.Post(Action)"/> rather than <c>Invoke</c>: the exit path blocks the
+    /// UI thread while it flushes, and a blocking marshal from a pool thread would deadlock
+    /// against it. A theme that arrives one dispatcher turn later is not something anyone can
+    /// see.
+    /// </para>
+    /// </remarks>
+    internal static void ObserveTheme(ISettingsService settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        ApplyTheme(settings.Current.Theme);
+        settings.Changed += (_, e) => Dispatcher.UIThread.Post(() => ApplyTheme(e.Settings.Theme));
+    }
+
+    /// <summary>
+    /// Puts the chosen theme on the application. The caller is on the UI thread.
+    /// </summary>
+    /// <param name="preference">What the user chose.</param>
+    /// <remarks>
+    /// <c>ThemeVariant.Default</c> is Avalonia's "follow the operating system", which is what
+    /// the preference calls System.
+    /// </remarks>
+    internal static void ApplyTheme(ThemePreference preference)
+    {
+        if (Current is not { } application)
+        {
+            return;
+        }
+
+        application.RequestedThemeVariant = preference switch
+        {
+            // Written unqualified on purpose: inside a namespace beginning Enigma., an inline
+            // Avalonia.Styling reference binds to Enigma.Avalonia and does not compile.
+            ThemePreference.Dark => ThemeVariant.Dark,
+            ThemePreference.Light => ThemeVariant.Light,
+            _ => ThemeVariant.Default,
+        };
+    }
+
+    /// <summary>
+    /// Builds the application host. Exposed so the tests can assert the container resolves
+    /// everything the shell needs without starting a window.
+    /// </summary>
+    /// <returns>The built, unstarted host.</returns>
+    internal static IHost BuildHost()
+    {
+        // A desktop application must not depend on its working directory, so configuration is
+        // read from beside the executable.
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+
+        builder.Logging.SetMinimumLevel(LogLevel.Information);
+
+        ConfigureServices(builder.Services);
+
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// Registers everything the application needs. Kept separate from <see cref="BuildHost"/> so
+    /// a test can validate the whole container without an Avalonia platform behind it.
+    /// </summary>
+    /// <param name="services">The collection to register into.</param>
+    internal static void ConfigureServices(IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddEnigmaDesktopServices();
+        services.AddTasksCore();
+        services.AddTasksApp();
+    }
+
+    /// <summary>
+    /// Hands the window's overlay hosts and storage provider to the services that need them. All
+    /// five run before the window is shown: a service whose host is still unregistered throws
+    /// the moment a page asks it for a dialog, an overlay or a picker.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="window">The main window.</param>
+    private static void RegisterHosts(IServiceProvider services, MainWindow window)
+    {
+        services.GetRequiredService<IContentDialogService>().RegisterHost(window.HostDialog);
+        services.GetRequiredService<IOverlayService>().RegisterHost(window.HostOverlay);
+        services.GetRequiredService<IInfoBarService>().RegisterHost(window.HostInfoBar);
+        services.GetRequiredService<IFileDialogService>().SetStorageProvider(window.StorageProvider);
+        services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
+    }
+
+    private async void OnMainWindowOpened(object? sender, EventArgs e)
+    {
+        if (sender is MainWindow { DataContext: MainWindowViewModel viewModel } window)
+        {
+            window.Opened -= OnMainWindowOpened;
+
+            await viewModel.InitializeAsync();
+        }
+    }
+
+    private void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
+    {
+        IHost? host = _host;
+
+        if (host is null)
+        {
+            return;
+        }
+
+        _host = null;
+
+        // The process is tearing down and no message pump remains, so blocking here is correct —
+        // and a pending list that is never written is exactly what must not happen on the way
+        // out.
+        Flush(host).GetAwaiter().GetResult();
+        host.StopAsync().GetAwaiter().GetResult();
+        host.Dispose();
+    }
+
+    private static async Task Flush(IHost host)
+    {
+        if (host.Services.GetService<IActiveListService>() is { } lists)
+        {
+            await lists.FlushAsync();
+        }
+    }
+}

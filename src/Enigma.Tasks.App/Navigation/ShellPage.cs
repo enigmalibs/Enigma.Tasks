@@ -1,0 +1,16 @@
+namespace Enigma.Tasks.App.Navigation;
+
+/// <summary>
+/// The pages the navigation rail offers.
+/// </summary>
+public enum ShellPage
+{
+    /// <summary>The open list, ticked off and edited.</summary>
+    Checklist,
+
+    /// <summary>Every list in the workspace, and everything that reads or writes a file.</summary>
+    Lists,
+
+    /// <summary>Preferences.</summary>
+    Settings,
+}

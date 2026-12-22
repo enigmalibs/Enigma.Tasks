@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.App.Resources;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.App.Services;
+
+/// <summary>
+/// Default <see cref="IListActions"/>.
+/// </summary>
+/// <remarks>
+/// Every method here ends the same way: the workspace folder and
+/// <see cref="IActiveListService"/> agree, and the user has been told what happened. A failure is
+/// reported and swallowed rather than thrown — none of these is an operation the application can
+/// usefully crash over, and all of them are started by a deliberate click.
+/// </remarks>
+public sealed class ListActions : IListActions
+{
+    private readonly IWorkspaceStore _store;
+    private readonly IActiveListService _lists;
+    private readonly IFilePicker _picker;
+    private readonly IInfoBarService _infoBar;
+    private readonly ISystemInterop _system;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="store">The workspace folder.</param>
+    /// <param name="lists">What the application knows about.</param>
+    /// <param name="picker">Asks the user for a path.</param>
+    /// <param name="infoBar">Where the outcome is reported.</param>
+    /// <param name="system">Opens the workspace folder.</param>
+    public ListActions(
+        IWorkspaceStore store,
+        IActiveListService lists,
+        IFilePicker picker,
+        IInfoBarService infoBar,
+        ISystemInterop system)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(system);
+
+        _store = store;
+        _lists = lists;
+        _picker = picker;
+        _infoBar = infoBar;
+        _system = system;
+    }
+
+    /// <inheritdoc />
+    public string WorkspacePath => _store.RootPath;
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> CreateAsync(
+        string? name = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            WorkspaceEntry entry = await _store.CreateAsync(name ?? Strings.NewListName, cancellationToken);
+            _lists.Track(entry);
+            await _lists.OpenAsync(entry, cancellationToken);
+
+            return entry;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> ImportFromFileAsync(CancellationToken cancellationToken = default)
+    {
+        string? path = await _picker.PickListToOpenAsync(cancellationToken);
+
+        // A cancelled picker is not an event: say nothing.
+        return path is null ? null : await ImportOneAsync(path, report: true, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> ImportTextAsync(string text, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            WorkspaceEntry entry = await _store.ImportTextAsync(text, cancellationToken);
+            await AdoptAsync(entry, cancellationToken);
+            await ReportAsync(Strings.DoneTitle, Messages.Imported(entry), InfoBarSeverity.Success);
+
+            return entry;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.ImportFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ImportPathsAsync(
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+
+        int added = 0;
+        WorkspaceEntry? last = null;
+
+        foreach (string path in paths)
+        {
+            // Reported one by one only when a single file was dropped; a dropped folderful that
+            // half worked deserves one sentence, not one notification per file.
+            WorkspaceEntry? entry = await ImportOneAsync(path, paths.Count == 1, cancellationToken);
+
+            if (entry is not null)
+            {
+                added++;
+                last = entry;
+            }
+        }
+
+        if (added > 1)
+        {
+            await ReportAsync(Strings.DoneTitle, Messages.ImportedSeveral(added), InfoBarSeverity.Success);
+        }
+
+        if (last is not null)
+        {
+            await _lists.OpenAsync(last, cancellationToken);
+        }
+
+        return added;
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> DuplicateAsync(
+        WorkspaceEntry entry,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            WorkspaceEntry copy = await _store.DuplicateAsync(entry, cancellationToken);
+            _lists.Track(copy);
+            await ReportAsync(Strings.DoneTitle, Messages.Duplicated(copy), InfoBarSeverity.Success);
+
+            return copy;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> RenameAsync(
+        WorkspaceEntry entry,
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            if (!await _store.RenameAsync(entry, name, cancellationToken))
+            {
+                return false;
+            }
+
+            _lists.Resort();
+
+            // The file name is part of what the settings remember, so reopening it keeps the
+            // right list open next time.
+            if (ReferenceEquals(_lists.Current, entry))
+            {
+                await _lists.OpenAsync(null, cancellationToken);
+                await _lists.OpenAsync(entry, cancellationToken);
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        string name = entry.List.Name;
+
+        try
+        {
+            await _store.DeleteAsync(entry, cancellationToken);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.DeleteFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return false;
+        }
+
+        bool wasOpen = ReferenceEquals(_lists.Current, entry);
+        _lists.Forget(entry);
+
+        if (wasOpen)
+        {
+            await _lists.OpenAsync(_lists.Entries.Count > 0 ? _lists.Entries[0] : null, cancellationToken);
+        }
+
+        await ReportAsync(Strings.DoneTitle, Messages.Deleted(name), InfoBarSeverity.Success);
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ExportAsync(
+        WorkspaceEntry entry,
+        ListFormat format,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        string extension = format == ListFormat.Markdown
+            ? ListFileName.MarkdownExtension
+            : ListFileName.JsonExtension;
+
+        string? destination = await _picker.PickDestinationAsync(
+            ListFileName.Suggest(entry.List.Name, extension),
+            format,
+            cancellationToken);
+
+        if (destination is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            string written = await _store.ExportAsync(entry.List, destination, format, cancellationToken);
+            await ReportAsync(Strings.DoneTitle, Messages.Exported(written), InfoBarSeverity.Success);
+
+            return written;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.ExportFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<WorkspaceProblem> problems = await _lists.ReloadAsync(cancellationToken);
+
+        if (problems.Count > 0)
+        {
+            await ReportAsync(
+                Strings.WorkspaceProblemTitle,
+                Messages.FileProblem(Path.GetFileName(problems[0].Path), problems[0].Message),
+                InfoBarSeverity.Warning);
+        }
+    }
+
+    /// <inheritdoc />
+    public void RevealWorkspace() => _system.OpenFolder(_store.RootPath);
+
+    /// <summary>
+    /// Anything a file operation is allowed to fail with. A bug in this application is not on the
+    /// list, and still crashes.
+    /// </summary>
+    /// <param name="exception">What was thrown.</param>
+    /// <returns><see langword="true"/> when it is worth reporting rather than rethrowing.</returns>
+    private static bool IsExpected(Exception exception)
+        => exception is ListValidationException or IOException or UnauthorizedAccessException
+            or NotSupportedException or InvalidOperationException;
+
+    private async Task<WorkspaceEntry?> ImportOneAsync(string path, bool report, CancellationToken cancellationToken)
+    {
+        try
+        {
+            WorkspaceEntry entry = await _store.ImportAsync(path, cancellationToken);
+            await AdoptAsync(entry, cancellationToken);
+
+            if (report)
+            {
+                await ReportAsync(Strings.DoneTitle, Messages.Imported(entry), InfoBarSeverity.Success);
+            }
+
+            return entry;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(
+                Strings.ImportFailedTitle,
+                Messages.FileProblem(Path.GetFileName(path), exception.Message),
+                InfoBarSeverity.Error);
+
+            return null;
+        }
+    }
+
+    private async Task AdoptAsync(WorkspaceEntry entry, CancellationToken cancellationToken)
+    {
+        _lists.Track(entry);
+        await _lists.OpenAsync(entry, cancellationToken);
+    }
+
+    private async Task ReportAsync(string title, string message, InfoBarSeverity severity)
+        => await _infoBar.ShowAsync(bar =>
+        {
+            bar.Title = title;
+            bar.Message = message;
+            bar.Severity = severity;
+        });
+}
