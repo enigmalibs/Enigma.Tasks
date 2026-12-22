@@ -13,6 +13,11 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
   </ItemGroup>
 
+  <!-- Storage: the local database. Plain ADO.NET, no mapper: the Android build is trimmed. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- Desktop (Avalonia) — a version-coupled ecosystem: Avalonia, its Desktop/Fluent/Inter
        companions and the Enigma control and icon libraries are bumped TOGETHER, never one
        package at a time. 12.1.1 is the exact set Enigma.Avalonia.Desktop 1.0.0 was built

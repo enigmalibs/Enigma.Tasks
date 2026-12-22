@@ -1,6 +1,6 @@
 # FEATURE-E6CB — SQLite repository instead of files
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-e6cb-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-22-android-sqlite-catalogs
@@ -35,7 +35,7 @@ per list — in Core, so both applications share it.
 
 ## PHASE01 — SQLite list repository
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e6cb-phase01-sqlite-repository`
 
 1. `Storage/IListRepository` (get all by kind, insert, update, delete), `ListKind`, `StoredList`,
