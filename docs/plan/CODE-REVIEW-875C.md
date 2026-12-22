@@ -1,6 +1,6 @@
 # CODE-REVIEW-875C — Password handling security
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-875c-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-22-code-review-875c
@@ -161,7 +161,7 @@ files; a backup and restore on an emulator brings the lists back and no `secrets
 
 ## PHASE09 — [Low] Wipe clear-text buffers
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase09-wipe-buffers`
 **Finding:** SEC-09
 

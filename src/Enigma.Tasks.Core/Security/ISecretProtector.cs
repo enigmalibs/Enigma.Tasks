@@ -3,6 +3,10 @@ namespace Enigma.Tasks.Core.Security;
 /// <summary>
 /// Encrypts a secret with a key the operating system holds.
 /// </summary>
+/// <remarks>
+/// The caller wipes every array that holds a secret in clear, the one it gives and the one it gets: each
+/// method returns a new array, and keeps none.
+/// </remarks>
 public interface ISecretProtector
 {
     /// <summary>

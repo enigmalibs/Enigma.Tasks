@@ -11,7 +11,9 @@ namespace Enigma.Tasks.Core.Security;
 /// Keeps each secret in a file of its own, encrypted by the system.
 /// </summary>
 /// <remarks>
-/// The files are useless without the key, which is why they may lie in the application's data folder.
+/// The files are useless without the key, which is why they may lie in the application's data folder. The
+/// arrays a secret passes through in clear are wiped here, once for every <see cref="ISecretProtector"/>; the
+/// strings it arrives and leaves as cannot be.
 /// </remarks>
 public sealed class FileSecretStore : ISecretStore
 {
@@ -44,9 +46,22 @@ public sealed class FileSecretStore : ISecretStore
         string path = PathOf(name);
 
         return RunAsync(
-            () => File.Exists(path) && _protector.Unprotect(File.ReadAllBytes(path)) is { } secret
-                ? Encoding.UTF8.GetString(secret)
-                : null,
+            () =>
+            {
+                if (!File.Exists(path) || _protector.Unprotect(File.ReadAllBytes(path)) is not { } clear)
+                {
+                    return null;
+                }
+
+                try
+                {
+                    return Encoding.UTF8.GetString(clear);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(clear);
+                }
+            },
             cancellationToken);
     }
 
@@ -59,7 +74,7 @@ public sealed class FileSecretStore : ISecretStore
         return RunAsync(
             () =>
             {
-                byte[] blob = _protector.Protect(Encoding.UTF8.GetBytes(secret));
+                byte[] blob = Protect(secret);
                 string temporary = path + ".tmp";
 
                 if (OperatingSystem.IsWindows())
@@ -98,6 +113,20 @@ public sealed class FileSecretStore : ISecretStore
                 return true;
             },
             cancellationToken);
+    }
+
+    private byte[] Protect(string secret)
+    {
+        byte[] clear = Encoding.UTF8.GetBytes(secret);
+
+        try
+        {
+            return _protector.Protect(clear);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(clear);
+        }
     }
 
     private static async Task<T> RunAsync<T>(Func<T> work, CancellationToken cancellationToken)

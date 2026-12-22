@@ -98,5 +98,39 @@ public sealed class FileSecretStoreTests : IDisposable
             () => Open().WriteAsync(Name, Secret, TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task TheBytesInClear_AreWipedAfterAWriteAndAfterARead()
+    {
+        await Open().WriteAsync(Name, Secret, TestContext.Current.CancellationToken);
+        AssertWiped(1);
+
+        Assert.Equal(Secret, await Open().ReadAsync(Name, TestContext.Current.CancellationToken));
+        AssertWiped(2);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheBytesInClear_AreWipedAfterAFailedWrite(bool refusedByTheSystem)
+    {
+        _protector.Refuses = refusedByTheSystem;
+        await File.WriteAllTextAsync(_workspace.Location.SecretsPath, "in the way", TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SecretStoreException>(
+            () => Open().WriteAsync(Name, Secret, TestContext.Current.CancellationToken));
+
+        AssertWiped(1);
+    }
+
+    private void AssertWiped(int arrays)
+    {
+        Assert.Equal(arrays, _protector.InClear.Count);
+        Assert.All(_protector.InClear, array =>
+        {
+            Assert.Equal(Encoding.UTF8.GetByteCount(Secret), array.Length);
+            Assert.All(array, value => Assert.Equal(0, value));
+        });
+    }
+
     private FileSecretStore Open() => new(_workspace.Location.SecretsPath, _protector);
 }
