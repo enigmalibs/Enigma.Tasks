@@ -73,6 +73,13 @@ public static class PostgresConnectionString
         builder.Database = settings.Database;
         builder.Username = settings.Username;
 
+        // Without a checked certificate anybody on the way can answer as the server, and has the password if
+        // it is sent as it is: SCRAM proves it is known without giving it away.
+        if (builder.SslMode < SslMode.VerifyCA && string.IsNullOrEmpty(builder.RequireAuth))
+        {
+            builder.RequireAuth = "ScramSHA256";
+        }
+
         if (password.Length > 0)
         {
             builder.Password = password;

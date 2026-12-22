@@ -91,7 +91,9 @@ stay in the local database, and nothing is sent to the server but the connection
   `Timeout=15`.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
   pasted string only says `sslmode=require`. For a server without a trusted certificate, set `SSL Mode`
-  yourself in the additional parameters.
+  yourself in the additional parameters. The password is then only given to a server that uses SCRAM,
+  PostgreSQL's default since version 14, which never sends it as it is. For an older server, also set
+  `Require Auth`, such as `Require Auth=MD5`.
 - **The password is never in `settings.json`.** Windows encrypts it for your account (DPAPI). On Linux it
   goes to the desktop's keyring (GNOME Keyring, KWallet) through the `secret-tool` command: install
   `libsecret`, or `libsecret-tools` on Debian and Ubuntu. Without it, and on macOS, the password is kept

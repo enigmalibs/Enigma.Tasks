@@ -49,7 +49,7 @@ completion records live in `docs/done/`.
 | FEATURE-7A44     | PostgreSQL database creation script     | DONE        | docs/plan/FEATURE-7A44.md     |
 | CODE-REVIEW-875C | Password handling security              | IN PROGRESS | docs/plan/CODE-REVIEW-875C.md |
 | - PHASE01        | [High] Bind the password to its server  | DONE        | (in CODE-REVIEW-875C.md)      |
-| - PHASE02        | [High] Never weaken TLS silently        | TODO        | (in CODE-REVIEW-875C.md)      |
+| - PHASE02        | [High] Never weaken TLS silently        | DONE        | (in CODE-REVIEW-875C.md)      |
 | - PHASE03        | [High] Run secret-tool by full path     | TODO        | (in CODE-REVIEW-875C.md)      |
 | - PHASE04        | [High] Refuse SSL Password in settings  | TODO        | (in CODE-REVIEW-875C.md)      |
 | - PHASE05        | [Medium] Mask the pasted string         | TODO        | (in CODE-REVIEW-875C.md)      |

@@ -77,6 +77,25 @@ public sealed class RemoteDatabaseViewModelTests
         });
     }
 
+    [Theory]
+    [InlineData("postgres://u@h/d?sslmode=require", null)]
+    [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
+    [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
+    public void FillingIn_WarnsWhenTheServerWillNotBeChecked(string text, string? warning)
+    {
+        Run(context =>
+        {
+            context.Form.ConnectionText = text;
+
+            context.Form.FillCommand.Execute(null);
+
+            Assert.Equal(warning, context.InfoBar.Last?.Message);
+            Assert.Equal(warning is null ? 0 : 1, context.InfoBar.Shown.Count);
+
+            return Task.CompletedTask;
+        });
+    }
+
     [Fact]
     public void Saving_KeepsTheConnectionAndItsPasswordAndEmptiesTheBox()
     {

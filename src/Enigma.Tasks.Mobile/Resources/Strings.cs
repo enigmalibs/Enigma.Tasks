@@ -426,6 +426,10 @@ public static class Strings
     /// <summary>What a pasted string held that has no equivalent; {0} is the names.</summary>
     public const string RemoteIgnored = "Not carried over: {0}.";
 
+    /// <summary>The warning when a pasted string asks for less than a checked certificate.</summary>
+    public const string RemoteServerNotChecked =
+        "The server's identity will not be checked: see SSL Mode in the additional parameters.";
+
     /// <summary>The status when there is no connection.</summary>
     public const string RemoteNotSetUp = "Not set up.";
 

@@ -146,13 +146,26 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         // It holds the password in clear, and has served its purpose.
         ConnectionText = string.Empty;
 
-        if (import.Ignored.Count > 0)
+        string warning = Warn(import);
+
+        if (warning.Length > 0)
         {
-            _notifications.Show(string.Format(
-                CultureInfo.CurrentCulture,
-                Strings.RemoteIgnored,
-                string.Join(", ", import.Ignored)));
+            _notifications.Show(warning);
         }
+    }
+
+    /// <summary>
+    /// Says what to know about a pasted string: a server it does not check, and the parameters left out.
+    /// </summary>
+    private static string Warn(PostgresConnectionImport import)
+    {
+        string notChecked = import.ChecksServerIdentity ? string.Empty : Strings.RemoteServerNotChecked;
+        string ignored = import.Ignored.Count == 0
+            ? string.Empty
+            : string.Format(CultureInfo.CurrentCulture, Strings.RemoteIgnored, string.Join(", ", import.Ignored));
+
+        // A notification replaces the one before: both have to be in the same one.
+        return (notChecked + " " + ignored).Trim();
     }
 
     private async Task OnTestAsync(CancellationToken cancellationToken)

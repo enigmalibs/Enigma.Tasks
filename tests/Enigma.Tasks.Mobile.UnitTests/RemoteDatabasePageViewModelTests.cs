@@ -83,6 +83,19 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Assert.Equal("h", Page.Host);
     }
 
+    [Theory]
+    [InlineData("postgres://u@h/d?sslmode=require", null)]
+    [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
+    [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
+    public void FillingIn_WarnsWhenTheServerWillNotBeChecked(string text, string? warning)
+    {
+        Page.ConnectionText = text;
+
+        Page.FillCommand.Execute(null);
+
+        Assert.Equal(warning is null ? [] : [warning], _notifications.Shown);
+    }
+
     [Fact]
     public async Task Saving_KeepsTheConnectionAndGoesBack()
     {

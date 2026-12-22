@@ -132,9 +132,9 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
         // It holds the password in clear, and has served its purpose.
         ConnectionText = string.Empty;
 
-        if (import.Ignored.Count > 0)
+        if (Messages.RemoteImported(import) is { } warning)
         {
-            Report(Strings.RemoteHeader, Messages.RemoteIgnored(import.Ignored), InfoBarSeverity.Warning);
+            Report(Strings.RemoteHeader, warning, InfoBarSeverity.Warning);
         }
     }
 

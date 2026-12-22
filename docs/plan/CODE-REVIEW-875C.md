@@ -55,7 +55,7 @@ Acceptance:
 
 ## PHASE02 — [High] Never weaken TLS silently
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `review/code-review-875c-phase02-tls-downgrade`
 **Finding:** SEC-02 (the reuse of the saved password is closed by PHASE01)
 
