@@ -13,6 +13,7 @@ using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +53,8 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<MarkdownListSerializer>());
             Assert.NotNull(provider.GetRequiredService<ListTextReader>());
             Assert.NotNull(provider.GetRequiredService<ISettingsService>());
+            Assert.IsType<ActiveListRepository>(provider.GetRequiredService<IListRepository>());
+            Assert.NotNull(provider.GetRequiredService<IWorkspaceInitializer>());
             Assert.NotNull(provider.GetRequiredService<IWorkspaceStore>());
             Assert.NotNull(provider.GetRequiredService<SaveScheduler>());
             Assert.NotNull(provider.GetRequiredService<ISecretStore>());

@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -31,6 +33,8 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
         using IHost host = App.BuildHost();
 
         Assert.NotNull(host.Services.GetRequiredService<ISettingsService>());
+        Assert.IsType<ActiveListRepository>(host.Services.GetRequiredService<IListRepository>());
+        Assert.NotNull(host.Services.GetRequiredService<IWorkspaceInitializer>());
         Assert.NotNull(host.Services.GetRequiredService<IWorkspaceStore>());
         Assert.NotNull(host.Services.GetRequiredService<IActiveListService>());
         Assert.NotNull(host.Services.GetRequiredService<INavigationService>());
@@ -43,6 +47,23 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
         Assert.NotNull(host.Services.GetRequiredService<ISecretStore>());
         Assert.NotNull(host.Services.GetRequiredService<IRemoteConnectionTester>());
         Assert.NotNull(host.Services.GetRequiredService<IRemoteDatabaseService>());
+    }
+
+    [Fact]
+    public async Task TheRemoteDatabase_WhenChosenAndNotSetUp_IsAnError_NotTheLocalLists()
+    {
+        using TempApp app = new();
+        app.AddList("""{ "name": "Local", "categories": [] }""");
+        app.WriteSettings("""{ "database": "Remote" }""");
+        Assert.Null(await app.Get<ISettingsService>().LoadAsync(TestContext.Current.CancellationToken));
+
+        ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
+            () => app.Get<IWorkspaceStore>().LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(
+            "The remote database is not set up, or its password has to be entered again: see the settings.",
+            refusal.Message);
+        Assert.Empty(await app.Get<IWorkspaceInitializer>().InitializeAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>

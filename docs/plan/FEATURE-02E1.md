@@ -314,7 +314,7 @@ Acceptance: `grep -n "Task<bool> UpdateAsync" -r src` prints nothing; the suites
 
 ## PHASE04 — PostgreSQL storage, database choice
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase04-postgres-storage`
 
 The remote database becomes usable, chosen by a setting no screen writes yet (FEATURE-3FE9 does). With the

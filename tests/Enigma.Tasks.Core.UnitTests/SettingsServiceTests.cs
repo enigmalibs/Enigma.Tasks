@@ -144,6 +144,7 @@ public sealed class SettingsServiceTests
         using TempWorkspace workspace = new();
         RemoteDatabaseSettings remote = new()
         {
+            ProfileName = "Anna",
             Host = "h",
             Port = 6543,
             Database = "d",
@@ -153,15 +154,18 @@ public sealed class SettingsServiceTests
         };
 
         await workspace.Settings.UpdateAsync(
-            settings => settings with { RemoteDatabase = remote },
+            settings => settings with { Database = DatabaseKind.Remote, RemoteDatabase = remote },
             TestContext.Current.CancellationToken);
 
         SettingsService reopened = new(workspace.Location);
         Assert.Null(await reopened.LoadAsync(TestContext.Current.CancellationToken));
         Assert.Equal(remote, reopened.Current.RemoteDatabase);
+        Assert.Equal(DatabaseKind.Remote, reopened.Current.Database);
 
         string file = await File.ReadAllTextAsync(workspace.Settings.SettingsPath, TestContext.Current.CancellationToken);
         Assert.Contains("\"passwordSaved\"", file, StringComparison.Ordinal);
+        Assert.Contains("\"database\": \"Remote\"", file, StringComparison.Ordinal);
+        Assert.Contains("\"profileName\": \"Anna\"", file, StringComparison.Ordinal);
         Assert.DoesNotContain("\"password\":", file, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -176,6 +180,7 @@ public sealed class SettingsServiceTests
 
         Assert.Null(await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken));
         Assert.Null(workspace.Settings.Current.RemoteDatabase);
+        Assert.Equal(DatabaseKind.Local, workspace.Settings.Current.Database);
     }
 
     [Fact]

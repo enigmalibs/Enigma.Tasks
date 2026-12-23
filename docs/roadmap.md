@@ -61,7 +61,7 @@ completion records live in `docs/done/`.
 | - PHASE01        | Schema 2: users, owners, sharing        | DONE        | (in FEATURE-02E1.md)          |
 | - PHASE02        | One SQL repository for both engines     | DONE        | (in FEATURE-02E1.md)          |
 | - PHASE03        | Sharing and versions in storage         | DONE        | (in FEATURE-02E1.md)          |
-| - PHASE04        | PostgreSQL storage, database choice     | TODO        | (in FEATURE-02E1.md)          |
+| - PHASE04        | PostgreSQL storage, database choice     | DONE        | (in FEATURE-02E1.md)          |
 | - PHASE05        | Reload a list changed elsewhere         | TODO        | (in FEATURE-02E1.md)          |
 | - PHASE06        | Refresh from the database               | TODO        | (in FEATURE-02E1.md)          |
 | FEATURE-3FE9     | One Database section in settings        | TODO        | docs/plan/FEATURE-3FE9.md     |

@@ -50,6 +50,11 @@ public sealed record AppSettings
         = new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>
+    /// Gets which database the lists are in.
+    /// </summary>
+    public DatabaseKind Database { get; init; } = DatabaseKind.Local;
+
+    /// <summary>
     /// Gets the connection to the remote database; <see langword="null"/> when none is set up.
     /// </summary>
     public RemoteDatabaseSettings? RemoteDatabase { get; init; }

@@ -46,6 +46,14 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task TheName_IsSavedWithTheConnection_Trimmed()
+    {
+        await Open().SaveAsync(_server with { ProfileName = "  Anna " }, Password, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Anna", Open().Current?.ProfileName);
+    }
+
+    [Fact]
     public async Task AnEmptyPassword_KeepsTheOneOfTheSameServer()
     {
         await Open().SaveAsync(_server, Password, TestContext.Current.CancellationToken);

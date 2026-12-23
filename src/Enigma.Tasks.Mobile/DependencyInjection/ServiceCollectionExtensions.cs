@@ -48,9 +48,26 @@ public static class ServiceCollectionExtensions
                 new AppSettings { Theme = ThemePreference.System }));
 
             services.AddSingleton(provider => new SqliteDatabase(provider.GetRequiredService<DataLocation>().DatabasePath));
-            services.AddSingleton<IListRepository>(provider => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
+            services.AddSingleton<PostgresDatabase>();
+            services.AddKeyedSingleton<IListRepository>(
+                DatabaseKind.Local,
+                (provider, _) => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
+            services.AddKeyedSingleton<IListRepository>(
+                DatabaseKind.Remote,
+                (provider, _) => new SqlListRepository(provider.GetRequiredService<PostgresDatabase>()));
+            services.AddSingleton<IListRepository>(provider => new ActiveListRepository(
+                provider.GetRequiredService<ISettingsService>(),
+                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
+                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Remote)));
             services.AddSingleton<ILegacyImporter, LegacyFileImporter>();
-            services.AddSingleton<IWorkspaceInitializer, WorkspaceInitializer>();
+
+            // The local repository, whichever is in use: an earlier version's files are this machine's.
+            services.AddSingleton<IWorkspaceInitializer>(provider => new WorkspaceInitializer(
+                provider.GetRequiredService<DataLocation>(),
+                provider.GetRequiredService<ISettingsService>(),
+                provider.GetRequiredService<ILegacyImporter>(),
+                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
+                provider.GetRequiredService<SqliteDatabase>()));
 
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
             services.AddSingleton<ICatalogStore, CatalogStore>();
