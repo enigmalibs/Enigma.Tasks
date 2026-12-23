@@ -17,7 +17,7 @@ namespace Enigma.Tasks.Core.UnitTests;
 /// <summary>
 /// The database keeps a list exactly as it was given, and never half of one.
 /// </summary>
-public sealed class SqliteListRepositoryTests : IDisposable
+public sealed class SqlListRepositoryTests : IDisposable
 {
     private readonly TempDatabase _database = new();
 
@@ -137,6 +137,78 @@ public sealed class SqliteListRepositoryTests : IDisposable
         IReadOnlyList<StoredList> all = await _database.Repository.GetAllAsync(ListKind.List, Token);
         Assert.Equal(20, all.Count);
         Assert.All(all, stored => Assert.Equal(2, stored.List.Categories.Count));
+    }
+
+    [Fact]
+    public async Task ALongList_ComesBackWhole_AndInOrder()
+    {
+        TaskList list = new("Long");
+
+        for (int i = 0; i < 3; i++)
+        {
+            TaskCategory category = new($"c{i}", $"Category {i}");
+
+            for (int j = 0; j < 150; j++)
+            {
+                category.Items.Add(new TaskItem($"i{i}-{j}", $"Item {j}", done: j % 3 == 0));
+            }
+
+            list.Categories.Add(category);
+        }
+
+        await _database.Repository.InsertAsync("one", ListKind.List, list, Token);
+
+        StoredList stored = Assert.Single(await _database.Repository.GetAllAsync(ListKind.List, Token));
+        Assert.Equal(450, stored.List.Categories.Sum(category => category.Items.Count));
+        Assert.Equal(ListJsonSerializer.Serialize(list), ListJsonSerializer.Serialize(stored.List));
+    }
+
+    [Fact]
+    public async Task EveryoneSeesTheirOwnLists()
+    {
+        await _database.OpenAs("Anna").InsertAsync("one", ListKind.List, new TaskList("Hers"), Token);
+        await _database.OpenAs("Bob").InsertAsync("two", ListKind.List, new TaskList("His"), Token);
+
+        Assert.Equal("one", Assert.Single(await _database.OpenAs("Anna").GetAllAsync(ListKind.List, Token)).Id);
+        Assert.Equal("two", Assert.Single(await _database.OpenAs("Bob").GetAllAsync(ListKind.List, Token)).Id);
+    }
+
+    [Theory]
+    [InlineData("ANNA")]
+    [InlineData(" anna ")]
+    public async Task OneName_HoweverItIsTyped_IsOnePerson(string typed)
+    {
+        await _database.OpenAs("Anna").InsertAsync("one", ListKind.List, new TaskList("Hers"), Token);
+
+        Assert.Single(await _database.OpenAs(typed).GetAllAsync(ListKind.List, Token));
+        Assert.Equal("Anna", Scalar("SELECT group_concat(name) FROM users;"));
+    }
+
+    [Theory]
+    [InlineData(" ", "Enter your name.")]
+    [InlineData("12345678901234567890123456789012345678901", "A name can be 40 characters at most.")]
+    [InlineData("An\nna", "A name cannot contain line breaks or control characters.")]
+    public async Task ANameThatCannotBeUsed_IsRefused(string name, string reason)
+    {
+        ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
+            () => _database.OpenAs(name).GetAllAsync(ListKind.List, Token));
+
+        Assert.Equal(reason, refusal.Message);
+        Assert.Equal(0L, Scalar("SELECT COUNT(*) FROM users;"));
+    }
+
+    [Fact]
+    public async Task AnotherPersonsList_CanBeNeitherSavedNorDeleted()
+    {
+        TaskList list = TestLists.Sample(new SequentialIdGenerator());
+        await _database.OpenAs("Anna").InsertAsync("one", ListKind.List, list, Token);
+        string before = ListJsonSerializer.Serialize(list);
+
+        Assert.False(await _database.OpenAs("Bob").UpdateAsync("one", new TaskList("Mine now"), Token));
+        Assert.False(await _database.OpenAs("Bob").DeleteAsync("one", Token));
+
+        StoredList stored = Assert.Single(await _database.OpenAs("Anna").GetAllAsync(ListKind.List, Token));
+        Assert.Equal(before, ListJsonSerializer.Serialize(stored.List));
     }
 
     [Fact]

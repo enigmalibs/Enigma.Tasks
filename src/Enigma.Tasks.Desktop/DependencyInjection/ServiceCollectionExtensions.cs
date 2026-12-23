@@ -14,6 +14,7 @@ using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,7 +68,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ISettingsService, SettingsService>();
 
             services.AddSingleton(provider => new SqliteDatabase(provider.GetRequiredService<DataLocation>().DatabasePath));
-            services.AddSingleton<IListRepository, SqliteListRepository>();
+            services.AddSingleton<IListRepository>(provider => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
             services.AddSingleton<ILegacyImporter, LegacyFileImporter>();
 
             services.AddSingleton<IWorkspaceInitializer, WorkspaceInitializer>();

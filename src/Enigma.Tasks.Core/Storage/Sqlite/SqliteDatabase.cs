@@ -1,7 +1,9 @@
 using System;
+using System.Data.Common;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 
 namespace Enigma.Tasks.Core.Storage.Sqlite;
@@ -20,8 +22,12 @@ namespace Enigma.Tasks.Core.Storage.Sqlite;
 /// Connections are not pooled. Opening one costs well under a millisecond, writes are seconds apart, and
 /// a pool would keep the file open — locked, on Windows — for as long as the application runs.
 /// </para>
+/// <para>
+/// SQLite has no asynchronous I/O and its provider's <c>Async</c> methods run synchronously, so the work
+/// goes to the thread pool here, once, instead of holding the caller's — usually the UI's — thread.
+/// </para>
 /// </remarks>
-public sealed class SqliteDatabase
+public sealed class SqliteDatabase : IListDatabase
 {
     /// <summary>
     /// The version <see cref="Schema"/> builds, and the only one this application reads and writes. A
@@ -104,11 +110,14 @@ public sealed class SqliteDatabase
     /// Initialises a new instance. Nothing is opened or created yet.
     /// </summary>
     /// <param name="path">The database file.</param>
-    public SqliteDatabase(string path)
+    /// <param name="userName">Whose lists they are; the file normally has one user.</param>
+    public SqliteDatabase(string path, string userName = Profiles.Local)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(userName);
 
         Path = path;
+        UserName = userName;
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = path,
@@ -131,22 +140,31 @@ public sealed class SqliteDatabase
     /// </summary>
     public string? SetAsidePath { get; private set; }
 
-    /// <summary>
-    /// Does something with an open connection, translating the engine's failures.
-    /// </summary>
-    /// <typeparam name="T">What it produces.</typeparam>
-    /// <param name="work">What to do; the connection is closed when it returns.</param>
-    /// <returns>What <paramref name="work"/> returned.</returns>
-    /// <exception cref="ListStorageException">The engine failed, or the file is not usable.</exception>
-    internal T Use<T>(Func<SqliteConnection, T> work)
+    /// <inheritdoc />
+    public string UserName { get; }
+
+    /// <inheritdoc />
+    public Task<T> UseAsync<T>(
+        Func<DbConnection, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+
+        return Task.Run(() => RunAsync(work, cancellationToken), cancellationToken);
+    }
+
+    private async Task<T> RunAsync<T>(Func<DbConnection, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
     {
         try
         {
             EnsureReady();
 
-            using SqliteConnection connection = Open();
+            SqliteConnection connection = Open();
 
-            return work(connection);
+            await using (connection.ConfigureAwait(false))
+            {
+                return await work(connection, cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (SqliteException exception)
         {

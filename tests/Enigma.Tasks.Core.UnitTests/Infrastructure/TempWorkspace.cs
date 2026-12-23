@@ -5,6 +5,7 @@ using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 
@@ -105,7 +106,7 @@ public sealed class TempWorkspace : IDisposable
     /// <returns>A store that remembers nothing.</returns>
     public IWorkspaceStore OpenStore()
         => new WorkspaceStore(
-            new SqliteListRepository(new SqliteDatabase(Location.DatabasePath)),
+            new SqlListRepository(new SqliteDatabase(Location.DatabasePath)),
             Operations,
             new ListTextReader(Json, new MarkdownListSerializer(Operations)));
 
@@ -115,7 +116,7 @@ public sealed class TempWorkspace : IDisposable
     /// <returns>A store that remembers nothing.</returns>
     public ICatalogStore OpenCatalogStore()
         => new CatalogStore(
-            new SqliteListRepository(new SqliteDatabase(Location.DatabasePath)),
+            new SqlListRepository(new SqliteDatabase(Location.DatabasePath)),
             Operations,
             new ListTextReader(Json, new MarkdownListSerializer(Operations)));
 
@@ -132,7 +133,7 @@ public sealed class TempWorkspace : IDisposable
             Location,
             settings,
             new LegacyFileImporter(database, Json),
-            new SqliteListRepository(database),
+            new SqlListRepository(database),
             database);
     }
 

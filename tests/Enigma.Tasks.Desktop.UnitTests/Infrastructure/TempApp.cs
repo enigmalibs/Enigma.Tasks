@@ -13,6 +13,7 @@ using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
@@ -48,7 +49,7 @@ public sealed class TempApp : IDisposable
             Root);
 
         SqliteDatabase database = new(Location.DatabasePath);
-        Repository = new SqliteListRepository(database);
+        Repository = new SqlListRepository(database);
         Settings = new SettingsService(Location);
         Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
         Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));

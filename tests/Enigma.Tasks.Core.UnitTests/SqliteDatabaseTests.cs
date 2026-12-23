@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Microsoft.Data.Sqlite;
@@ -102,7 +103,7 @@ public sealed class SqliteDatabaseTests : IDisposable
     private async Task<SqliteDatabase> StartAsync()
     {
         SqliteDatabase database = new(_temp.File);
-        await new SqliteListRepository(database).GetAllAsync(ListKind.List, Token);
+        await new SqlListRepository(database).GetAllAsync(ListKind.List, Token);
 
         return database;
     }

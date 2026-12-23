@@ -171,7 +171,7 @@ Acceptance:
 
 ## PHASE02 — One SQL repository for both engines
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase02-sql-repository`
 
 Core only. The lists belong to a user; the local file still has one.
