@@ -28,12 +28,15 @@ namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 public sealed class TempApp : IDisposable
 {
     private readonly string _installation;
+    private readonly string _serverPath;
 
     /// <summary>
     /// Initialises a new instance and creates the folders.
     /// </summary>
     /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
-    public TempApp(TimeSpan? saveDelay = null)
+    /// <param name="name">Whose lists are read from the remote database.</param>
+    /// <param name="serverPath">What stands in for the remote database; a file of its own by default.</param>
+    public TempApp(TimeSpan? saveDelay = null, string name = "Jo", string? serverPath = null)
     {
         _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
         Root = Path.Combine(_installation, "lists");
@@ -53,7 +56,8 @@ public sealed class TempApp : IDisposable
         Repository = new SqlListRepository(database);
         Settings = new SettingsService(Location);
         Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
-        Server = new SqlListRepository(new SqliteDatabase(Path.Combine(_installation, "server.db"), "Jo"));
+        _serverPath = serverPath ?? Path.Combine(_installation, "server.db");
+        Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
         RemoteRepository = new BreakableListRepository(Server);
         ActiveListRepository active = new(Settings, Repository, RemoteRepository);
         Store = new WorkspaceStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
@@ -159,6 +163,13 @@ public sealed class TempApp : IDisposable
     /// Gets what moves the application from one database to the other.
     /// </summary>
     public IDatabaseSwitcher Switcher { get; }
+
+    /// <summary>
+    /// Installs the application on somebody else's computer, over the same remote database.
+    /// </summary>
+    /// <param name="name">Their name.</param>
+    /// <returns>Their application, to dispose of before this one.</returns>
+    public TempApp OpenServerAs(string name) => new(name: name, serverPath: _serverPath);
 
     /// <summary>
     /// Builds the database card over this installation.

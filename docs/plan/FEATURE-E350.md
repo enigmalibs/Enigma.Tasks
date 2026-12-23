@@ -1,6 +1,6 @@
 # FEATURE-E350 — Share a list with another person
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-e350-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -83,7 +83,7 @@ and then runs the existing delete action, which the store turns into leaving.
 
 ## PHASE01 — Desktop: share, stop sharing, leave
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e350-phase01-desktop-sharing`
 
 1. `src/Enigma.Tasks.Desktop/Services/IListActions.cs` and `ListActions.cs`:

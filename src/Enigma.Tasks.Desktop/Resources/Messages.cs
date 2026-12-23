@@ -265,4 +265,104 @@ public static class Messages
         => string.Create(
             CultureInfo.CurrentCulture,
             $"{lists} {(lists == 1 ? "list" : "lists")} and {catalogs} {(catalogs == 1 ? "catalog" : "catalogs")}");
+
+    /// <summary>
+    /// Asks who to share a list with.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <returns>The text.</returns>
+    public static string ShareWith(string list)
+        => string.Create(CultureInfo.CurrentCulture, $"Share \"{list}\" with — type their name");
+
+    /// <summary>
+    /// Says who a list is shared with, now that somebody was added.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <param name="members">Who it is shared with.</param>
+    /// <returns>The text.</returns>
+    public static string SharedWith(string list, IReadOnlyList<string> members)
+        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is now shared with {string.Join(", ", members)}.");
+
+    /// <summary>
+    /// Says that somebody already had a list.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <param name="name">The name, as typed.</param>
+    /// <returns>The text.</returns>
+    public static string AlreadyShared(string list, string name)
+        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is already shared with {name}.");
+
+    /// <summary>
+    /// Says that nobody has a name, and what it takes to have one.
+    /// </summary>
+    /// <param name="name">The name, as typed.</param>
+    /// <returns>The text.</returns>
+    public static string ShareUnknown(string name)
+        => string.Create(
+            CultureInfo.CurrentCulture,
+            $"Nobody called \"{name}\" uses this database yet. They appear once they have opened Enigma.Tasks with that name on the same remote database.");
+
+    /// <summary>
+    /// The caption of one's own list that others have too.
+    /// </summary>
+    /// <param name="members">Who it is shared with.</param>
+    /// <returns>The text.</returns>
+    public static string SharedWithCaption(IReadOnlyList<string> members)
+        => string.Create(CultureInfo.CurrentCulture, $"Shared with {string.Join(", ", members)}");
+
+    /// <summary>
+    /// The caption of somebody else's list.
+    /// </summary>
+    /// <param name="owner">Who it belongs to.</param>
+    /// <returns>The text.</returns>
+    public static string SharedByCaption(string owner)
+        => string.Create(CultureInfo.CurrentCulture, $"Shared by {owner}");
+
+    /// <summary>
+    /// Asks before a list is taken back.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <returns>The text.</returns>
+    public static string StopSharingTitle(string list)
+        => string.Create(CultureInfo.CurrentCulture, $"Stop sharing \"{list}\"?");
+
+    /// <summary>
+    /// Says what taking a list back does.
+    /// </summary>
+    /// <param name="members">Who it is shared with.</param>
+    /// <returns>The text.</returns>
+    public static string StopSharingMessage(IReadOnlyList<string> members)
+        => string.Create(CultureInfo.CurrentCulture, $"{string.Join(", ", members)} will no longer see it. It stays in your lists.");
+
+    /// <summary>
+    /// Says that a list could not be taken back, being somebody else's or gone.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <returns>The text.</returns>
+    public static string NotYours(string list)
+        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is not one of your own lists any more.");
+
+    /// <summary>
+    /// Asks before a list is left.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <returns>The text.</returns>
+    public static string LeaveTitle(string list)
+        => string.Create(CultureInfo.CurrentCulture, $"Leave \"{list}\"?");
+
+    /// <summary>
+    /// Says what leaving a list does.
+    /// </summary>
+    /// <param name="owner">Who it belongs to.</param>
+    /// <returns>The text.</returns>
+    public static string LeaveMessage(string owner)
+        => string.Create(CultureInfo.CurrentCulture, $"It disappears from your lists and stays with {owner}, who shared it.");
+
+    /// <summary>
+    /// Says that a list was left.
+    /// </summary>
+    /// <param name="list">The list's name.</param>
+    /// <returns>The text.</returns>
+    public static string Left(string list)
+        => string.Create(CultureInfo.CurrentCulture, $"You left \"{list}\".");
 }

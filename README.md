@@ -136,6 +136,26 @@ same file twice gives every list twice.
 The file is clear text. It holds your lists and those shared with you, and neither names nor passwords: what you import
 is yours, shared with nobody.
 
+## Sharing a list
+
+Two people, or more, can keep the same list. Everybody uses the same remote database, that is the same connection
+string, each with **their own name** in the *Database* section. The same name on a phone and on a computer is the same
+person.
+
+- **To share**, choose *Share…* in the list's menu and type the other person's name. Capitals do not matter. They must
+  have opened the application on that database once, with that name. Repeat it for a third person.
+- **Each card says who has the list**: *Shared with Bob* on yours, *Shared by Anna* on one that somebody shared with you.
+- **Everybody can change it**: tick, add, rename. When two changes cross, the later one is refused, the list is read
+  again, and the application says so. *Refresh* (`F5`) shows what the others did.
+- ***Stop sharing*** takes the list back from everybody. On a list that somebody shared with you, *Leave* replaces
+  *Delete*: it disappears from your lists and stays with its owner. An owner who deletes a list deletes it for
+  everybody.
+
+**Names are not passwords.** Whoever has the connection string can read and change every list in the database, with or
+without the application. Share the database only with people you trust.
+
+Catalogs are not shared, and neither are lists kept on one computer: there is nobody else in that file.
+
 ## Using it on the desktop
 
 - **Tick things off.** Click a row, anywhere on it. The header counts the whole list, each card
@@ -295,7 +315,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 786 tests
+dotnet test --solution Enigma.Tasks.slnx       # 798 tests
 ```
 
 ```

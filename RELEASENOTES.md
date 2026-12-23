@@ -20,6 +20,8 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
 - **Lists can be kept in a remote PostgreSQL database**, such as Neon, that several devices and people
   reach: turn it on in the *Database* section of *Settings*, on the desktop and on the phone. The
   password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
+- **A list can be shared**, on the desktop, with other people who use the same remote database. Each has a
+  name of their own there, sees their lists and those shared with them, and can change both.
 - **Everything can be exported to one JSON file, and imported again**, from the *Database* section of the
   settings, on the desktop and on the phone. It backs up whichever database is in use, and moves lists
   from one to the other.

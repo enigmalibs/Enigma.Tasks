@@ -456,4 +456,25 @@ public static class Strings
     /// <summary>What a backup is, and what importing one does.</summary>
     public const string BackupHint =
         "One JSON file holds every list and catalog of the database in use. Importing adds them to the database in use and replaces nothing — it is also how lists move between this computer and the remote database.";
+
+    /// <summary>The title of what sharing a list reports.</summary>
+    public const string ShareTitle = "Sharing";
+
+    /// <summary>The menu entry that shares a list.</summary>
+    public const string ShareMenu = "Share…";
+
+    /// <summary>The button that shares it.</summary>
+    public const string Share = "Share";
+
+    /// <summary>The menu entry, and the button, that take a list back from everybody.</summary>
+    public const string StopSharing = "Stop sharing";
+
+    /// <summary>The menu entry, and the button, that leave somebody else's list.</summary>
+    public const string Leave = "Leave";
+
+    /// <summary>The answer when the name typed is one's own.</summary>
+    public const string ShareSelf = "That is you: type the other person's name.";
+
+    /// <summary>The answer when the list is somebody else's.</summary>
+    public const string ShareNotOwner = "Only the person who shared this list can share it further.";
 }

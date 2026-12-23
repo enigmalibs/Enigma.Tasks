@@ -209,13 +209,19 @@ public class ListActions : IListActions
 
         string name = entry.List.Name;
 
+        // Somebody else's list is only left: it stays with them.
+        bool isLeaving = !entry.Sharing.IsOwner;
+
         try
         {
             await _store.DeleteAsync(entry, cancellationToken);
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.DeleteFailedTitle, exception.Message, InfoBarSeverity.Error);
+            await ReportAsync(
+                isLeaving ? Strings.ShareTitle : Strings.DeleteFailedTitle,
+                exception.Message,
+                InfoBarSeverity.Error);
 
             return false;
         }
@@ -228,7 +234,10 @@ public class ListActions : IListActions
             await _lists.OpenAsync(_lists.Entries.Count > 0 ? _lists.Entries[0] : null, cancellationToken);
         }
 
-        await ReportAsync(Strings.DoneTitle, Messages.Deleted(name), InfoBarSeverity.Success);
+        await ReportAsync(
+            Strings.DoneTitle,
+            isLeaving ? Messages.Left(name) : Messages.Deleted(name),
+            InfoBarSeverity.Success);
 
         return true;
     }
@@ -268,6 +277,65 @@ public class ListActions : IListActions
 
             return null;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ShareAsync(
+        WorkspaceEntry entry,
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(userName);
+
+        string list = entry.List.Name;
+        ShareResult result;
+
+        try
+        {
+            result = await _store.ShareAsync(entry, userName, cancellationToken);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            AnnounceSharing(exception.Message, InfoBarSeverity.Error);
+
+            return false;
+        }
+
+        (string message, InfoBarSeverity severity) = result.Outcome switch
+        {
+            ShareOutcome.Shared => (Messages.SharedWith(list, entry.Sharing.Members), InfoBarSeverity.Success),
+            ShareOutcome.AlreadyShared => (Messages.AlreadyShared(list, userName), InfoBarSeverity.Info),
+            ShareOutcome.UnknownUser => (Messages.ShareUnknown(userName), InfoBarSeverity.Error),
+            ShareOutcome.Self => (Strings.ShareSelf, InfoBarSeverity.Error),
+            _ => (Strings.ShareNotOwner, InfoBarSeverity.Error),
+        };
+
+        AnnounceSharing(message, severity);
+
+        return result.Sharing is not null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            if (await _store.StopSharingAsync(entry, cancellationToken))
+            {
+                return true;
+            }
+
+            AnnounceSharing(Messages.NotYours(entry.List.Name), InfoBarSeverity.Error);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            AnnounceSharing(exception.Message, InfoBarSeverity.Error);
+        }
+
+        return false;
     }
 
     /// <inheritdoc />
@@ -359,6 +427,15 @@ public class ListActions : IListActions
         _lists.Track(entry);
         await _lists.OpenAsync(entry, cancellationToken);
     }
+
+    /// <summary>
+    /// Shows what became of a request about sharing, without waiting: the info bar's task ends when the bar
+    /// is closed, and the card has to show the change before that.
+    /// </summary>
+    /// <param name="message">What happened.</param>
+    /// <param name="severity">How serious it is.</param>
+    private void AnnounceSharing(string message, InfoBarSeverity severity)
+        => _ = ReportAsync(Strings.ShareTitle, message, severity);
 
     /// <summary>
     /// Shows an outcome in the info bar.

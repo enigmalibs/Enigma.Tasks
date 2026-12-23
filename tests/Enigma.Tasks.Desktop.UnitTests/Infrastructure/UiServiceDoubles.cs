@@ -29,6 +29,12 @@ public sealed class RecordingInfoBarService : IInfoBarService
     /// </summary>
     public InfoBar? Last => _shown.Count == 0 ? null : _shown[^1];
 
+    /// <summary>
+    /// Gets or sets when the bar is closed, which is what the real service's task waits for; at once by
+    /// default.
+    /// </summary>
+    public Task Closed { get; set; } = Task.CompletedTask;
+
     /// <inheritdoc />
     public void RegisterHost(InfoBar infoBar)
     {
@@ -41,7 +47,7 @@ public sealed class RecordingInfoBarService : IInfoBarService
         configure?.Invoke(bar);
         _shown.Add(bar);
 
-        return Task.CompletedTask;
+        return Closed;
     }
 
     /// <inheritdoc />
