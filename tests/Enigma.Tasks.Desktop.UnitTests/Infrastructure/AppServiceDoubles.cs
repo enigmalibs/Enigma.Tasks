@@ -27,6 +27,16 @@ public sealed class ScriptedFilePicker : IFilePicker
     public string? SavePath { get; set; }
 
     /// <summary>
+    /// Gets or sets where a backup goes; <see langword="null"/> means cancelled.
+    /// </summary>
+    public string? BackupDestination { get; set; }
+
+    /// <summary>
+    /// Gets or sets the backup to open; <see langword="null"/> means cancelled.
+    /// </summary>
+    public string? BackupToOpen { get; set; }
+
+    /// <summary>
     /// Gets the file name the save dialog was offered.
     /// </summary>
     public string? SuggestedFileName { get; private set; }
@@ -51,6 +61,14 @@ public sealed class ScriptedFilePicker : IFilePicker
 
         return Task.FromResult(SavePath);
     }
+
+    /// <inheritdoc />
+    public Task<string?> PickBackupDestinationAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(BackupDestination);
+
+    /// <inheritdoc />
+    public Task<string?> PickBackupToOpenAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(BackupToOpen);
 }
 
 /// <summary>

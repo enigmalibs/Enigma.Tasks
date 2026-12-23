@@ -64,8 +64,8 @@ Linux and macOS.
 
 On the desktop, the **Database** section of the *Settings* page says where all your lists and catalogs are: in a file on
 this computer, or in a PostgreSQL database that several devices and people can reach. *Use a remote database* goes from
-one to the other at once, and back. What you had just typed is saved where you typed it, and nothing is copied: to take
-a list along, export it, switch, and import it. For the phone, see *On Android*.
+one to the other at once, and back. What you had just typed is saved where you typed it, and nothing is copied: see
+*Backing up, and moving between databases* below. For the phone, see *On Android*.
 
 ### On this computer
 
@@ -76,8 +76,8 @@ The file is always at the same place, which the page shows. It is a SQLite datab
 | Linux | `~/.config/Enigma.Tasks/tasks.db` |
 | Windows | `%APPDATA%\Enigma.Tasks\tasks.db` |
 
-To back everything up, copy that file while the application is closed. Do not put it on a synced drive: two machines
-writing to it would damage it. Preferences are beside it, in `settings.json`.
+To back everything up, use *Export everything…* (see below), or copy that file while the application is closed. Do not
+put it on a synced drive: two machines writing to it would damage it. Preferences are beside it, in `settings.json`.
 
 **Coming from 1.0**, which kept one `.json` file per list: the first start imports every list from the
 folder you were using, reopens the one that was open, and leaves the files exactly as they were. They
@@ -122,6 +122,19 @@ Then turn *Use a remote database* on, and fill in three things:
   until you close the application and asked for again next time.
 - A saved password is only used for the host, port and user name it was entered for. Change one of them, or
   set a weaker `SSL Mode`, and it is asked for again.
+
+### Backing up, and moving between databases
+
+*Export everything…*, in the same section, writes every list and catalog you see to one JSON file, whichever database is
+in use. *Import a backup…* adds the content of such a file to the database in use. It replaces nothing: importing the
+same file twice gives every list twice.
+
+- **To back up**, export now and then, and keep the file somewhere else. That goes for the remote database too.
+- **To move your lists** to the remote database, or back: export everything, turn the switch, import the file. The
+  lists also stay where they were.
+
+The file is clear text. It holds your lists and those shared with you, and neither names nor passwords: what you import
+is yours, shared with nobody.
 
 ## Using it on the desktop
 
@@ -259,11 +272,28 @@ endings, and prose around the list; items before the first heading land in *Unca
 produced by *Export as Markdown*. Markdown carries no identifiers, which is why JSON is what a
 list is saved as.
 
+### Backup — every list in one file
+
+```json
+{
+  "format": "enigma-tasks-backup",
+  "version": 1,
+  "lists": [
+    { "schemaVersion": 1, "name": "Groceries", "categories": [ { "id": "c1", "name": "Fruit", "items": [ { "id": "i1", "text": "Apples", "done": true } ] } ] }
+  ],
+  "catalogs": []
+}
+```
+
+What *Export everything…* writes, indented throughout. Each entry of `lists` and `catalogs` is a list file, read with
+the rules above. One bad entry and nothing is imported: the message says which one. A file of more than 16 MB, or with
+a `version` greater than 1, is refused.
+
 ## Working on it
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 767 tests
+dotnet test --solution Enigma.Tasks.slnx       # 776 tests
 ```
 
 ```

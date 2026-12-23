@@ -72,7 +72,7 @@ completion records live in `docs/done/`.
 | - PHASE05        | Phone: one Database section             | DONE        | (in FEATURE-3FE9.md)          |
 | FEATURE-9720     | Back up and restore as JSON             | IN PROGRESS | docs/plan/FEATURE-9720.md     |
 | - PHASE01        | Backup file: everything in one JSON     | DONE        | (in FEATURE-9720.md)          |
-| - PHASE02        | Desktop: export and import a backup     | TODO        | (in FEATURE-9720.md)          |
+| - PHASE02        | Desktop: export and import a backup     | DONE        | (in FEATURE-9720.md)          |
 | - PHASE03        | Phone: export and import a backup       | TODO        | (in FEATURE-9720.md)          |
 | FEATURE-E350     | Share a list with another person        | TODO        | docs/plan/FEATURE-E350.md     |
 | - PHASE01        | Desktop: share, stop sharing, leave     | TODO        | (in FEATURE-E350.md)          |

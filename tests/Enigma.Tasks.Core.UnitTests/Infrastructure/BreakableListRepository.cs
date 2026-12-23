@@ -20,6 +20,11 @@ public sealed class BreakableListRepository(IListRepository inner) : IListReposi
     public string? Failure { get; set; }
 
     /// <summary>
+    /// Gets or sets a kind of list that cannot be added, while everything else is answered.
+    /// </summary>
+    public ListKind? RefusedKind { get; set; }
+
+    /// <summary>
     /// Gets or sets what a read waits for before it answers.
     /// </summary>
     public Task ReadGate { get; set; } = Task.CompletedTask;
@@ -34,7 +39,14 @@ public sealed class BreakableListRepository(IListRepository inner) : IListReposi
 
     /// <inheritdoc />
     public async Task InsertAsync(string id, ListKind kind, TaskList list, CancellationToken cancellationToken = default)
-        => await Answering().InsertAsync(id, kind, list, cancellationToken).ConfigureAwait(false);
+    {
+        if (kind == RefusedKind)
+        {
+            throw new ListStorageException("Nothing can be added.");
+        }
+
+        await Answering().InsertAsync(id, kind, list, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     public async Task<UpdateResult> UpdateAsync(string id, TaskList list, int version, CancellationToken cancellationToken = default)

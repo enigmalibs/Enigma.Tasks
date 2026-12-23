@@ -241,4 +241,28 @@ public static class Messages
     /// <returns>The sentences.</returns>
     public static string RemoteNotRemoved(string reason)
         => string.Create(CultureInfo.CurrentCulture, $"Nothing was removed: the password is still stored. {reason}");
+
+    /// <summary>
+    /// Says what a backup holds.
+    /// </summary>
+    /// <param name="lists">How many lists.</param>
+    /// <param name="catalogs">How many catalogs.</param>
+    /// <param name="fileName">The file's name, not its whole path.</param>
+    /// <returns>The sentence.</returns>
+    public static string BackupExported(int lists, int catalogs, string fileName)
+        => string.Create(CultureInfo.CurrentCulture, $"{BackupCounts(lists, catalogs)} written to \"{fileName}\".");
+
+    /// <summary>
+    /// Says what a backup added.
+    /// </summary>
+    /// <param name="lists">How many lists.</param>
+    /// <param name="catalogs">How many catalogs.</param>
+    /// <returns>The sentence.</returns>
+    public static string BackupImported(int lists, int catalogs)
+        => string.Create(CultureInfo.CurrentCulture, $"{BackupCounts(lists, catalogs)} added.");
+
+    private static string BackupCounts(int lists, int catalogs)
+        => string.Create(
+            CultureInfo.CurrentCulture,
+            $"{lists} {(lists == 1 ? "list" : "lists")} and {catalogs} {(catalogs == 1 ? "catalog" : "catalogs")}");
 }

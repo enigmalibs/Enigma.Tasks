@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
 
@@ -75,5 +76,30 @@ public sealed class FilePicker : IFilePicker
             suggestedFileName: suggestedFileName,
             defaultExtension: markdown ? ListFileName.MarkdownExtension[1..] : ListFileName.JsonExtension[1..],
             fileTypeChoices: markdown ? [MarkdownFiles] : [JsonFiles]);
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> PickBackupDestinationAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return await _files.ShowSaveFileDialogAsync(
+            title: Strings.BackupExportTitle,
+            suggestedFileName: BackupFile.SuggestedName,
+            defaultExtension: ListFileName.JsonExtension[1..],
+            fileTypeChoices: [JsonFiles]);
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> PickBackupToOpenAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IEnumerable<string> picked = await _files.ShowOpenFileDialogAsync(
+            title: Strings.BackupImportTitle,
+            allowMultiple: false,
+            fileTypeFilter: [JsonFiles]);
+
+        return picked.FirstOrDefault();
     }
 }

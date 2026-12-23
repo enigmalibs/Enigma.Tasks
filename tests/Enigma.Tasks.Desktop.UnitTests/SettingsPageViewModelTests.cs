@@ -76,7 +76,8 @@ public sealed class SettingsPageViewModelTests
             Page = new SettingsPageViewModel(
                 App.Settings,
                 App.Location,
-                App.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()));
+                App.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
+                App.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
         }
 
         public TempApp App { get; }

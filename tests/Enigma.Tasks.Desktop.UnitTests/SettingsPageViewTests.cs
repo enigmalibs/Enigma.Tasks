@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Automation;
@@ -41,9 +42,48 @@ public sealed class SettingsPageViewTests
             Assert.Equal(["Your name", "Connection string", "Password"], boxes.Select(AutomationProperties.GetName));
             Assert.Equal([false, false, true], boxes.Select(box => box.PasswordChar != default));
             Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60));
-            Assert.Equal(3, card.GetVisualDescendants().OfType<Button>().Count(button => button.Command is not null));
+            Assert.Equal(
+                ["Test connection", "Save", "Remove", "Export everything…", "Import a backup…"],
+                card.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null).Select(AutomationProperties.GetName));
 
             return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>
+    /// An import adds the lists one by one to the database in use: changing it half-way would split them.
+    /// </summary>
+    [Fact]
+    public void WhileABackupRuns_TheDatabaseCannotBeChanged_AndTheOtherWayRound()
+    {
+        Run(async (app, picker, card, form) =>
+        {
+            BackupViewModel backup = ((SettingsPageViewModel)card.DataContext!).Backup;
+            ToggleSwitch toggle = Assert.Single(card.GetVisualDescendants().OfType<ToggleSwitch>());
+            Button save = Named("Save");
+            Button import = Named("Import a backup…");
+            TaskCompletionSource answer = new();
+            picker.BackupDestination = Path.Combine(app.Root, "backup.json");
+            app.RemoteRepository.ReadGate = answer.Task;
+
+            Task running = backup.ExportCommand.ExecuteAsync(null);
+            Assert.Equal((false, false), (toggle.IsEffectivelyEnabled, save.IsEffectivelyEnabled));
+            answer.SetResult();
+            await running;
+            Assert.Equal((true, true), (toggle.IsEffectivelyEnabled, save.IsEffectivelyEnabled));
+
+            answer = new TaskCompletionSource();
+            app.RemoteRepository.ReadGate = answer.Task;
+            form.UseRemote = false;
+            await form.LastSwitch;
+            form.UseRemote = true;
+            Assert.False(import.IsEffectivelyEnabled);
+            answer.SetResult();
+            await form.LastSwitch;
+            Assert.True(import.IsEffectivelyEnabled);
+
+            Button Named(string name)
+                => card.GetVisualDescendants().OfType<Button>().Single(button => AutomationProperties.GetName(button) == name);
         });
     }
 
@@ -123,9 +163,13 @@ public sealed class SettingsPageViewTests
     }
 
     private void Run(Func<Window, SettingsCardExpander, DatabaseViewModel, Task> body)
+        => Run((_, _, card, form) => body((Window)TopLevel.GetTopLevel(card)!, card, form));
+
+    private void Run(Func<TempApp, ScriptedFilePicker, SettingsCardExpander, DatabaseViewModel, Task> body)
         => _avalonia.RunAsync(async () =>
         {
             using TempApp app = new();
+            ScriptedFilePicker picker = new();
             DatabaseViewModel form = app.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService());
 
             // The narrowest window the shell allows.
@@ -135,7 +179,11 @@ public sealed class SettingsPageViewTests
                 Height = 900,
                 Content = new SettingsPageView
                 {
-                    DataContext = new SettingsPageViewModel(app.Settings, app.Location, form),
+                    DataContext = new SettingsPageViewModel(
+                        app.Settings,
+                        app.Location,
+                        form,
+                        app.BuildBackup(picker, new RecordingInfoBarService())),
                 },
             };
 
@@ -151,7 +199,7 @@ public sealed class SettingsPageViewTests
                 await form.LastSwitch;
                 window.UpdateLayout();
 
-                await body(window, card, form);
+                await body(app, picker, card, form);
             }
             finally
             {

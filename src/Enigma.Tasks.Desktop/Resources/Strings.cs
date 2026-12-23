@@ -437,4 +437,23 @@ public static class Strings
     /// <summary>What forgetting the connection does.</summary>
     public const string RemoteRemoveMessage
         = "The saved connection and its password are deleted from this computer. The database itself is not touched.";
+
+    /// <summary>The title of what a backup reports.</summary>
+    public const string BackupTitle = "Backup";
+
+    /// <summary>The button that writes everything to a file.</summary>
+    public const string BackupExport = "Export everything…";
+
+    /// <summary>The button that adds a backup.</summary>
+    public const string BackupImport = "Import a backup…";
+
+    /// <summary>Title of the dialog that asks where to write a backup.</summary>
+    public const string BackupExportTitle = "Export every list and catalog";
+
+    /// <summary>Title of the dialog that asks for a backup.</summary>
+    public const string BackupImportTitle = "Import a backup";
+
+    /// <summary>What a backup is, and what importing one does.</summary>
+    public const string BackupHint =
+        "One JSON file holds every list and catalog of the database in use. Importing adds them to the database in use and replaces nothing — it is also how lists move between this computer and the remote database.";
 }

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
@@ -167,6 +168,15 @@ public sealed class TempApp : IDisposable
     /// <returns>The card.</returns>
     public DatabaseViewModel BuildDatabaseCard(IInfoBarService infoBar, IContentDialogService dialogs)
         => new(Remote, Switcher, infoBar, dialogs);
+
+    /// <summary>
+    /// Builds the backup commands over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The commands.</returns>
+    public BackupViewModel BuildBackup(IFilePicker picker, IInfoBarService infoBar)
+        => new(new BackupService(Store, CatalogStore, Json), picker, Switcher, infoBar);
 
     /// <summary>
     /// Builds the action layer over this installation.

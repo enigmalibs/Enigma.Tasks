@@ -126,7 +126,7 @@ nothing.
 
 ## PHASE02 — Desktop: export and import a backup
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9720-phase02-desktop-backup`
 
 1. `src/Enigma.Tasks.Desktop/Services/IFilePicker.cs` and `FilePicker.cs`:

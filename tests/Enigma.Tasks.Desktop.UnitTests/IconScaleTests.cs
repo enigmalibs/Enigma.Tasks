@@ -126,8 +126,8 @@ public sealed class IconScaleTests
         // the editor beneath, which is the checklist page.
         { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
 
-        // None of its own: the settings cards' icons are geometry.
-        { nameof(SettingsPageView), [] },
+        // The two that sit beside a label, for the backup; the settings cards' own icons are geometry.
+        { nameof(SettingsPageView), [16, 16] },
     };
 
     private static ServiceProvider BuildProvider()

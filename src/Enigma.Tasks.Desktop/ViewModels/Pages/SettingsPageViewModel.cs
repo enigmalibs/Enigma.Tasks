@@ -30,18 +30,22 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// <param name="settings">What the application remembers.</param>
     /// <param name="location">Where the local database is.</param>
     /// <param name="database">The database card.</param>
+    /// <param name="backup">The same card's backup commands.</param>
     public SettingsPageViewModel(
         ISettingsService settings,
         DataLocation location,
-        DatabaseViewModel database)
+        DatabaseViewModel database,
+        BackupViewModel backup)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(backup);
 
         _settings = settings;
         _location = location;
         Database = database;
+        Backup = backup;
 
         // Changed is raised wherever the settings file finished being written, which is a
         // thread-pool thread; a binding may only be told about a change from the UI thread.
@@ -89,6 +93,11 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// Gets the database card.
     /// </summary>
     public DatabaseViewModel Database { get; }
+
+    /// <summary>
+    /// Gets the backup commands of the database card.
+    /// </summary>
+    public BackupViewModel Backup { get; }
 
     /// <summary>
     /// Gets the application's version, for the about card.
