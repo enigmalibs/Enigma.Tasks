@@ -29,6 +29,7 @@
   </ItemGroup>
   <!-- The two doubles of the remote connection, shared with the model layer's suite. -->
   <ItemGroup>
+    <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/BreakableListRepository.cs" Link="Infrastructure/BreakableListRepository.cs" />
     <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/RecordingSecretStore.cs" Link="Infrastructure/RecordingSecretStore.cs" />
     <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/ScriptedConnectionTester.cs" Link="Infrastructure/ScriptedConnectionTester.cs" />
   </ItemGroup>

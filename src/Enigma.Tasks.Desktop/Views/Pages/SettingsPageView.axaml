@@ -38,61 +38,57 @@
                                        Description="{x:Static res:Strings.DatabaseDescription}"
                                        IconData="{ei:IconGeometry Database}"
                                        IsExpanded="True">
-          <StackPanel Spacing="10">
-            <SelectableTextBlock Text="{Binding DatabasePath}"
-                                 TextWrapping="Wrap"
-                                 Foreground="{DynamicResource EnigmaForegroundBrush}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Command="{Binding RevealFolderCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <ei:Icon Kind="FolderOpen" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
-                  <TextBlock Text="{x:Static res:Strings.RevealFolder}" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
+          <StackPanel Spacing="12">
+            <ToggleSwitch IsChecked="{Binding Database.UseRemote, Mode=TwoWay}"
+                          IsEnabled="{Binding Database.IsNotBusy}"
+                          OffContent="{x:Static res:Strings.DatabaseLocal}"
+                          OnContent="{x:Static res:Strings.DatabaseRemote}"
+                          AutomationProperties.Name="{x:Static res:Strings.DatabaseToggle}" />
+            <StackPanel Spacing="4" IsVisible="{Binding !Database.UseRemote}">
+              <SelectableTextBlock Text="{Binding DatabasePath}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource EnigmaForegroundBrush}" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.DatabaseLocalHint}" TextWrapping="Wrap" />
             </StackPanel>
-          </StackPanel>
-        </controls:SettingsCardExpander>
-
-        <controls:SettingsCardExpander Header="{x:Static res:Strings.RemoteHeader}"
-                                       Description="{x:Static res:Strings.RemoteDescription}"
-                                       IconData="{ei:IconGeometry PlugsConnected}">
-          <StackPanel Spacing="12"
-                      DataContext="{Binding Remote}"
-                      x:DataType="vm:RemoteDatabaseViewModel">
-            <StackPanel Spacing="4">
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteName}" />
-              <TextBox Text="{Binding ProfileName, Mode=TwoWay}"
-                       AutomationProperties.Name="{x:Static res:Strings.RemoteName}" />
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteNameHint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <!-- Not masked: a password pasted with the string moves to the box below. -->
-            <StackPanel Spacing="4">
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnection}" />
-              <TextBox Text="{Binding ConnectionText, Mode=TwoWay}"
-                       TextWrapping="Wrap"
-                       AcceptsReturn="False"
-                       PlaceholderText="{x:Static res:Strings.RemoteConnectionExample}"
-                       AutomationProperties.Name="{x:Static res:Strings.RemoteConnection}" />
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnectionHint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemotePassword}" />
-              <TextBox Text="{Binding Password, Mode=TwoWay}"
-                       PasswordChar="•"
-                       PlaceholderText="{Binding PasswordPlaceholder}"
-                       AutomationProperties.Name="{x:Static res:Strings.RemotePassword}" />
-            </StackPanel>
-            <TextBlock Classes="caption" Text="{Binding StatusText}" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Command="{Binding TestCommand}"
-                      Content="{x:Static res:Strings.RemoteTest}"
-                      AutomationProperties.Name="{x:Static res:Strings.RemoteTest}" />
-              <Button Command="{Binding SaveCommand}"
-                      Content="{x:Static res:Strings.RemoteSave}"
-                      AutomationProperties.Name="{x:Static res:Strings.RemoteSave}" />
-              <Button Command="{Binding RemoveCommand}"
-                      Content="{x:Static res:Strings.RemoveRemote}"
-                      AutomationProperties.Name="{x:Static res:Strings.RemoveRemote}" />
+            <StackPanel Spacing="12"
+                        DataContext="{Binding Database}"
+                        x:DataType="vm:DatabaseViewModel"
+                        IsVisible="{Binding UseRemote}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteName}" />
+                <TextBox Text="{Binding ProfileName, Mode=TwoWay}"
+                         AutomationProperties.Name="{x:Static res:Strings.RemoteName}" />
+                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteNameHint}" TextWrapping="Wrap" />
+              </StackPanel>
+              <!-- Not masked: a password pasted with the string moves to the box below. -->
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnection}" />
+                <TextBox Text="{Binding ConnectionText, Mode=TwoWay}"
+                         TextWrapping="Wrap"
+                         AcceptsReturn="False"
+                         PlaceholderText="{x:Static res:Strings.RemoteConnectionExample}"
+                         AutomationProperties.Name="{x:Static res:Strings.RemoteConnection}" />
+                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnectionHint}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemotePassword}" />
+                <TextBox Text="{Binding Password, Mode=TwoWay}"
+                         PasswordChar="•"
+                         PlaceholderText="{Binding PasswordPlaceholder}"
+                         AutomationProperties.Name="{x:Static res:Strings.RemotePassword}" />
+              </StackPanel>
+              <TextBlock Classes="caption" Text="{Binding StatusText}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Command="{Binding TestCommand}"
+                        Content="{x:Static res:Strings.RemoteTest}"
+                        AutomationProperties.Name="{x:Static res:Strings.RemoteTest}" />
+                <Button Command="{Binding SaveCommand}"
+                        Content="{x:Static res:Strings.RemoteSave}"
+                        AutomationProperties.Name="{x:Static res:Strings.RemoteSave}" />
+                <Button Command="{Binding RemoveCommand}"
+                        Content="{x:Static res:Strings.RemoveRemote}"
+                        AutomationProperties.Name="{x:Static res:Strings.RemoveRemote}" />
+              </StackPanel>
             </StackPanel>
           </StackPanel>
         </controls:SettingsCardExpander>

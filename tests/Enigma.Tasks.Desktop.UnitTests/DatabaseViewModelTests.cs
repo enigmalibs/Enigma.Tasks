@@ -1,22 +1,25 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// The remote database card: paste or type a connection, test, save, remove.
+/// The database card: choose a database; paste or type a connection, test, save, remove.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
-public sealed class RemoteDatabaseViewModelTests
+public sealed class DatabaseViewModelTests
 {
     private const string NeonUri =
         "postgresql://alex:p%40ss%3Bword@ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech/neondb" +
@@ -30,14 +33,14 @@ public sealed class RemoteDatabaseViewModelTests
     /// Initialises a new instance.
     /// </summary>
     /// <param name="avalonia">The shared headless platform.</param>
-    public RemoteDatabaseViewModelTests(HeadlessAvaloniaFixture avalonia) => _avalonia = avalonia;
+    public DatabaseViewModelTests(HeadlessAvaloniaFixture avalonia) => _avalonia = avalonia;
 
     [Fact]
     public void PastingAnAddress_LeavesTheTemplateAndMovesThePassword()
     {
         Run(context =>
         {
-            RemoteDatabaseViewModel form = context.Form;
+            DatabaseViewModel form = context.Form;
 
             form.ConnectionText = NeonUri;
 
@@ -164,7 +167,7 @@ public sealed class RemoteDatabaseViewModelTests
     {
         Run(async context =>
         {
-            Assert.Equal("Not set up.", context.Form.StatusText);
+            Assert.Equal(Strings.RemoteNotSetUp, context.Form.StatusText);
             Assert.False(context.Form.RemoveCommand.CanExecute(null));
 
             await SaveAsync(context);
@@ -302,7 +305,7 @@ public sealed class RemoteDatabaseViewModelTests
             Assert.Null(context.App.Settings.Current.RemoteDatabase);
             Assert.Empty(context.App.Secrets.Secrets);
             Assert.Equal(("", ""), (context.Form.ProfileName, context.Form.ConnectionText));
-            Assert.Equal("Not set up.", context.Form.StatusText);
+            Assert.Equal(Strings.RemoteNotSetUp, context.Form.StatusText);
             Assert.False(context.Form.RemoveCommand.CanExecute(null));
         });
     }
@@ -354,7 +357,7 @@ public sealed class RemoteDatabaseViewModelTests
                 },
             });
 
-            RemoteDatabaseViewModel form = context.App.BuildRemoteForm(context.InfoBar, context.Dialogs);
+            DatabaseViewModel form = context.App.BuildDatabaseCard(context.InfoBar, context.Dialogs);
 
             Assert.Equal(
                 ("Jo", "Host=h;Port=6543;Database=d;Username=u;Password=%password%;Timeout=5", ""),
@@ -378,13 +381,123 @@ public sealed class RemoteDatabaseViewModelTests
         });
     }
 
+    [Fact]
+    public void ChoosingTheRemoteDatabase_WithoutAConnection_EmptiesTheListsAndSaysNothing()
+    {
+        Run(async context =>
+        {
+            await context.StartAsync();
+            context.App.RemoteRepository.Failure = "The remote database is not set up.";
+            Assert.False(context.Form.UseRemote);
+
+            context.Form.UseRemote = true;
+            Assert.True(context.Form.IsBusy);
+            await context.Form.LastSwitch;
+
+            Assert.False(context.Form.IsBusy);
+            Assert.Equal(DatabaseKind.Remote, context.App.Settings.Current.Database);
+            Assert.Empty(context.App.Lists.Entries);
+            Assert.Empty(context.InfoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void ChoosingAServerThatFails_SaysSoOnce_AndTheLocalListsComeBack()
+    {
+        Run(async context =>
+        {
+            await context.StartAsync();
+            await SaveAsync(context);
+            int reported = context.InfoBar.Shown.Count;
+            context.App.RemoteRepository.Failure = "The server could not be reached.";
+
+            context.Form.UseRemote = true;
+            await context.Form.LastSwitch;
+
+            Assert.Equal(reported + 1, context.InfoBar.Shown.Count);
+            AssertReported(context, InfoBarSeverity.Error, "The server could not be reached.");
+            Assert.True(context.Form.UseRemote);
+
+            context.Form.UseRemote = false;
+            await context.Form.LastSwitch;
+
+            Assert.Equal(["Here"], context.App.Lists.Entries.Select(entry => entry.List.Name));
+            Assert.Equal(reported + 1, context.InfoBar.Shown.Count);
+        });
+    }
+
+    [Fact]
+    public void Saving_WhileTheRemoteDatabaseIsInUse_ReadsItsLists()
+    {
+        Run(async context =>
+        {
+            await context.StartAsync();
+            context.App.RemoteRepository.Failure = "The server could not be reached.";
+            context.Form.UseRemote = true;
+            await context.Form.LastSwitch;
+
+            await SaveAsync(context);
+            AssertReported(
+                context,
+                InfoBarSeverity.Error,
+                "u@h/d. The password is kept in this system's protected storage. The server could not be reached.");
+            Assert.Empty(context.App.Lists.Entries);
+
+            context.App.RemoteRepository.Failure = null;
+            await SaveAsync(context);
+            Assert.Equal(InfoBarSeverity.Success, context.InfoBar.Last?.Severity);
+            Assert.Equal(["There"], context.App.Lists.Entries.Select(entry => entry.List.Name));
+        });
+    }
+
+    [Fact]
+    public void Removing_WhileTheRemoteDatabaseIsInUse_StoresWhatWasTypedAndEmptiesTheLists()
+    {
+        Run(async context =>
+        {
+            await context.StartAsync();
+            await SaveAsync(context);
+            context.Form.UseRemote = true;
+            await context.Form.LastSwitch;
+            context.App.Operations.AddCategory(context.App.Lists.Current!.List, "Habits");
+            context.App.Lists.Touch();
+            int reported = context.InfoBar.Shown.Count;
+
+            // The confirmation is the last thing before the removal; from then on there is no connection.
+            context.Dialogs.Respond = _ => DialogResult.Primary;
+            context.App.Settings.Changed += (_, _) => context.App.RemoteRepository.Failure = "The remote database is not set up.";
+            await context.Form.RemoveCommand.ExecuteAsync(null);
+
+            Assert.Single(Assert.Single(await context.App.Server.GetAllAsync(ListKind.List)).List.Categories);
+            Assert.Empty(context.App.Lists.Entries);
+            Assert.True(context.Form.UseRemote);
+            Assert.Equal(reported, context.InfoBar.Shown.Count);
+        });
+    }
+
+    [Fact]
+    public void TheChoice_IsThereAfterARestart()
+    {
+        Run(async context =>
+        {
+            context.Form.UseRemote = true;
+            await context.Form.LastSwitch;
+
+            DatabaseViewModel again = context.App.BuildDatabaseCard(context.InfoBar, context.Dialogs);
+
+            Assert.True(again.UseRemote);
+            Assert.True(again.LastSwitch.IsCompletedSuccessfully);
+            Assert.True(again.IsNotBusy);
+        });
+    }
+
     private static void AssertReported(FormContext context, InfoBarSeverity severity, string message)
     {
         Assert.Equal(message, context.InfoBar.Last?.Message);
         Assert.Equal(severity, context.InfoBar.Last?.Severity);
     }
 
-    private static void Fill(RemoteDatabaseViewModel form)
+    private static void Fill(DatabaseViewModel form)
     {
         form.ProfileName = " Jo ";
         form.ConnectionText = " Host=h;Database=d;Username=u ";
@@ -406,7 +519,7 @@ public sealed class RemoteDatabaseViewModelTests
 
     private sealed class FormContext : IDisposable
     {
-        public FormContext() => Form = App.BuildRemoteForm(InfoBar, Dialogs);
+        public FormContext() => Form = App.BuildDatabaseCard(InfoBar, Dialogs);
 
         public TempApp App { get; } = new();
 
@@ -414,7 +527,17 @@ public sealed class RemoteDatabaseViewModelTests
 
         public ScriptedContentDialogService Dialogs { get; } = new();
 
-        public RemoteDatabaseViewModel Form { get; }
+        public DatabaseViewModel Form { get; }
+
+        /// <summary>
+        /// Puts one list in each database, and reads the local one.
+        /// </summary>
+        public async Task StartAsync()
+        {
+            await App.Store.CreateAsync("Here");
+            await App.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"));
+            await App.Lists.ReloadAsync();
+        }
 
         public void Dispose() => App.Dispose();
     }

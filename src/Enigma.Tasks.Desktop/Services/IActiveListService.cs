@@ -57,6 +57,12 @@ public interface IActiveListService
     Task RefreshAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Forgets every list and closes the open one, without touching what is stored. Which list was open is
+    /// still remembered, so that it opens again if it is read again.
+    /// </summary>
+    void Clear();
+
+    /// <summary>
     /// Opens a list.
     /// </summary>
     /// <param name="entry">The list to open, or <see langword="null"/> to close the current one.</param>

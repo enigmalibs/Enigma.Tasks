@@ -87,6 +87,22 @@ public class ActiveListService : IActiveListService
     }
 
     /// <inheritdoc />
+    public void Clear()
+    {
+        // Counted as a change: a read that is still running started before this, and must not undo it.
+        _changes++;
+
+        _entries.Clear();
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
+
+        if (Current is not null)
+        {
+            Current = null;
+            CurrentChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task OpenAsync(WorkspaceEntry? entry, CancellationToken cancellationToken = default)
     {
         if (ReferenceEquals(entry, Current))

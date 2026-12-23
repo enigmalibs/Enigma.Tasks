@@ -54,27 +54,6 @@ public sealed class ScriptedFilePicker : IFilePicker
 }
 
 /// <summary>
-/// An <see cref="ISystemInterop"/> that records the folders it was asked to open.
-/// </summary>
-public sealed class RecordingSystemInterop : ISystemInterop
-{
-    private readonly List<string> _opened = [];
-
-    /// <summary>
-    /// Gets the folders it was asked to open, in order.
-    /// </summary>
-    public IReadOnlyList<string> Opened => _opened;
-
-    /// <inheritdoc />
-    public bool OpenFolder(string path)
-    {
-        _opened.Add(path);
-
-        return true;
-    }
-}
-
-/// <summary>
 /// An <see cref="ICommandRunner"/> that starts nothing and answers as the test says.
 /// </summary>
 public sealed class ScriptedCommandRunner : ICommandRunner

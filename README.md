@@ -62,35 +62,55 @@ Linux and macOS.
 
 ## Where your lists live
 
-On the desktop, all of them are in one SQLite database (for the phone, see *On Android*):
+On the desktop, the **Database** section of the *Settings* page says where all your lists and catalogs are: in a file on
+this computer, or in a PostgreSQL database that several devices and people can reach. *Use a remote database* goes from
+one to the other at once, and back. What you had just typed is saved where you typed it, and nothing is copied: to take
+a list along, export it, switch, and import it. For the phone, see *On Android*.
+
+### On this computer
+
+The file is always at the same place, which the page shows. It is a SQLite database, created when it is not there:
 
 | Platform | Database |
 |---|---|
 | Linux | `~/.config/Enigma.Tasks/tasks.db` |
 | Windows | `%APPDATA%\Enigma.Tasks\tasks.db` |
 
-The **Settings** page shows it and opens its folder. To back everything up, copy that file while the
-application is closed. Do not put it on a synced drive: two machines writing to it would damage it.
-To take a list elsewhere, export it. Preferences are beside it, in `settings.json`.
+To back everything up, copy that file while the application is closed. Do not put it on a synced drive: two machines
+writing to it would damage it. Preferences are beside it, in `settings.json`.
 
 **Coming from 1.0**, which kept one `.json` file per list: the first start imports every list from the
 folder you were using, reopens the one that was open, and leaves the files exactly as they were. They
 are not read or updated after that, so they are yours to keep or delete. A file that is not a list is
 reported and skipped.
 
-## Remote database
+### Remote database
 
-On the desktop, the **Settings** page has a *Remote database* card, which saves and tests a connection to a PostgreSQL
-server such as [Neon](https://neon.com), Supabase or your own. **That is all it does for now**: your lists
-stay in the local database, and nothing is sent to the server but the connection test.
+A PostgreSQL server such as [Neon](https://neon.com), Supabase or your own keeps your lists for all your devices.
 
-- **Three things to fill in**: your name, the connection string and the password. Paste the connection string your
-  provider shows, such as `postgresql://user:password@host/database?sslmode=require`: it is rewritten as
+**Prepare the database once**: run
+[database/postgresql/create-database.sql](database/postgresql/create-database.sql) in an empty database, in your
+provider's SQL editor or with `psql`. It creates the tables. Its header shows how to make the user and the database on a
+server of your own, and the statement that drops the tables of an earlier version of the script: those have to be made
+again.
+
+Then turn *Use a remote database* on, and fill in three things:
+
+- **Your name.** Everybody who uses the database has the same connection string and a different name, which is what
+  tells their lists apart. Use the same name on your phone and your computer to find the same lists. It is not a
+  protection: whoever has the password can use any name.
+- **The connection string.** Paste the one your provider shows, such as
+  `postgresql://user:password@host/database?sslmode=require`: it is rewritten as
   `Host=host;Port=5432;Database=database;Username=user;Password=%password%`, and the password moves to its own box. Or
-  type it that way yourself, leaving `%password%` as it is.
-- **Additional parameters** go in the same string, in
+  type it that way yourself, leaving `%password%` as it is. Additional parameters go in the same string, in
   [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as `;Timeout=15` at the end. All
   but `SSL Password`: it would be saved in clear.
+- **The password.**
+
+*Test connection* tries them out and saves nothing; *Save* keeps them and reads the lists.
+
+- **When the server cannot be reached**, the lists are empty and a message says why. The file on this computer is not
+  touched: turn the switch off to work with it.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
   pasted string only says `sslmode=require`. For a server without a trusted certificate, add `;SSL Mode=Require`
   yourself to the rewritten string. The password is then only given to a server that uses SCRAM,
@@ -102,11 +122,6 @@ stay in the local database, and nothing is sent to the server but the connection
   until you close the application and asked for again next time.
 - A saved password is only used for the host, port and user name it was entered for. Change one of them, or
   set a weaker `SSL Mode`, and it is asked for again.
-
-[database/postgresql/create-database.sql](database/postgresql/create-database.sql) creates the tables that lists
-and catalogs need on such a server. The applications do not use them yet. Run it once, in an empty database, in your
-provider's SQL editor or with `psql`; its header also shows how to make the user and the database on a server of your
-own.
 
 ## Using it on the desktop
 
@@ -247,7 +262,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 710 tests
+dotnet test --solution Enigma.Tasks.slnx       # 722 tests
 ```
 
 ```

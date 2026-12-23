@@ -181,7 +181,7 @@ Acceptance: the suites pass; `grep -n "FillCommand\|RemoteFill" -r src/Enigma.Ta
 
 ## PHASE03 — Desktop: one Database section
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase03-desktop-database-section`
 
 1. `src/Enigma.Tasks.Desktop/Services/`: `IActiveListService.ClearAsync(CancellationToken cancellationToken = default)`

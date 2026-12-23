@@ -67,7 +67,7 @@ completion records live in `docs/done/`.
 | FEATURE-3FE9     | One Database section in settings        | IN PROGRESS | docs/plan/FEATURE-3FE9.md     |
 | - PHASE01        | Connection string with %password%       | DONE        | (in FEATURE-3FE9.md)          |
 | - PHASE02        | Desktop: connection string form         | DONE        | (in FEATURE-3FE9.md)          |
-| - PHASE03        | Desktop: one Database section           | TODO        | (in FEATURE-3FE9.md)          |
+| - PHASE03        | Desktop: one Database section           | DONE        | (in FEATURE-3FE9.md)          |
 | - PHASE04        | Phone: connection string form           | TODO        | (in FEATURE-3FE9.md)          |
 | - PHASE05        | Phone: one Database section             | TODO        | (in FEATURE-3FE9.md)          |
 | FEATURE-9720     | Back up and restore as JSON             | TODO        | docs/plan/FEATURE-9720.md     |

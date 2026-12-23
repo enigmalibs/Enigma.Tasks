@@ -41,6 +41,20 @@ public sealed class SqliteDatabaseTests : IDisposable
             Scalar(_temp.File, "SELECT group_concat(name, ',') FROM (SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name);"));
     }
 
+    /// <summary>
+    /// What the Settings page promises about the local file, its folder included.
+    /// </summary>
+    [Fact]
+    public async Task ReadingTheLists_CreatesTheFolderAndTheFile()
+    {
+        Directory.Delete(Path.GetDirectoryName(_temp.File)!);
+
+        Assert.Empty(await new SqlListRepository(new SqliteDatabase(_temp.File)).GetAllAsync(ListKind.List, Token));
+
+        Assert.Equal(2L, Scalar(_temp.File, "PRAGMA user_version;"));
+        Assert.Equal(1L, Scalar(_temp.File, "SELECT COUNT(*) FROM sqlite_schema WHERE name = 'lists';"));
+    }
+
     [Fact]
     public async Task AFileOfAnEarlierVersion_IsSetAside_AndANewOneStarted()
     {

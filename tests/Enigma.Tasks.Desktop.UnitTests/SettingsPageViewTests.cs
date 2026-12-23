@@ -16,7 +16,7 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// What the Settings page's connection form does on screen, where a box and its binding have a say.
+/// What the Settings page's Database card does on screen, where a box and its binding have a say.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class SettingsPageViewTests
@@ -44,6 +44,31 @@ public sealed class SettingsPageViewTests
             Assert.Equal(3, card.GetVisualDescendants().OfType<Button>().Count(button => button.Command is not null));
 
             return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void TheSwitch_ShowsTheFileOrTheForm()
+    {
+        Run(async (window, card, form) =>
+        {
+            ToggleSwitch toggle = Assert.Single(card.GetVisualDescendants().OfType<ToggleSwitch>());
+            Assert.Equal(Strings.DatabaseToggle, AutomationProperties.GetName(toggle));
+            Assert.True(toggle.IsChecked);
+            Assert.True(toggle.IsEffectivelyEnabled);
+            Assert.True(Box(card, Strings.RemoteConnection).IsEffectivelyVisible);
+            Assert.False(LocalHint().IsEffectivelyVisible);
+
+            toggle.IsChecked = false;
+            await form.LastSwitch;
+            window.UpdateLayout();
+
+            Assert.False(form.UseRemote);
+            Assert.False(Box(card, Strings.RemoteConnection).IsEffectivelyVisible);
+            Assert.True(LocalHint().IsEffectivelyVisible);
+
+            TextBlock LocalHint()
+                => card.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.DatabaseLocalHint);
         });
     }
 
@@ -97,11 +122,11 @@ public sealed class SettingsPageViewTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private void Run(Func<Window, SettingsCardExpander, RemoteDatabaseViewModel, Task> body)
+    private void Run(Func<Window, SettingsCardExpander, DatabaseViewModel, Task> body)
         => _avalonia.RunAsync(async () =>
         {
             using TempApp app = new();
-            RemoteDatabaseViewModel form = app.BuildRemoteForm(new RecordingInfoBarService(), new ScriptedContentDialogService());
+            DatabaseViewModel form = app.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService());
 
             // The narrowest window the shell allows.
             Window window = new()
@@ -110,7 +135,7 @@ public sealed class SettingsPageViewTests
                 Height = 900,
                 Content = new SettingsPageView
                 {
-                    DataContext = new SettingsPageViewModel(app.Settings, app.Location, new RecordingSystemInterop(), form),
+                    DataContext = new SettingsPageViewModel(app.Settings, app.Location, form),
                 },
             };
 
@@ -120,8 +145,10 @@ public sealed class SettingsPageViewTests
             {
                 SettingsCardExpander card = window.GetVisualDescendants()
                     .OfType<SettingsCardExpander>()
-                    .Single(expander => expander.Header == Strings.RemoteHeader);
-                card.IsExpanded = true;
+                    .Single(expander => expander.Header == Strings.DatabaseHeader);
+                Assert.True(card.IsExpanded);
+                form.UseRemote = true;
+                await form.LastSwitch;
                 window.UpdateLayout();
 
                 await body(window, card, form);

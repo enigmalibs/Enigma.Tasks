@@ -52,12 +52,16 @@ public sealed class TempApp : IDisposable
         Repository = new SqlListRepository(database);
         Settings = new SettingsService(Location);
         Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
-        Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Server = new SqlListRepository(new SqliteDatabase(Path.Combine(_installation, "server.db"), "Jo"));
+        RemoteRepository = new BreakableListRepository(Server);
+        ActiveListRepository active = new(Settings, Repository, RemoteRepository);
+        Store = new WorkspaceStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
         Lists = new ActiveListService(Store, Scheduler, Settings);
-        CatalogStore = new CatalogStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        CatalogStore = new CatalogStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Catalogs = new ActiveCatalogService(CatalogStore, Settings);
         Remote = new RemoteDatabaseService(Settings, Secrets, Tester);
+        Switcher = new DatabaseSwitcher(Settings, Lists, Catalogs);
     }
 
     /// <summary>
@@ -86,9 +90,19 @@ public sealed class TempApp : IDisposable
     public DataLocation Location { get; }
 
     /// <summary>
-    /// Gets the database, for a test that wants to know what was really stored.
+    /// Gets the local database, for a test that wants to know what was really stored.
     /// </summary>
     public IListRepository Repository { get; }
+
+    /// <summary>
+    /// Gets what the remote database holds: a second file stands in for it.
+    /// </summary>
+    public IListRepository Server { get; }
+
+    /// <summary>
+    /// Gets how the application reaches <see cref="Server"/>, for a test that wants that to fail.
+    /// </summary>
+    public BreakableListRepository RemoteRepository { get; }
 
     /// <summary>
     /// Gets what the application runs first.
@@ -141,13 +155,18 @@ public sealed class TempApp : IDisposable
     public IRemoteDatabaseService Remote { get; }
 
     /// <summary>
-    /// Builds the remote database card's form over this installation.
+    /// Gets what moves the application from one database to the other.
+    /// </summary>
+    public IDatabaseSwitcher Switcher { get; }
+
+    /// <summary>
+    /// Builds the database card over this installation.
     /// </summary>
     /// <param name="infoBar">Where the outcome is recorded.</param>
     /// <param name="dialogs">What the user answers.</param>
-    /// <returns>The form.</returns>
-    public RemoteDatabaseViewModel BuildRemoteForm(IInfoBarService infoBar, IContentDialogService dialogs)
-        => new(Remote, infoBar, dialogs);
+    /// <returns>The card.</returns>
+    public DatabaseViewModel BuildDatabaseCard(IInfoBarService infoBar, IContentDialogService dialogs)
+        => new(Remote, Switcher, infoBar, dialogs);
 
     /// <summary>
     /// Builds the action layer over this installation.

@@ -115,11 +115,11 @@ public static class ServiceCollectionExtensions
         {
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IShellNavigation, ShellNavigation>();
-            services.AddSingleton<ISystemInterop, SystemInterop>();
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();
             services.AddSingleton<IListEditor, ListEditor>();
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<IPickSession, PickSession>();
@@ -138,7 +138,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<CatalogEditorViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<PickItemsPageViewModel>();
-            services.AddSingleton<RemoteDatabaseViewModel>();
+            services.AddSingleton<DatabaseViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
 
             return services;

@@ -154,9 +154,6 @@ public static class Strings
     /// <summary>Label of the command that reads a pasted list.</summary>
     public const string PasteList = "Paste a list…";
 
-    /// <summary>Label of the command that shows the database's folder.</summary>
-    public const string RevealFolder = "Open the folder";
-
     /// <summary>Label of the command that opens a list.</summary>
     public const string Open = "Open";
 
@@ -256,12 +253,23 @@ public static class Strings
     public const string ThemeLight = "Light";
 
     /// <summary>Header of the database card.</summary>
-    public const string DatabaseHeader = "Your lists";
+    public const string DatabaseHeader = "Database";
 
     /// <summary>Description of the database card.</summary>
     public const string DatabaseDescription =
-        "All your lists and catalogs are in this one database file. To back them up, copy it while the application " +
-        "is closed; to take one list elsewhere, export it.";
+        "Where your lists are kept: in a file on this computer, or in a PostgreSQL database that several devices and people can reach.";
+
+    /// <summary>The accessible name of the switch between the two databases.</summary>
+    public const string DatabaseToggle = "Use a remote database";
+
+    /// <summary>What the switch says while the lists are in the local file.</summary>
+    public const string DatabaseLocal = "On this computer";
+
+    /// <summary>What the switch says while the lists are on a server.</summary>
+    public const string DatabaseRemote = "Remote (PostgreSQL)";
+
+    /// <summary>What to know about the local file.</summary>
+    public const string DatabaseLocalHint = "This file is created by itself when it is not there.";
 
     /// <summary>Header of the preferences-file card.</summary>
     public const string SettingsFileHeader = "Preferences file";
@@ -367,13 +375,6 @@ public static class Strings
     /// <summary>What to do when there is no catalog to pick from.</summary>
     public const string PickEmptyHint = "Create one under \"Catalogs\", or import a list file there.";
 
-    /// <summary>Header of the remote database card.</summary>
-    public const string RemoteHeader = "Remote database";
-
-    /// <summary>What the remote database card is for.</summary>
-    public const string RemoteDescription
-        = "A connection to a PostgreSQL server such as Neon. Your lists stay in the local database for now: this saves and tests the connection.";
-
     /// <summary>The warning when a pasted string asks for less than a checked certificate.</summary>
     public const string RemoteServerNotChecked =
         "The server's identity will not be checked: see SSL Mode in the connection string.";
@@ -421,7 +422,7 @@ public static class Strings
     public const string RemoteFailedTitle = "Connection not saved";
 
     /// <summary>The status when there is no connection.</summary>
-    public const string RemoteNotSetUp = "Not set up.";
+    public const string RemoteNotSetUp = "Not set up yet: enter your name, the connection string and the password, then save.";
 
     /// <summary>The status when the password survives a restart.</summary>
     public const string RemotePasswordKept = "The password is kept in this system's protected storage.";

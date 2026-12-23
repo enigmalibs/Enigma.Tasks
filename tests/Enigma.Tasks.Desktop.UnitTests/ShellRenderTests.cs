@@ -202,7 +202,7 @@ public sealed class ShellRenderTests
             using ServiceProvider provider = BuildProvider();
             INavigationService navigation = provider.GetRequiredService<INavigationService>();
             IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
-            RemoteDatabaseViewModel form = provider.GetRequiredService<SettingsPageViewModel>().Remote;
+            DatabaseViewModel form = provider.GetRequiredService<SettingsPageViewModel>().Database;
 
             shell.Start(ShellPage.Settings);
             WaitFor(() => navigation.CurrentPage is SettingsPageView);

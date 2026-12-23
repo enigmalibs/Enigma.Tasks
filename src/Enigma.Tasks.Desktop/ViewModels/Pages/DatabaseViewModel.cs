@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -15,16 +16,18 @@ using Enigma.Tasks.Core.Storage.Remote;
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
 /// <summary>
-/// The Settings page's form for the connection to a remote database.
+/// The Settings page's Database card: which database the lists are in, and the form for the connection to
+/// the remote one.
 /// </summary>
 /// <remarks>
 /// The connection is one string, shown with <c>%password%</c> where the password goes. The password only
 /// passes through here: one that is pasted with the string moves to its own, masked box, which is emptied
 /// once the connection is saved or the page is left. An empty box means "the password already known".
 /// </remarks>
-public sealed class RemoteDatabaseViewModel : ViewModelBase
+public sealed class DatabaseViewModel : ViewModelBase
 {
     private readonly IRemoteDatabaseService _remote;
+    private readonly IDatabaseSwitcher _switcher;
     private readonly IInfoBarService _infoBar;
     private readonly IContentDialogService _dialogs;
     private bool _isRewriting;
@@ -33,18 +36,22 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
     /// Initialises a new instance.
     /// </summary>
     /// <param name="remote">The connection.</param>
+    /// <param name="switcher">Says which database is in use, and changes it.</param>
     /// <param name="infoBar">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
-    public RemoteDatabaseViewModel(
+    public DatabaseViewModel(
         IRemoteDatabaseService remote,
+        IDatabaseSwitcher switcher,
         IInfoBarService infoBar,
         IContentDialogService dialogs)
     {
         ArgumentNullException.ThrowIfNull(remote);
+        ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(dialogs);
 
         _remote = remote;
+        _switcher = switcher;
         _infoBar = infoBar;
         _dialogs = dialogs;
 
@@ -52,8 +59,32 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
         SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => IsNotBusy);
         RemoveCommand = new AsyncRelayCommand(OnRemoveAsync, () => IsNotBusy && IsConfigured);
 
+        UseRemote = IsRemoteInUse;
         Show(remote.Current ?? new RemoteDatabaseSettings());
     }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the lists are in the remote database. Setting it takes effect
+    /// at once, connection or not: the form that would repair the connection is only shown while it is on.
+    /// </summary>
+    public bool UseRemote
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value) && value != IsRemoteInUse)
+            {
+                LastSwitch = SwitchAsync(value ? DatabaseKind.Remote : DatabaseKind.Local);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the change of database that was started last, which a property setter cannot wait for.
+    /// </summary>
+    internal Task LastSwitch { get; private set; } = Task.CompletedTask;
+
+    private bool IsRemoteInUse => _switcher.Current == DatabaseKind.Remote;
 
     /// <summary>
     /// Gets or sets the name the person goes by on the database.
@@ -79,7 +110,7 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
 
                 if (Messages.RemoteImported(import) is { } warning)
                 {
-                    Report(Strings.RemoteHeader, warning, InfoBarSeverity.Warning);
+                    Report(Strings.DatabaseHeader, warning, InfoBarSeverity.Warning);
                 }
             }
         }
@@ -137,6 +168,26 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
         RemoveCommand.NotifyCanExecuteChanged();
     }
 
+    private async Task SwitchAsync(DatabaseKind kind)
+    {
+        IsBusy = true;
+
+        try
+        {
+            string? problem = await _switcher.UseAsync(kind);
+
+            // Without a connection yet, the status line already says what to do.
+            if (problem is not null && (kind == DatabaseKind.Local || IsConfigured))
+            {
+                Report(Strings.DatabaseHeader, problem, InfoBarSeverity.Error);
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private async Task OnTestAsync(CancellationToken cancellationToken)
     {
         IsBusy = true;
@@ -179,6 +230,12 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
                 return;
             }
 
+            // What was typed so far belongs to the database that is about to be replaced.
+            if (IsRemoteInUse)
+            {
+                await _switcher.FlushAsync(cancellationToken);
+            }
+
             RemoteDatabaseSettings typed = import.Settings with { ProfileName = ProfileName.Trim() };
             RemoteSaveResult result = await _remote.SaveAsync(typed, Password, cancellationToken);
 
@@ -196,10 +253,15 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
 
             string outcome = result.Message ?? StatusText;
             string? warning = Messages.RemoteImported(import);
+            string? unread = IsRemoteInUse ? await _switcher.ReloadAsync(cancellationToken) : null;
+
+            // One report: the info bar shows the last one only.
             Report(
                 Strings.RemoteSavedTitle,
-                warning is null ? outcome : outcome + " " + warning,
-                result.PasswordRemembered && warning is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+                string.Join(' ', new[] { outcome, warning, unread }.Where(sentence => sentence is not null)),
+                unread is not null
+                    ? InfoBarSeverity.Error
+                    : result.PasswordRemembered && warning is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -229,17 +291,28 @@ public sealed class RemoteDatabaseViewModel : ViewModelBase
 
         try
         {
+            if (IsRemoteInUse)
+            {
+                await _switcher.FlushAsync(cancellationToken);
+            }
+
             await _remote.RemoveAsync(cancellationToken);
             Clear();
+
+            if (IsRemoteInUse)
+            {
+                // It fails, for want of a connection, and leaves no lists: that is what was asked for.
+                await _switcher.ReloadAsync(cancellationToken);
+            }
         }
         catch (SecretStoreException exception)
         {
             // The connection stays, so that Remove can be tried again.
-            Report(Strings.RemoteHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
+            Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Report(Strings.RemoteHeader, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.DatabaseHeader, exception.Message, InfoBarSeverity.Error);
         }
         finally
         {
