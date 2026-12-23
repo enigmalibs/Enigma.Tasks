@@ -56,6 +56,36 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
+    /// The Lists page is the root: going to it leaves one of them, not a second one above the first.
+    /// </summary>
+    [Fact]
+    public void ResetToTheListsPage_GoesBackToTheRoot()
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            ShellView shell = App.CreateShell(app.Services);
+            Window window = new() { Width = 400, Height = 800, Content = shell };
+            window.Show();
+            await app.Get<ShellViewModel>().InitializeAsync();
+            ShellNavigationPage root = Assert.IsType<ShellNavigationPage>(shell.NavigationHost.Page);
+            INavigationService navigation = app.Get<INavigationService>();
+            await navigation.PushAsync(ShellPage.Settings);
+            await navigation.PushAsync(ShellPage.RemoteDatabase);
+
+            await navigation.ResetToAsync(ShellPage.Lists);
+            Assert.Equal(1, root.StackDepth);
+            Assert.IsType<ListsPage>(root.NavigationStack[0]);
+
+            await navigation.ResetToAsync(ShellPage.Lists);
+            Assert.Equal(1, root.StackDepth);
+
+            window.Close();
+        });
+    }
+
+    /// <summary>
     /// The page's empty margin is painted with the Enigma background colour of whichever variant is
     /// active — the proof that the package's palette is merged and reaches the pages.
     /// </summary>

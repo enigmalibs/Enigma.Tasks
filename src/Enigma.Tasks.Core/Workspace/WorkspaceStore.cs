@@ -29,6 +29,12 @@ public class WorkspaceStore : IWorkspaceStore
 
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
+    /// <summary>
+    /// One write at a time: a rename and a scheduled save of the same list must not both start from the
+    /// same version.
+    /// </summary>
+    private readonly SemaphoreSlim _writes = new(1, 1);
+
     private readonly IListRepository _repository;
     private readonly ListOperations _operations;
     private readonly ListTextReader _reader;
@@ -65,7 +71,11 @@ public class WorkspaceStore : IWorkspaceStore
         return [.. stored
             .OrderBy(list => list.List.Name, StringComparer.InvariantCultureIgnoreCase)
             .ThenBy(list => list.Id, StringComparer.Ordinal)
-            .Select(list => new WorkspaceEntry(list.Id, list.List))];
+            .Select(list => new WorkspaceEntry(list.Id, list.List)
+            {
+                Version = list.Version,
+                Sharing = list.Sharing,
+            })];
     }
 
     /// <inheritdoc />
@@ -87,11 +97,43 @@ public class WorkspaceStore : IWorkspaceStore
     }
 
     /// <inheritdoc />
-    public Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    public async Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        return _repository.UpdateAsync(entry.Id, entry.List, cancellationToken);
+        // Before waiting: the list belongs to the caller's thread, which goes on changing it.
+        TaskList list = entry.List.Snapshot();
+
+        await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            if (entry.IsDeleted)
+            {
+                return;
+            }
+
+            switch (await _repository.UpdateAsync(entry.Id, list, entry.Version, cancellationToken).ConfigureAwait(false))
+            {
+                case UpdateResult.Saved:
+                    entry.Version++;
+                    break;
+
+                case UpdateResult.Changed:
+                    throw new ListChangedElsewhereException(
+                        $"Someone else changed \"{list.Name}\" in the meantime, so your last change was not saved.",
+                        isGone: false);
+
+                default:
+                    throw new ListChangedElsewhereException(
+                        $"\"{list.Name}\" is not there any more: it was deleted, or is no longer shared with you.",
+                        isGone: true);
+            }
+        }
+        finally
+        {
+            _writes.Release();
+        }
     }
 
     /// <inheritdoc />
@@ -180,11 +222,57 @@ public class WorkspaceStore : IWorkspaceStore
     }
 
     /// <inheritdoc />
-    public Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        return _repository.DeleteAsync(entry.Id, cancellationToken);
+        // In turn with the saves: one that starts now would find the list gone and blame somebody else.
+        await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            bool deleted = await _repository.DeleteAsync(entry.Id, cancellationToken).ConfigureAwait(false);
+            entry.IsDeleted = true;
+
+            return deleted;
+        }
+        finally
+        {
+            _writes.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ShareResult> ShareAsync(
+        WorkspaceEntry entry,
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        ShareResult result = await _repository.ShareAsync(entry.Id, userName, cancellationToken).ConfigureAwait(false);
+
+        if (result.Sharing is { } sharing)
+        {
+            entry.Sharing = sharing;
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (!await _repository.StopSharingAsync(entry.Id, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        entry.Sharing = entry.Sharing with { Members = [] };
+
+        return true;
     }
 
     /// <summary>
@@ -204,33 +292,14 @@ public class WorkspaceStore : IWorkspaceStore
     /// </summary>
     /// <param name="source">The stream to read.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The text, a UTF-8 byte-order mark dropped if there was one.</returns>
+    /// <returns>The text.</returns>
     /// <exception cref="ListValidationException">The stream is larger than the bound.</exception>
     private static async Task<string> ReadBoundedAsync(Stream source, CancellationToken cancellationToken)
-    {
-        using MemoryStream buffer = new();
-        byte[] chunk = new byte[81920];
-        int read;
-
-        while ((read = await source.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (buffer.Length + read > MaxImportBytes)
-            {
-                throw new ListValidationException(new ListValidationError(
-                    "file-too-large",
-                    string.Empty,
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        buffer.Position = 0;
-
-        using StreamReader reader = new(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-
-        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-    }
+        => await BoundedText.ReadAsync(source, MaxImportBytes, cancellationToken).ConfigureAwait(false)
+            ?? throw new ListValidationException(new ListValidationError(
+                "file-too-large",
+                string.Empty,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
 }

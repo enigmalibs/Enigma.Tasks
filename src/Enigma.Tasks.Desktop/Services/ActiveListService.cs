@@ -21,6 +21,9 @@ public class ActiveListService : IActiveListService
     private readonly ISettingsService _settings;
     private readonly List<WorkspaceEntry> _entries = [];
 
+    // Counts what the user did, so that a read it overtook is done again rather than undoing it.
+    private int _changes;
+
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
@@ -58,13 +61,45 @@ public class ActiveListService : IActiveListService
     /// <inheritdoc />
     public async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<WorkspaceEntry> entries = await _store.LoadAsync(cancellationToken).ConfigureAwait(true);
-
-        _entries.Clear();
-        _entries.AddRange(entries);
-        EntriesChanged?.Invoke(this, EventArgs.Empty);
+        Replace(await _store.LoadAsync(cancellationToken).ConfigureAwait(true));
 
         await OpenAsync(ChooseFirst(), cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc />
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<WorkspaceEntry> entries;
+        int changes;
+
+        do
+        {
+            changes = _changes;
+            await FlushAsync(cancellationToken).ConfigureAwait(true);
+            entries = await _store.LoadAsync(cancellationToken).ConfigureAwait(true);
+        }
+        while (changes != _changes);
+
+        string? open = Current?.Id;
+        Replace(entries);
+
+        await OpenAsync(Find(open) ?? ChooseFirst(), cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc />
+    public void Clear()
+    {
+        // Counted as a change: a read that is still running started before this, and must not undo it.
+        _changes++;
+
+        _entries.Clear();
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
+
+        if (Current is not null)
+        {
+            Current = null;
+            CurrentChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <inheritdoc />
@@ -86,6 +121,8 @@ public class ActiveListService : IActiveListService
     {
         ArgumentNullException.ThrowIfNull(entry);
 
+        _changes++;
+
         if (!_entries.Contains(entry))
         {
             _entries.Add(entry);
@@ -98,6 +135,8 @@ public class ActiveListService : IActiveListService
     public void Forget(WorkspaceEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
+
+        _changes++;
 
         if (_entries.Remove(entry))
         {
@@ -128,6 +167,7 @@ public class ActiveListService : IActiveListService
     {
         if ((entry ?? Current) is { } target)
         {
+            _changes++;
             _scheduler.Schedule(target);
         }
     }
@@ -135,6 +175,23 @@ public class ActiveListService : IActiveListService
     /// <inheritdoc />
     public Task FlushAsync(CancellationToken cancellationToken = default)
         => _scheduler.FlushAsync(cancellationToken);
+
+    /// <summary>
+    /// Puts what the store read in the place of what was known, keeping the entries that did not change.
+    /// </summary>
+    /// <param name="read">What the store read.</param>
+    private void Replace(IReadOnlyList<WorkspaceEntry> read)
+    {
+        WorkspaceEntry[] entries =
+            [.. read.Select(entry => Find(entry.Id) is { } known && known.TryRefreshFrom(entry) ? known : entry)];
+
+        _entries.Clear();
+        _entries.AddRange(entries);
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private WorkspaceEntry? Find(string? id)
+        => _entries.Find(entry => string.Equals(entry.Id, id, StringComparison.Ordinal));
 
     /// <summary>
     /// Says what is opened once everything is loaded.

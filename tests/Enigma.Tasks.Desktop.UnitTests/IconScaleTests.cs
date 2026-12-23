@@ -120,14 +120,14 @@ public sealed class IconScaleTests
         { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
-        { nameof(ListsPageView), [16, 20, 20, 20, 48] },
+        { nameof(ListsPageView), [16, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New catalog label, the import command and the empty-state glyph; then
         // the editor beneath, which is the checklist page.
         { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
 
-        // The one glyph that sits beside a label; the settings cards' own icons are geometry.
-        { nameof(SettingsPageView), [16] },
+        // The two that sit beside a label, for the backup; the settings cards' own icons are geometry.
+        { nameof(SettingsPageView), [16, 16] },
     };
 
     private static ServiceProvider BuildProvider()

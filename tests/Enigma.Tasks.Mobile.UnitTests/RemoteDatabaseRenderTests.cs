@@ -2,9 +2,12 @@ using System.Linq;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -20,13 +23,16 @@ namespace Enigma.Tasks.Mobile.UnitTests;
 [Collection(HeadlessCollection.Name)]
 public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
 {
-    [Fact]
-    public void ThePage_ShowsItsBoxesAndButtonsAtAThumbsHeight()
+    [Theory]
+    [InlineData(ThemePreference.Light, "#1E1F22")]
+    [InlineData(ThemePreference.Dark, "#BCBEC4")]
+    public void ThePage_ShowsItsBoxesAndButtonsAtAThumbsHeight(ThemePreference theme, string foreground)
     {
         using TempApp app = new();
 
         fixture.RunAsync(async () =>
         {
+            App.ApplyTheme(theme);
             ShellView shell = App.CreateShell(app.Services);
             Window window = new() { Width = 400, Height = 1100, Content = shell };
             window.Show();
@@ -37,44 +43,53 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
             Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));
             Assert.Same(app.Get<SettingsPageViewModel>().RemoteDatabaseCommand, open.Command);
+            ToggleSwitch toggle = Assert.Single(settings.GetVisualDescendants().OfType<ToggleSwitch>());
+            TextBlock hint = settings.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.DatabaseLocalHint);
+            Assert.Equal("Use a remote database", AutomationProperties.GetName(toggle));
+            Assert.True(toggle.Bounds.Height >= 48);
+            Assert.Equal((false, true, false), (toggle.IsChecked, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
+
+            toggle.IsChecked = true;
+            await app.Get<SettingsPageViewModel>().LastSwitch;
+            window.UpdateLayout();
+            Assert.Equal((true, false, true), (app.Get<SettingsPageViewModel>().UseRemote, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
+            Assert.True(toggle.IsEffectivelyEnabled);
 
             await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
-            app.Get<RemoteDatabasePageViewModel>().Host = "db.example.org";
             window.UpdateLayout();
             RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
 
-            TextBox[] boxes = [.. page.GetVisualDescendants().OfType<TextBox>()];
-            Assert.Equal(
-                ["Connection string", "Host", "Port", "Database", "User name", "Password", "Additional parameters"],
-                boxes.Select(AutomationProperties.GetName));
-            Assert.Equal("db.example.org", boxes[1].Text);
-            Assert.Equal("5432", boxes[2].Text);
+            Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
 
-            // The pasted string and the password are masked, and nothing else.
-            Assert.Equal([0, 5], Enumerable.Range(0, boxes.Length).Where(index => boxes[index].PasswordChar != default));
+            TextBox[] boxes = [.. page.GetVisualDescendants().OfType<TextBox>()];
+            Assert.Equal(["Your name", "Connection string", "Password"], boxes.Select(AutomationProperties.GetName));
+            Assert.Equal([false, false, true], boxes.Select(box => box.PasswordChar != default));
             Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48));
 
             Button[] buttons = [.. page.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null)];
-            Assert.Equal(["Fill in", "Test connection", "Save", "Remove"], buttons.Select(AutomationProperties.GetName));
+            Assert.Equal(["Test connection", "Save", "Remove"], buttons.Select(AutomationProperties.GetName));
             Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48));
-            Assert.False(buttons[3].IsEffectivelyEnabled);
+            Assert.False(buttons[2].IsEffectivelyEnabled);
 
-            // Pasting into the masked box works, copying out of it does not.
-            await window.Clipboard!.SetTextAsync("postgres://u:hunter2@h:6543/d");
-            boxes[0].Focus();
-            boxes[0].Paste();
+            // The box shows what the paste became, long enough to need several lines on a phone.
+            await window.Clipboard!.SetTextAsync("postgres://u:hunter2@a-long-host-name.example.org:6543/d");
+            boxes[1].Focus();
+            boxes[1].Paste();
             Dispatcher.UIThread.RunJobs();
-            boxes[0].SelectAll();
-            Assert.False(boxes[0].CanCopy);
-            buttons[0].Command!.Execute(null);
-            Assert.Equal(["", "h", "6543", "d", "u", "hunter2", ""], boxes.Select(box => box.Text ?? ""));
+            window.UpdateLayout();
+            Assert.Equal(
+                ["", "Host=a-long-host-name.example.org;Port=6543;Database=d;Username=u;Password=%password%", "hunter2"],
+                boxes.Select(box => box.Text ?? ""));
+            Assert.True(boxes[1].Bounds.Height > 48);
+            Assert.True(boxes[1].Bounds.Right <= 400);
 
             window.Close();
+            App.ApplyTheme(ThemePreference.System);
         });
     }
 
     [Fact]
-    public void LeavingThePage_ForgetsTheTypedSecretsOnly()
+    public void LeavingThePage_ForgetsWhatWasTyped()
     {
         using TempApp app = new();
 
@@ -89,21 +104,18 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
 
             await navigation.PushAsync(ShellPage.RemoteDatabase);
             window.UpdateLayout();
-            (form.ConnectionText, form.Password) = ("postgres://u:hunter2@h/d", "hunter2");
-            (form.Host, form.Username, form.Parameters) = ("h", "u", "Timeout=5");
+            (form.ProfileName, form.ConnectionText) = ("Jo", "postgres://u:hunter2@h/d");
             window.UpdateLayout();
             Assert.Equal("hunter2", form.Password);
 
             await navigation.GoBackAsync();
             window.UpdateLayout();
-            Assert.Equal(("", ""), (form.ConnectionText, form.Password));
+            Assert.Equal(("", "", ""), (form.ProfileName, form.ConnectionText, form.Password));
 
             await navigation.PushAsync(ShellPage.RemoteDatabase);
             window.UpdateLayout();
             RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
-            Assert.Equal(
-                ["", "h", "5432", "", "u", "", "Timeout=5"],
-                page.GetVisualDescendants().OfType<TextBox>().Select(box => box.Text ?? ""));
+            Assert.All(page.GetVisualDescendants().OfType<TextBox>(), box => Assert.Equal("", box.Text ?? ""));
 
             window.Close();
         });

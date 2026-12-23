@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,6 +11,7 @@ using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -18,8 +20,9 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// Backs the Remote database page: the connection's form, its test and its removal.
 /// </summary>
 /// <remarks>
-/// The password only passes through here: it is never read back into its box, which is emptied once the
-/// connection is saved or the page is left. An empty box means "the password already known".
+/// The connection is one string, shown with <c>%password%</c> where the password goes. The password only
+/// passes through here: one that is pasted with the string moves to its own, masked box, which is emptied
+/// once the connection is saved or the page is left. An empty box means "the password already known".
 /// </remarks>
 public sealed class RemoteDatabasePageViewModel : ObservableObject
 {
@@ -27,6 +30,8 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     private readonly INotificationService _notifications;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
+    private readonly IDatabaseSwitcher _switcher;
+    private bool _isRewriting;
 
     /// <summary>
     /// Initialises a new instance.
@@ -35,23 +40,26 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <param name="notifications">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
     /// <param name="navigation">Goes back once there is nothing left to do here.</param>
+    /// <param name="switcher">Reads the lists again when the connection they come from changes.</param>
     public RemoteDatabasePageViewModel(
         IRemoteDatabaseService remote,
         INotificationService notifications,
         IDialogService dialogs,
-        INavigationService navigation)
+        INavigationService navigation,
+        IDatabaseSwitcher switcher)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(switcher);
 
         _remote = remote;
         _notifications = notifications;
         _dialogs = dialogs;
         _navigation = navigation;
+        _switcher = switcher;
 
-        FillCommand = new RelayCommand(OnFill, () => !IsBusy);
         TestCommand = new AsyncRelayCommand(OnTestAsync, () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => !IsBusy);
         RemoveCommand = new AsyncRelayCommand(OnRemoveAsync, () => !IsBusy && IsConfigured);
@@ -60,27 +68,38 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets or sets a pasted connection string, which <see cref="FillCommand"/> spreads over the fields.
+    /// Gets or sets the name the person goes by on the database.
     /// </summary>
-    public string ConnectionText { get; set => SetProperty(ref field, value); } = string.Empty;
+    public string ProfileName { get; set => SetProperty(ref field, value); } = string.Empty;
 
-    /// <summary>Gets or sets the server's host name.</summary>
-    public string Host { get; set => SetProperty(ref field, value); } = string.Empty;
+    /// <summary>
+    /// Gets or sets the connection string. A pasted one that holds a password, or is an address, is
+    /// rewritten at once.
+    /// </summary>
+    public string ConnectionText
+    {
+        get;
+        set
+        {
+            string before = field;
 
-    /// <summary>Gets or sets the server's port, as typed.</summary>
-    public string Port { get; set => SetProperty(ref field, value); } = string.Empty;
+            if (SetProperty(ref field, value) &&
+                !_isRewriting &&
+                PostgresConnectionString.TryReadPaste(before, value, out PostgresConnectionImport? import))
+            {
+                TakeOver(import);
+                string warning = Warn(import);
 
-    /// <summary>Gets or sets the database's name.</summary>
-    public string Database { get; set => SetProperty(ref field, value); } = string.Empty;
-
-    /// <summary>Gets or sets the user name.</summary>
-    public string Username { get; set => SetProperty(ref field, value); } = string.Empty;
+                if (warning.Length > 0)
+                {
+                    _notifications.Show(warning);
+                }
+            }
+        }
+    } = string.Empty;
 
     /// <summary>Gets or sets the password, as typed; empty means the one already known.</summary>
     public string Password { get; set => SetProperty(ref field, value); } = string.Empty;
-
-    /// <summary>Gets or sets further parameters, in Npgsql's syntax.</summary>
-    public string Parameters { get; set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>
     /// Gets a value indicating whether a test, a save or a removal is running.
@@ -92,7 +111,6 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                FillCommand.NotifyCanExecuteChanged();
                 TestCommand.NotifyCanExecuteChanged();
                 SaveCommand.NotifyCanExecuteChanged();
                 RemoveCommand.NotifyCanExecuteChanged();
@@ -119,9 +137,6 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     public string PasswordPlaceholder
         => _remote.Current is { PasswordSaved: true } ? Strings.RemotePasswordKeep : string.Empty;
 
-    /// <summary>Gets the command that spreads the pasted string over the fields.</summary>
-    public RelayCommand FillCommand { get; }
-
     /// <summary>Gets the command that tries the connection out, saving nothing.</summary>
     public AsyncRelayCommand TestCommand { get; }
 
@@ -131,44 +146,23 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <summary>Gets the command that forgets the connection, after asking.</summary>
     public AsyncRelayCommand RemoveCommand { get; }
 
+    private bool IsRemoteInUse => _switcher.Current == DatabaseKind.Remote;
+
     /// <summary>
-    /// Empties the boxes that hold a secret, and leaves the others as they are.
+    /// Empties the password box, and shows the saved connection again in the others.
     /// </summary>
     /// <remarks>
     /// Called when the page is left: this form lives as long as the application, and a password that was only
-    /// tested, or a string that was only pasted, would still be there on the next visit.
+    /// tested, or typed into a string that was never saved, would still be there on the next visit.
     /// </remarks>
     public void ForgetTypedSecrets()
     {
-        ConnectionText = string.Empty;
         Password = string.Empty;
-    }
-
-    private void OnFill()
-    {
-        if (!PostgresConnectionString.TryParse(ConnectionText, out PostgresConnectionImport? import, out string? problem))
-        {
-            _notifications.Show(problem);
-
-            return;
-        }
-
-        Show(import.Settings);
-        Password = import.Password ?? string.Empty;
-
-        // It holds the password in clear, and has served its purpose.
-        ConnectionText = string.Empty;
-
-        string warning = Warn(import);
-
-        if (warning.Length > 0)
-        {
-            _notifications.Show(warning);
-        }
+        Show(_remote.Current ?? new RemoteDatabaseSettings());
     }
 
     /// <summary>
-    /// Says what to know about a pasted string: a server it does not check, and the parameters left out.
+    /// Says what to know about a connection string: a server it does not check, and the parameters left out.
     /// </summary>
     private static string Warn(PostgresConnectionImport import)
     {
@@ -187,7 +181,12 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
-            RemoteConnectionResult result = await _remote.TestAsync(Read(), Password, cancellationToken);
+            if (Read() is not { } import)
+            {
+                return;
+            }
+
+            RemoteConnectionResult result = await _remote.TestAsync(import.Settings, Password, cancellationToken);
 
             _notifications.Show(result.Message);
         }
@@ -203,7 +202,25 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
-            RemoteDatabaseSettings typed = Read();
+            if (Profiles.Check(ProfileName) is { } unnamed)
+            {
+                _notifications.Show(unnamed);
+
+                return;
+            }
+
+            if (Read() is not { } import)
+            {
+                return;
+            }
+
+            // What was typed so far belongs to the database that is about to be replaced.
+            if (IsRemoteInUse)
+            {
+                await _switcher.FlushAsync(cancellationToken);
+            }
+
+            RemoteDatabaseSettings typed = import.Settings with { ProfileName = ProfileName.Trim() };
             RemoteSaveResult result = await _remote.SaveAsync(typed, Password, cancellationToken);
 
             if (!result.Saved)
@@ -217,7 +234,13 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
             Show(typed);
             Password = string.Empty;
             RefreshStatus();
-            _notifications.Show(result.Message ?? Strings.RemoteSaved);
+
+            string? unread = IsRemoteInUse ? await _switcher.ReloadAsync(cancellationToken) : null;
+
+            // A notification replaces the one before: everything has to be in the same one.
+            _notifications.Show(string.Join(
+                ' ',
+                new[] { result.Message ?? Strings.RemoteSaved, Warn(import), unread }.Where(sentence => !string.IsNullOrEmpty(sentence))));
             await _navigation.GoBackAsync();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -249,8 +272,20 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
+            if (IsRemoteInUse)
+            {
+                await _switcher.FlushAsync(cancellationToken);
+            }
+
             await _remote.RemoveAsync(cancellationToken);
             Clear();
+
+            if (IsRemoteInUse)
+            {
+                // It fails, for want of a connection, and leaves no lists: that is what was asked for.
+                await _switcher.ReloadAsync(cancellationToken);
+            }
+
             await _navigation.GoBackAsync();
         }
         catch (SecretStoreException exception)
@@ -278,34 +313,63 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
     private void Clear()
     {
-        Show(new RemoteDatabaseSettings());
         ForgetTypedSecrets();
         RefreshStatus();
     }
 
     private void Show(RemoteDatabaseSettings settings)
     {
-        Host = settings.Host;
-        Port = settings.Port.ToString(CultureInfo.InvariantCulture);
-        Database = settings.Database;
-        Username = settings.Username;
-        Parameters = settings.Parameters ?? string.Empty;
+        ProfileName = settings.ProfileName;
+        Rewrite(PostgresConnectionString.ToTemplate(settings));
     }
 
-    private RemoteDatabaseSettings Read()
+    /// <summary>
+    /// Reads the connection string, and reports it when it cannot be understood.
+    /// </summary>
+    /// <returns>What it says, or <see langword="null"/>. Its password, if any, is in the password box by then.</returns>
+    private PostgresConnectionImport? Read()
     {
-        string parameters = Parameters.Trim();
-
-        return new RemoteDatabaseSettings
+        if (!PostgresConnectionString.TryParse(ConnectionText, out PostgresConnectionImport? import, out string? problem))
         {
-            Host = Host.Trim(),
+            _notifications.Show(problem);
 
-            // 0 is no port, which the service reports along with everything else it checks.
-            Port = int.TryParse(Port.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port) ? port : 0,
-            Database = Database.Trim(),
-            Username = Username.Trim(),
-            Parameters = parameters.Length == 0 ? null : parameters,
-        };
+            return null;
+        }
+
+        if (import.Password is not null)
+        {
+            // Typed one character at a time, so that nothing took it out of the text before.
+            TakeOver(import);
+        }
+
+        return import;
+    }
+
+    /// <summary>
+    /// Moves a password from the connection string to its own box.
+    /// </summary>
+    private void TakeOver(PostgresConnectionImport import)
+    {
+        if (import.Password is not null)
+        {
+            Password = import.Password;
+        }
+
+        Rewrite(PostgresConnectionString.ToTemplate(import.Settings));
+    }
+
+    private void Rewrite(string text)
+    {
+        _isRewriting = true;
+
+        try
+        {
+            ConnectionText = text;
+        }
+        finally
+        {
+            _isRewriting = false;
+        }
     }
 
     private void RefreshStatus()

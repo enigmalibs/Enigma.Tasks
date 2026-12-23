@@ -11,7 +11,7 @@ namespace Enigma.Tasks.Core.Storage;
 /// memory is intact — and because the engine's own exception type must not leak out of the repository:
 /// the applications would otherwise have to know which engine they run on.
 /// </remarks>
-public sealed class ListStorageException : IOException
+public class ListStorageException : IOException
 {
     /// <summary>
     /// Initialises a new instance.

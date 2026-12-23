@@ -3,6 +3,7 @@ using System.IO;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 
 namespace Enigma.Tasks.Core.UnitTests.Infrastructure;
@@ -35,13 +36,20 @@ public sealed class TempDatabase : IDisposable
     /// <summary>
     /// Gets a repository over the file.
     /// </summary>
-    public SqliteListRepository Repository { get; }
+    public SqlListRepository Repository { get; }
 
     /// <summary>
     /// Builds everything anew over the same file, as the next start of the application does.
     /// </summary>
     /// <returns>A repository that remembers nothing.</returns>
-    public SqliteListRepository Reopen() => new(new SqliteDatabase(File));
+    public SqlListRepository Reopen() => new(new SqliteDatabase(File));
+
+    /// <summary>
+    /// Builds a repository over the same file for somebody else, as if it were a shared database.
+    /// </summary>
+    /// <param name="userName">Who the lists are read and written for.</param>
+    /// <returns>Their repository.</returns>
+    public SqlListRepository OpenAs(string userName) => new(new SqliteDatabase(File, userName));
 
     /// <summary>
     /// Builds an importer of earlier versions' files, as the next start of the application does.

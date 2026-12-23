@@ -51,11 +51,24 @@ public interface IActiveListService
     event EventHandler<WorkspaceSaveFailedEventArgs>? SaveFailed;
 
     /// <summary>
-    /// Re-reads the database.
+    /// Re-reads the database, and keeps the open list open when it is still there.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>A task that completes once the lists are there.</returns>
     Task ReloadAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes every pending change, then reads the lists again, as somebody else may have left them. What
+    /// did not change stays the same object, and what was open stays open when it is still there.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the writes and the read.</param>
+    /// <returns>A task that completes once the lists are up to date. When it fails, they stay as they were.</returns>
+    Task RefreshAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Forgets every list and closes the open one, without touching what is stored.
+    /// </summary>
+    void Clear();
 
     /// <summary>
     /// Opens a list.

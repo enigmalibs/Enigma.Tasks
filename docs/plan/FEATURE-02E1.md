@@ -1,8 +1,9 @@
 # FEATURE-02E1 — Profiles, sharing and remote storage
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-02e1-phaseNN-<slug>` (one per phase)
+**Run:** feature/2026-12-23-feature-02e1-plus-3
 
 ## Objective
 
@@ -112,7 +113,7 @@ WorkspaceStore / CatalogStore
 
 ## PHASE01 — Schema 2: users, owners, sharing
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase01-schema-2`
 
 The tables change; the repository only writes the two new columns. Nothing else behaves differently.
@@ -170,7 +171,7 @@ Acceptance:
 
 ## PHASE02 — One SQL repository for both engines
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase02-sql-repository`
 
 Core only. The lists belong to a user; the local file still has one.
@@ -244,7 +245,7 @@ Acceptance:
 
 ## PHASE03 — Sharing and versions in storage
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase03-sharing-versions`
 
 Core only. The repository can share a list and refuses a stale save; the store turns that into an exception
@@ -313,7 +314,7 @@ Acceptance: `grep -n "Task<bool> UpdateAsync" -r src` prints nothing; the suites
 
 ## PHASE04 — PostgreSQL storage, database choice
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase04-postgres-storage`
 
 The remote database becomes usable, chosen by a setting no screen writes yet (FEATURE-3FE9 does). With the
@@ -379,7 +380,7 @@ Acceptance:
 
 ## PHASE05 — Reload a list changed elsewhere
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase05-reload-on-conflict`
 
 Both applications. A refused save reloads the lists and says why, instead of failing again on every change.
@@ -414,7 +415,7 @@ shows the four places above.
 
 ## PHASE06 — Refresh from the database
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase06-refresh`
 
 Both applications. Reading the lists again is something the user can ask for, and the phone does by itself.

@@ -80,7 +80,14 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
 
         await _settings
             .UpdateAsync(
-                current => current with { RemoteDatabase = settings with { PasswordSaved = remembered } },
+                current => current with
+                {
+                    RemoteDatabase = settings with
+                    {
+                        ProfileName = settings.ProfileName.Trim(),
+                        PasswordSaved = remembered,
+                    },
+                },
                 cancellationToken)
             .ConfigureAwait(false);
 

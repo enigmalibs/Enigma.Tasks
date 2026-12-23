@@ -187,6 +187,100 @@ public sealed class ListsPageViewModelTests
         Assert.Equal("\"Liste Judith\" deleted.", app.Get<NotificationService>().Message);
     }
 
+    [Fact]
+    public async Task Share_AsksForAName_AndBothCardsSaySo()
+    {
+        (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        ListCardViewModel card = Assert.Single(anna.Get<ListsPageViewModel>().Cards);
+        DialogService dialog = anna.Get<DialogService>();
+        Assert.Equal((true, false, "", false, "Delete"), Sharing(card));
+
+        Task cancelled = card.ShareCommand.ExecuteAsync(null);
+        Assert.Equal(("Share \"Groceries\" with", true), (dialog.Title, dialog.IsPrompt));
+        dialog.CancelCommand.Execute(null);
+        await cancelled;
+        Assert.False(card.HasSharingText);
+        Assert.False(anna.Get<NotificationService>().IsVisible);
+
+        await ShareAsync(anna, card, " bob ");
+        Assert.Equal((true, true, "Shared with Bob", true, "Delete"), Sharing(card));
+        Assert.Equal("\"Groceries\" is now shared with Bob.", anna.Get<NotificationService>().Message);
+
+        await bob.Get<IActiveListService>().RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(
+            (false, false, "Shared by Anna", true, "Leave"),
+            Sharing(Assert.Single(bob.Get<ListsPageViewModel>().Cards)));
+    }
+
+    [Fact]
+    public async Task StopSharing_AsksFirst_ThenTakesTheListBack()
+    {
+        (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        ListCardViewModel card = Assert.Single(anna.Get<ListsPageViewModel>().Cards);
+        DialogService dialog = anna.Get<DialogService>();
+        await ShareAsync(anna, card, "Bob");
+
+        Task declined = card.StopSharingCommand.ExecuteAsync(null);
+        Assert.Equal(
+            ("Stop sharing \"Groceries\"?", "Bob will no longer see it. It stays in your lists.", true),
+            (dialog.Title, dialog.Message, dialog.IsDestructive));
+        dialog.CancelCommand.Execute(null);
+        await declined;
+        Assert.True(card.CanStopSharing);
+
+        Task confirmed = card.StopSharingCommand.ExecuteAsync(null);
+        dialog.ConfirmCommand.Execute(null);
+        await confirmed;
+
+        Assert.Equal((true, false, "", false, "Delete"), Sharing(card));
+        Assert.Empty(await bob.StoredNamesAsync(ListKind.List));
+        Assert.Equal(["Groceries"], await anna.StoredNamesAsync(ListKind.List));
+    }
+
+    [Fact]
+    public async Task Leave_AsksItsOwnQuestion_AndTheOwnerKeepsTheList()
+    {
+        (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        await ShareAsync(anna, Assert.Single(anna.Get<ListsPageViewModel>().Cards), "Bob");
+        await bob.Get<IActiveListService>().RefreshAsync(TestContext.Current.CancellationToken);
+        ListsPageViewModel page = bob.Get<ListsPageViewModel>();
+        DialogService dialog = bob.Get<DialogService>();
+
+        Task leaving = Assert.Single(page.Cards).DeleteCommand.ExecuteAsync(null);
+        Assert.Equal(
+            ("Leave \"Groceries\"?", "It disappears from your lists and stays with Anna, who shared it."),
+            (dialog.Title, dialog.Message));
+        dialog.ConfirmCommand.Execute(null);
+        await leaving;
+
+        Assert.Empty(page.Cards);
+        Assert.Equal("You left \"Groceries\".", bob.Get<NotificationService>().Message);
+        Assert.Equal(["Groceries"], await anna.StoredNamesAsync(ListKind.List));
+
+        // The owner's card follows at the next refresh.
+        await anna.Get<IActiveListService>().RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.False(Assert.Single(anna.Get<ListsPageViewModel>().Cards).HasSharingText);
+    }
+
+    private static Task ShareAsync(TempApp app, ListCardViewModel card, string name)
+    {
+        DialogService dialog = app.Get<DialogService>();
+        Task running = card.ShareCommand.ExecuteAsync(null);
+        dialog.InputText = name;
+        dialog.ConfirmCommand.Execute(null);
+
+        return running;
+    }
+
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(ListCardViewModel card)
+        => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
+
     private static async Task<ListsPageViewModel> LoadJudithAsync(TempApp app)
     {
         app.AddList(TestLists.ReadJudithJson());

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Avalonia.Controls;
@@ -10,6 +11,7 @@ using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Core.Storage;
 using Xunit;
@@ -49,6 +51,38 @@ public sealed class ListsPageViewModelTests
             Assert.True(card.IsOpen);
             Assert.Equal(ShellPage.Checklist, context.Shell.Current);
             Assert.False(context.Page.IsEmpty);
+        });
+    }
+
+    /* ---------------------------------------------------------------- refreshing */
+
+    [Fact]
+    public void Refresh_ShowsAListAddedElsewhere()
+    {
+        Run(async context =>
+        {
+            await context.Page.NewListCommand.ExecuteAsync(null);
+            await context.App.OpenElsewhere().InsertAsync("theirs", ListKind.List, new TaskList("Theirs"));
+
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal(["New list", "Theirs"], context.Page.Cards.Select(card => card.Name));
+            Assert.Empty(context.InfoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void Refresh_WhenTheDatabaseCannotBeRead_SaysSoOnceAndLeavesTheCards()
+    {
+        Run(async context =>
+        {
+            await context.Page.NewListCommand.ExecuteAsync(null);
+            context.App.BreakDatabase();
+
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal("New list", Assert.Single(context.Page.Cards).Name);
+            Assert.Equal("Your lists could not be read", Assert.Single(context.InfoBar.Shown).Title);
         });
     }
 
@@ -311,6 +345,178 @@ public sealed class ListsPageViewModelTests
         });
     }
 
+    /* ------------------------------------------------------------------- sharing */
+
+    [Fact]
+    public void Share_GivesTheListToTheOtherPerson_AndBothCardsSaySo()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
+
+            await ShareAsync(anna, card, " bob ");
+
+            Assert.Equal("Share \"Groceries\" with — type their name", anna.Dialogs.Last?.Title);
+            Assert.Equal((true, true, "Shared with Bob", true, "Delete…"), Sharing(card));
+            AssertReported(anna, InfoBarSeverity.Success, "\"Groceries\" is now shared with Bob.");
+
+            await bob.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal((false, false, "Shared by Anna", true, "Leave"), Sharing(Assert.Single(bob.Page.Cards)));
+        });
+    }
+
+    /// <summary>
+    /// The info bar's task ends when the user closes the bar.
+    /// </summary>
+    [Fact]
+    public void Share_DoesNotWaitForTheReportToBeClosed()
+    {
+        RunShared(async (anna, _) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            List<string?> changed = [];
+            card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            System.Threading.Tasks.TaskCompletionSource closed = new();
+            anna.InfoBar.Closed = closed.Task;
+
+            await ShareAsync(anna, card, "Bob");
+
+            Assert.Contains(nameof(ListCardViewModel.SharingText), changed);
+            Assert.Contains(nameof(ListCardViewModel.CanStopSharing), changed);
+            closed.SetResult();
+        });
+    }
+
+    [Theory]
+    [InlineData("Ana", InfoBarSeverity.Error, "Nobody called \"Ana\" uses this database yet. They appear once they have opened Enigma.Tasks with that name on the same remote database.")]
+    [InlineData("anna", InfoBarSeverity.Error, "That is you: type the other person's name.")]
+    public void Share_WithANameThatCannotBe_SaysWhy_AndSharesNothing(string name, InfoBarSeverity severity, string message)
+    {
+        RunShared(async (anna, _) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+
+            await ShareAsync(anna, card, name);
+
+            AssertReported(anna, severity, message);
+            Assert.False(card.HasSharingText);
+        });
+    }
+
+    [Fact]
+    public void Share_ASecondTime_SaysThatItIsAlready()
+    {
+        RunShared(async (anna, _) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            await ShareAsync(anna, card, "Bob");
+
+            await ShareAsync(anna, card, "BOB");
+
+            Assert.Equal(2, anna.InfoBar.Shown.Count);
+            Assert.Equal(
+                (InfoBarSeverity.Info, "\"Groceries\" is already shared with BOB."),
+                (anna.InfoBar.Last!.Severity, anna.InfoBar.Last.Message));
+            Assert.Equal("Shared with Bob", card.SharingText);
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void Share_DismissedOrBlank_DoesNothing(string? typed)
+    {
+        RunShared(async (anna, _) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+
+            await ShareAsync(anna, card, typed);
+
+            Assert.Empty(anna.InfoBar.Shown);
+            Assert.False(card.HasSharingText);
+        });
+    }
+
+    [Fact]
+    public void Share_OnThisComputer_SaysWhatSharingNeeds()
+    {
+        Run(async context =>
+        {
+            await context.App.Store.CreateAsync("Groceries");
+            await context.App.Lists.ReloadAsync();
+
+            await ShareAsync(context, Assert.Single(context.Page.Cards), "Bob");
+
+            Assert.StartsWith("Nobody called \"Bob\" uses this database yet.", Assert.Single(context.InfoBar.Shown).Message, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void Share_WhenTheServerFails_SaysSo()
+    {
+        RunShared(async (anna, _) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            anna.App.RemoteRepository.Failure = "The server could not be reached.";
+
+            await ShareAsync(anna, card, "Bob");
+
+            AssertReported(anna, InfoBarSeverity.Error, "The server could not be reached.");
+            Assert.False(card.HasSharingText);
+        });
+    }
+
+    [Fact]
+    public void StopSharing_AsksFirst_ThenTakesTheListBack()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            await ShareAsync(anna, card, "Bob");
+
+            anna.Dialogs.Respond = _ => DialogResult.None;
+            await card.StopSharingCommand.ExecuteAsync(null);
+            Assert.Equal("Shared with Bob", card.SharingText);
+            Assert.Equal("Stop sharing \"Groceries\"?", anna.Dialogs.Last?.Title);
+            Assert.Equal(
+                "Bob will no longer see it. It stays in your lists.",
+                DialogContent.Find<TextBlock>(anna.Dialogs.Last)?.Text);
+
+            anna.Dialogs.Respond = _ => DialogResult.Primary;
+            await card.StopSharingCommand.ExecuteAsync(null);
+            Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
+            Assert.Empty(await bob.App.Store.LoadAsync());
+            Assert.Single(await anna.App.Store.LoadAsync());
+        });
+    }
+
+    [Fact]
+    public void Leave_AsksItsOwnQuestion_AndTheOwnerKeepsTheList()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
+            await bob.Page.RefreshCommand.ExecuteAsync(null);
+            ListCardViewModel card = Assert.Single(bob.Page.Cards);
+            bob.Dialogs.Respond = _ => DialogResult.Primary;
+
+            await card.DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal("Leave \"Groceries\"?", bob.Dialogs.Last?.Title);
+            Assert.Equal(
+                "It disappears from your lists and stays with Anna, who shared it.",
+                DialogContent.Find<TextBlock>(bob.Dialogs.Last)?.Text);
+            Assert.Equal("Leave", bob.Dialogs.Last?.PrimaryButtonText);
+            AssertReported(bob, InfoBarSeverity.Success, "You left \"Groceries\".");
+            Assert.Empty(bob.Page.Cards);
+
+            // The owner's card follows at the next refresh.
+            await anna.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal((true, false, "", false, "Delete…"), Sharing(Assert.Single(anna.Page.Cards)));
+        });
+    }
+
     /* --------------------------------------------------------------- as a catalog */
 
     [Fact]
@@ -365,6 +571,43 @@ public sealed class ListsPageViewModelTests
         return context.Page.Cards.Single(card => card.Name == "Liste Judith");
     }
 
+    private static System.Threading.Tasks.Task ShareAsync(PageContext context, ListCardViewModel card, string? name)
+    {
+        context.Dialogs.Respond = dialog =>
+        {
+            DialogContent.Find<TextBox>(dialog)!.Text = name;
+
+            return name is null ? DialogResult.None : DialogResult.Primary;
+        };
+
+        return card.ShareCommand.ExecuteAsync(null);
+    }
+
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(ListCardViewModel card)
+        => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
+
+    private static void AssertReported(PageContext context, InfoBarSeverity severity, string message)
+    {
+        InfoBar shown = Assert.Single(context.InfoBar.Shown);
+        Assert.Equal((severity, message), (shown.Severity, shown.Message));
+    }
+
+    /// <summary>
+    /// Runs with two people on the same remote database. Both have opened the application on it, and Anna
+    /// has one list.
+    /// </summary>
+    private void RunShared(Func<PageContext, PageContext, System.Threading.Tasks.Task> body)
+        => _avalonia.RunAsync(async () =>
+        {
+            using PageContext anna = new(new TempApp(name: "Anna"));
+            using PageContext bob = new(anna.App.OpenServerAs("Bob"));
+            Assert.Null(await bob.App.Switcher.UseAsync(DatabaseKind.Remote));
+            Assert.Null(await anna.App.Switcher.UseAsync(DatabaseKind.Remote));
+            await anna.App.Store.CreateAsync("Groceries");
+            await anna.App.Lists.RefreshAsync();
+            await body(anna, bob);
+        });
+
     private void Run(Func<PageContext, System.Threading.Tasks.Task> body)
         => _avalonia.RunAsync(async () =>
         {
@@ -377,9 +620,9 @@ public sealed class ListsPageViewModelTests
     /// </summary>
     private sealed class PageContext : IDisposable
     {
-        public PageContext()
+        public PageContext(TempApp? app = null)
         {
-            App = new TempApp();
+            App = app ?? new TempApp();
             Picker = new ScriptedFilePicker();
             InfoBar = new RecordingInfoBarService();
             Dialogs = new ScriptedContentDialogService();

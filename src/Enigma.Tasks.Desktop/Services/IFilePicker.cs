@@ -32,4 +32,18 @@ public interface IFilePicker
         string suggestedFileName,
         ListFormat format,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks where to write a backup.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The chosen path, or <see langword="null"/> when the user cancelled.</returns>
+    Task<string?> PickBackupDestinationAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks for a backup to read.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The chosen path, or <see langword="null"/> when the user cancelled.</returns>
+    Task<string?> PickBackupToOpenAsync(CancellationToken cancellationToken = default);
 }

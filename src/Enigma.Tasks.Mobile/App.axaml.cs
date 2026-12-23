@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Tasks.Mobile.DependencyInjection;
 using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.Views;
@@ -241,6 +243,7 @@ public partial class App : Application
 
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
         {
+            activatable.Activated += OnActivated;
             activatable.Deactivated += OnDeactivated;
         }
 
@@ -253,6 +256,33 @@ public partial class App : Application
         _settingsWarning = null;
 
         return CreateShell(services, warning);
+    }
+
+    /// <summary>
+    /// Reads the lists again as the application comes back from the background, when they are in the
+    /// remote database: somebody else may have changed them in the meantime.
+    /// </summary>
+    private async void OnActivated(object? sender, ActivatedEventArgs e)
+    {
+        if (e.Kind != ActivationKind.Background || _host?.Services is not { } services)
+        {
+            return;
+        }
+
+        try
+        {
+            if (services.GetRequiredService<ISettingsService>().Current.Database == DatabaseKind.Remote)
+            {
+                await services.GetRequiredService<ShellViewModel>().RefreshAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            // An exception that leaves an async void handler ends the application, and what is on
+            // screen is still there to work with.
+            services.GetRequiredService<INotificationService>().Show(
+                string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Message));
+        }
     }
 
     /// <summary>

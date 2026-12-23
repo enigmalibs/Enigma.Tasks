@@ -1,8 +1,9 @@
 # FEATURE-3FE9 — One Database section in settings
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-3fe9-phaseNN-<slug>` (one per phase)
+**Run:** feature/2026-12-23-feature-02e1-plus-3
 
 ## Objective
 
@@ -108,7 +109,7 @@ result.
 
 ## PHASE01 — Connection string with %password%
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase01-password-placeholder`
 
 Core only: `src/Enigma.Tasks.Core/Storage/Remote/PostgresConnectionString.cs` and its tests.
@@ -141,7 +142,7 @@ Acceptance: the suites pass; `grep -n "use the fields" -r src` prints nothing.
 
 ## PHASE02 — Desktop: connection string form
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase02-desktop-connection-form`
 
 The *Remote database* card keeps its place for one more phase; its content becomes *Design*'s form.
@@ -180,7 +181,7 @@ Acceptance: the suites pass; `grep -n "FillCommand\|RemoteFill" -r src/Enigma.Ta
 
 ## PHASE03 — Desktop: one Database section
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase03-desktop-database-section`
 
 1. `src/Enigma.Tasks.Desktop/Services/`: `IActiveListService.ClearAsync(CancellationToken cancellationToken = default)`
@@ -236,7 +237,7 @@ nothing; the Settings page has one card between *Theme* and *Format* (read the m
 
 ## PHASE04 — Phone: connection string form
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase04-phone-connection-form`
 
 `Enigma.Tasks.Mobile` only: PHASE02 on the Remote database page.
@@ -259,7 +260,7 @@ zero errors; `grep -n "FillCommand\|RemoteFill" -r src/Enigma.Tasks.Mobile` prin
 
 ## PHASE05 — Phone: one Database section
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase05-phone-database-section`
 
 `Enigma.Tasks.Mobile` only: PHASE03 on the phone.

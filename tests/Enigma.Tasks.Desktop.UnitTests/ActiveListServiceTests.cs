@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -55,6 +56,43 @@ public sealed class ActiveListServiceTests
         await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("Avignon", app.Lists.Current?.List.Name);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_StoresAPendingChangeBeforeReading()
+    {
+        using TempApp app = new(TimeSpan.FromMinutes(1));
+        await app.Store.CreateAsync("Essai", TestContext.Current.CancellationToken);
+        await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
+        WorkspaceEntry open = app.Lists.Current!;
+        app.Operations.AddCategory(open.List, "Habits");
+        app.Lists.Touch();
+
+        await app.Lists.RefreshAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Habits", Assert.Single((await app.StoredAsync(open.Id))!.Categories).Name);
+
+        // Nobody else changed it, so the page showing it has nothing to rebuild.
+        Assert.Same(open, app.Lists.Current);
+        Assert.Same(open, Assert.Single(app.Lists.Entries));
+    }
+
+    /// <summary>
+    /// The Catalogs page starts on its cards, but refreshing does not close the catalog being edited.
+    /// </summary>
+    [Fact]
+    public async Task RefreshAsync_KeepsAnOpenCatalogOpen()
+    {
+        using TempApp app = new();
+        await app.CatalogStore.CreateAsync("Holidays", TestContext.Current.CancellationToken);
+        await app.Catalogs.ReloadAsync(TestContext.Current.CancellationToken);
+        await app.Catalogs.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Null(app.Catalogs.Current);
+
+        await app.Catalogs.OpenAsync(app.Catalogs.Entries[0], TestContext.Current.CancellationToken);
+        await app.Catalogs.RefreshAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Holidays", app.Catalogs.Current?.List.Name);
     }
 
     [Fact]

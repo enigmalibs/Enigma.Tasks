@@ -145,14 +145,14 @@ public static class Strings
     /// </remarks>
     public const string ImportFile = "Import a file…";
 
+    /// <summary>Label of the command that reads the lists again from the database.</summary>
+    public const string Refresh = "Refresh";
+
     /// <summary>Title of the import dialog.</summary>
     public const string ImportFileTitle = "Import a file";
 
     /// <summary>Label of the command that reads a pasted list.</summary>
     public const string PasteList = "Paste a list…";
-
-    /// <summary>Label of the command that shows the database's folder.</summary>
-    public const string RevealFolder = "Open the folder";
 
     /// <summary>Label of the command that opens a list.</summary>
     public const string Open = "Open";
@@ -253,12 +253,23 @@ public static class Strings
     public const string ThemeLight = "Light";
 
     /// <summary>Header of the database card.</summary>
-    public const string DatabaseHeader = "Your lists";
+    public const string DatabaseHeader = "Database";
 
     /// <summary>Description of the database card.</summary>
     public const string DatabaseDescription =
-        "All your lists and catalogs are in this one database file. To back them up, copy it while the application " +
-        "is closed; to take one list elsewhere, export it.";
+        "Where your lists are kept: in a file on this computer, or in a PostgreSQL database that several devices and people can reach.";
+
+    /// <summary>The accessible name of the switch between the two databases.</summary>
+    public const string DatabaseToggle = "Use a remote database";
+
+    /// <summary>What the switch says while the lists are in the local file.</summary>
+    public const string DatabaseLocal = "On this computer";
+
+    /// <summary>What the switch says while the lists are on a server.</summary>
+    public const string DatabaseRemote = "Remote (PostgreSQL)";
+
+    /// <summary>What to know about the local file.</summary>
+    public const string DatabaseLocalHint = "This file is created by itself when it is not there.";
 
     /// <summary>Header of the preferences-file card.</summary>
     public const string SettingsFileHeader = "Preferences file";
@@ -285,6 +296,9 @@ public static class Strings
 
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public const string SaveFailedTitle = "Save failed";
+
+    /// <summary>Title of the notification shown when a list was changed by somebody else.</summary>
+    public const string ChangedElsewhereTitle = "Changed elsewhere";
 
     /* -------------------------------------------------------------------- catalogs */
 
@@ -361,46 +375,30 @@ public static class Strings
     /// <summary>What to do when there is no catalog to pick from.</summary>
     public const string PickEmptyHint = "Create one under \"Catalogs\", or import a list file there.";
 
-    /// <summary>Header of the remote database card.</summary>
-    public const string RemoteHeader = "Remote database";
-
-    /// <summary>What the remote database card is for.</summary>
-    public const string RemoteDescription
-        = "A connection to a PostgreSQL server such as Neon. Your lists stay in the local database for now: this saves and tests the connection.";
-
-    /// <summary>The accessible name of the box a connection string is pasted into.</summary>
-    public const string RemotePaste = "Connection string";
-
-    /// <summary>What a pasted connection string looks like.</summary>
-    public const string RemotePasteHint = "postgresql://user:password@host/database";
-
-    /// <summary>The button that spreads the pasted string over the fields.</summary>
-    public const string RemoteFill = "Fill in";
-
     /// <summary>The warning when a pasted string asks for less than a checked certificate.</summary>
     public const string RemoteServerNotChecked =
-        "The server's identity will not be checked: see SSL Mode in the additional parameters.";
+        "The server's identity will not be checked: see SSL Mode in the connection string.";
 
-    /// <summary>The label of the host name.</summary>
-    public const string RemoteHost = "Host";
+    /// <summary>The label of the name the person goes by.</summary>
+    public const string RemoteName = "Your name";
 
-    /// <summary>The label of the port.</summary>
-    public const string RemotePort = "Port";
+    /// <summary>What the name is for.</summary>
+    public const string RemoteNameHint =
+        "Everyone who uses this database chooses a different name. Use the same one on your phone and your computer to find the same lists.";
 
-    /// <summary>The label of the database name.</summary>
-    public const string RemoteDatabaseName = "Database";
+    /// <summary>The label of the connection string.</summary>
+    public const string RemoteConnection = "Connection string";
 
-    /// <summary>The label of the user name.</summary>
-    public const string RemoteUsername = "User name";
+    /// <summary>What a connection string looks like.</summary>
+    public const string RemoteConnectionExample =
+        "Host=db.example.com;Database=tasks;Username=me;Password=%password%";
+
+    /// <summary>What happens to the password.</summary>
+    public const string RemoteConnectionHint =
+        "Leave %password% where the password goes: the password itself is typed below and kept by the system, never in this text. A postgresql:// address pasted here is rewritten this way.";
 
     /// <summary>The label of the password.</summary>
     public const string RemotePassword = "Password";
-
-    /// <summary>The label of the additional parameters.</summary>
-    public const string RemoteParameters = "Additional parameters";
-
-    /// <summary>An example of additional parameters.</summary>
-    public const string RemoteParametersHint = "Timeout=15;Channel Binding=Require";
 
     /// <summary>What the empty password box says when a password is saved.</summary>
     public const string RemotePasswordKeep = "Saved. Leave empty to keep it.";
@@ -424,7 +422,7 @@ public static class Strings
     public const string RemoteFailedTitle = "Connection not saved";
 
     /// <summary>The status when there is no connection.</summary>
-    public const string RemoteNotSetUp = "Not set up.";
+    public const string RemoteNotSetUp = "Not set up yet: enter your name, the connection string and the password, then save.";
 
     /// <summary>The status when the password survives a restart.</summary>
     public const string RemotePasswordKept = "The password is kept in this system's protected storage.";
@@ -439,4 +437,44 @@ public static class Strings
     /// <summary>What forgetting the connection does.</summary>
     public const string RemoteRemoveMessage
         = "The saved connection and its password are deleted from this computer. The database itself is not touched.";
+
+    /// <summary>The title of what a backup reports.</summary>
+    public const string BackupTitle = "Backup";
+
+    /// <summary>The button that writes everything to a file.</summary>
+    public const string BackupExport = "Export everything…";
+
+    /// <summary>The button that adds a backup.</summary>
+    public const string BackupImport = "Import a backup…";
+
+    /// <summary>Title of the dialog that asks where to write a backup.</summary>
+    public const string BackupExportTitle = "Export every list and catalog";
+
+    /// <summary>Title of the dialog that asks for a backup.</summary>
+    public const string BackupImportTitle = "Import a backup";
+
+    /// <summary>What a backup is, and what importing one does.</summary>
+    public const string BackupHint =
+        "One JSON file holds every list and catalog of the database in use. Importing adds them to the database in use and replaces nothing — it is also how lists move between this computer and the remote database.";
+
+    /// <summary>The title of what sharing a list reports.</summary>
+    public const string ShareTitle = "Sharing";
+
+    /// <summary>The menu entry that shares a list.</summary>
+    public const string ShareMenu = "Share…";
+
+    /// <summary>The button that shares it.</summary>
+    public const string Share = "Share";
+
+    /// <summary>The menu entry, and the button, that take a list back from everybody.</summary>
+    public const string StopSharing = "Stop sharing";
+
+    /// <summary>The menu entry, and the button, that leave somebody else's list.</summary>
+    public const string Leave = "Leave";
+
+    /// <summary>The answer when the name typed is one's own.</summary>
+    public const string ShareSelf = "That is you: type the other person's name.";
+
+    /// <summary>The answer when the list is somebody else's.</summary>
+    public const string ShareNotOwner = "Only the person who shared this list can share it further.";
 }

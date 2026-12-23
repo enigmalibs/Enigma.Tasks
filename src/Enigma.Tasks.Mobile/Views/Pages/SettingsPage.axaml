@@ -32,25 +32,41 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="title" Text="{x:Static res:Strings.StorageSection}" Margin="4,0" />
-        <Border Classes="card">
+        <TextBlock Classes="title" Text="{x:Static res:Strings.DatabaseSection}" Margin="4,0" />
+        <!-- An import adds lists one by one to the database in use: it must stay the same one meanwhile. -->
+        <Border Classes="card" IsEnabled="{Binding !Backup.IsBusy}">
           <StackPanel Spacing="8">
-            <TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption" Text="{x:Static res:Strings.StorageHint}" TextWrapping="Wrap" />
+            <ToggleSwitch MinHeight="48"
+                          IsChecked="{Binding UseRemote, Mode=TwoWay}"
+                          IsEnabled="{Binding !IsSwitching}"
+                          OffContent="{x:Static res:Strings.DatabaseLocal}"
+                          OnContent="{x:Static res:Strings.DatabaseRemote}"
+                          AutomationProperties.Name="{x:Static res:Strings.DatabaseToggle}" />
+            <TextBlock Classes="caption"
+                       Text="{x:Static res:Strings.DatabaseLocalHint}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding !UseRemote}" />
+            <StackPanel Spacing="8" IsVisible="{Binding UseRemote}">
+              <TextBlock Text="{Binding RemoteSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
+              <Button Classes="outline"
+                      HorizontalAlignment="Stretch"
+                      Command="{Binding RemoteDatabaseCommand}"
+                      Content="{x:Static res:Strings.RemoteOpen}" />
+            </StackPanel>
           </StackPanel>
         </Border>
-      </StackPanel>
-
-      <StackPanel Spacing="8">
-        <TextBlock Classes="title" Text="{x:Static res:Strings.RemoteSection}" Margin="4,0" />
-        <Border Classes="card">
+        <Border Classes="card" IsEnabled="{Binding !IsSwitching}">
           <StackPanel Spacing="8">
-            <TextBlock Text="{Binding RemoteSummary}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.BackupHint}" TextWrapping="Wrap" />
             <Button Classes="outline"
                     HorizontalAlignment="Stretch"
-                    Command="{Binding RemoteDatabaseCommand}"
-                    Content="{x:Static res:Strings.RemoteOpen}" />
+                    Command="{Binding Backup.ExportCommand}"
+                    Content="{x:Static res:Strings.BackupExport}" />
+            <Button Classes="outline"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding Backup.ImportCommand}"
+                    Content="{x:Static res:Strings.BackupImport}" />
           </StackPanel>
         </Border>
       </StackPanel>

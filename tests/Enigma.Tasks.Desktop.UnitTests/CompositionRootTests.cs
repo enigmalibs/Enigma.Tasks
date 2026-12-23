@@ -9,10 +9,12 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,11 +54,14 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<MarkdownListSerializer>());
             Assert.NotNull(provider.GetRequiredService<ListTextReader>());
             Assert.NotNull(provider.GetRequiredService<ISettingsService>());
+            Assert.IsType<ActiveListRepository>(provider.GetRequiredService<IListRepository>());
+            Assert.NotNull(provider.GetRequiredService<IWorkspaceInitializer>());
             Assert.NotNull(provider.GetRequiredService<IWorkspaceStore>());
             Assert.NotNull(provider.GetRequiredService<SaveScheduler>());
             Assert.NotNull(provider.GetRequiredService<ISecretStore>());
             Assert.NotNull(provider.GetRequiredService<IRemoteConnectionTester>());
             Assert.NotNull(provider.GetRequiredService<IRemoteDatabaseService>());
+            Assert.NotNull(provider.GetRequiredService<IBackupService>());
 
             // The six services the control library ships no registration for.
             Assert.NotNull(provider.GetRequiredService<INavigationService>());
@@ -83,7 +88,7 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<CatalogsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<PickItemsPageViewModel>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageViewModel>());
-            Assert.NotNull(provider.GetRequiredService<RemoteDatabaseViewModel>());
+            Assert.NotNull(provider.GetRequiredService<DatabaseViewModel>());
         });
     }
 

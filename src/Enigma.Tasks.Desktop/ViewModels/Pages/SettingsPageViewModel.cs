@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Settings;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
@@ -26,32 +23,29 @@ public sealed class SettingsPageViewModel : PageViewModelBase
 {
     private readonly ISettingsService _settings;
     private readonly DataLocation _location;
-    private readonly ISystemInterop _system;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="settings">What the application remembers.</param>
-    /// <param name="location">Where the database is.</param>
-    /// <param name="system">Opens the folder it is in.</param>
-    /// <param name="remote">The remote database card.</param>
+    /// <param name="location">Where the local database is.</param>
+    /// <param name="database">The database card.</param>
+    /// <param name="backup">The same card's backup commands.</param>
     public SettingsPageViewModel(
         ISettingsService settings,
         DataLocation location,
-        ISystemInterop system,
-        RemoteDatabaseViewModel remote)
+        DatabaseViewModel database,
+        BackupViewModel backup)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(location);
-        ArgumentNullException.ThrowIfNull(system);
-        ArgumentNullException.ThrowIfNull(remote);
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(backup);
 
         _settings = settings;
         _location = location;
-        _system = system;
-        Remote = remote;
-
-        RevealFolderCommand = new RelayCommand(OnRevealFolder);
+        Database = database;
+        Backup = backup;
 
         // Changed is raised wherever the settings file finished being written, which is a
         // thread-pool thread; a binding may only be told about a change from the UI thread.
@@ -85,8 +79,8 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Gets the database the lists are in. The page shows it, because data the user cannot find is data
-    /// they cannot back up.
+    /// Gets the local database's file. The page shows it, because data the user cannot find is data they
+    /// cannot back up.
     /// </summary>
     public string DatabasePath => _location.DatabasePath;
 
@@ -96,9 +90,14 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     public string SettingsPath => _settings.SettingsPath;
 
     /// <summary>
-    /// Gets the form of the remote database card.
+    /// Gets the database card.
     /// </summary>
-    public RemoteDatabaseViewModel Remote { get; }
+    public DatabaseViewModel Database { get; }
+
+    /// <summary>
+    /// Gets the backup commands of the database card.
+    /// </summary>
+    public BackupViewModel Backup { get; }
 
     /// <summary>
     /// Gets the application's version, for the about card.
@@ -106,23 +105,12 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     public string Version
         => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
-    /// <summary>Gets the command that shows the database's folder in the file manager.</summary>
-    public RelayCommand RevealFolderCommand { get; }
-
     /// <inheritdoc />
     public override Task<bool> OnDisappearingAsync()
     {
-        Remote.ForgetTypedSecrets();
+        Database.ForgetTypedSecrets();
 
         return base.OnDisappearingAsync();
-    }
-
-    private void OnRevealFolder()
-    {
-        if (Path.GetDirectoryName(DatabasePath) is { Length: > 0 } folder)
-        {
-            _system.OpenFolder(folder);
-        }
     }
 
     private void OnSettingsChanged() => OnPropertyChanged(nameof(SelectedTheme));

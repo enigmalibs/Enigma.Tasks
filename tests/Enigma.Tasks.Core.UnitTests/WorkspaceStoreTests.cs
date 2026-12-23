@@ -7,6 +7,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Sql;
+using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
 using Xunit;
@@ -197,6 +200,119 @@ public sealed class WorkspaceStoreTests : IDisposable
         await Store.SaveAsync(entry, Token);
         Assert.Empty(await ReloadAsync());
     }
+
+    [Fact]
+    public async Task SaveAsync_AfterSomebodyElseChangedTheList_ThrowsAndWritesNothing()
+    {
+        WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);
+        IWorkspaceStore elsewhere = _workspace.OpenStore();
+        await elsewhere.RenameAsync(Assert.Single(await elsewhere.LoadAsync(Token)), "Their trip", Token);
+
+        _workspace.Operations.AddCategory(entry.List, "Mine");
+        ListChangedElsewhereException refusal = await Assert.ThrowsAsync<ListChangedElsewhereException>(
+            () => Store.SaveAsync(entry, Token));
+
+        Assert.False(refusal.IsGone);
+        Assert.Equal("Someone else changed \"Trip\" in the meantime, so your last change was not saved.", refusal.Message);
+
+        // Still refused: only reading the lists again helps.
+        await Assert.ThrowsAsync<ListChangedElsewhereException>(() => Store.SaveAsync(entry, Token));
+        TaskList stored = Assert.Single(await ReloadAsync()).List;
+        Assert.Equal("Their trip", stored.Name);
+        Assert.Empty(stored.Categories);
+    }
+
+    [Fact]
+    public async Task SaveAsync_AfterSomebodyElseDeletedTheList_SaysItIsGone()
+    {
+        WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);
+        IWorkspaceStore elsewhere = _workspace.OpenStore();
+        await elsewhere.DeleteAsync(Assert.Single(await elsewhere.LoadAsync(Token)), Token);
+
+        ListChangedElsewhereException refusal = await Assert.ThrowsAsync<ListChangedElsewhereException>(
+            () => Store.SaveAsync(entry, Token));
+
+        Assert.True(refusal.IsGone);
+        Assert.Equal("\"Trip\" is not there any more: it was deleted, or is no longer shared with you.", refusal.Message);
+        Assert.Empty(await ReloadAsync());
+    }
+
+    [Fact]
+    public async Task TryRefreshFrom_KeepsAnEntryOnlyWhenTheListIsAsItWas()
+    {
+        WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);
+
+        Assert.True(entry.TryRefreshFrom(Assert.Single(await ReloadAsync())));
+        Assert.False(entry.TryRefreshFrom(await Store.CreateAsync("Trip", Token)));
+
+        // The same content at another version: somebody changed it and changed it back.
+        IWorkspaceStore elsewhere = _workspace.OpenStore();
+        WorkspaceEntry theirs = (await elsewhere.LoadAsync(Token)).Single(stored => stored.Id == entry.Id);
+        await elsewhere.SaveAsync(theirs, Token);
+        Assert.False(entry.TryRefreshFrom(theirs));
+
+        // A change that was never stored.
+        WorkspaceEntry read = (await ReloadAsync()).Single(stored => stored.Id == entry.Id);
+        theirs.List.Name = "Not stored";
+        Assert.False(theirs.TryRefreshFrom(read));
+    }
+
+    [Fact]
+    public async Task ASnapshotAndItsEntry_AreSavedOneAfterTheOther()
+    {
+        WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);
+        entry.List.Name = "Trip 2";
+        WorkspaceEntry snapshot = entry.Snapshot();
+        entry.List.Name = "Trip 3";
+
+        await Store.SaveAsync(snapshot, Token);
+        Assert.Equal("Trip 2", Assert.Single(await ReloadAsync()).List.Name);
+
+        await Store.SaveAsync(entry, Token);
+        Assert.Equal("Trip 3", Assert.Single(await ReloadAsync()).List.Name);
+    }
+
+    [Fact]
+    public async Task SavesOfOneEntry_AtTheSameTime_AllPass()
+    {
+        WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);
+
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => Store.SaveAsync(entry, Token)));
+
+        Assert.Equal("Trip", Assert.Single(await ReloadAsync()).List.Name);
+    }
+
+    [Fact]
+    public async Task Sharing_IsKeptOnTheEntry()
+    {
+        IWorkspaceStore anna = OpenAs("Anna");
+        IWorkspaceStore bob = OpenAs("Bob");
+        await bob.LoadAsync(Token);
+        WorkspaceEntry entry = await anna.CreateAsync("Groceries", Token);
+        Assert.Same(ListSharing.Private, entry.Sharing);
+
+        Assert.Equal(ShareOutcome.UnknownUser, (await anna.ShareAsync(entry, "Zoe", Token)).Outcome);
+        Assert.False(entry.Sharing.IsShared);
+
+        Assert.Equal(ShareOutcome.Shared, (await anna.ShareAsync(entry, "Bob", Token)).Outcome);
+        Assert.Equal(["Bob"], entry.Sharing.Members);
+        Assert.Equal(["Bob"], entry.Snapshot().Sharing.Members);
+
+        WorkspaceEntry theirs = Assert.Single(await bob.LoadAsync(Token));
+        Assert.False(theirs.Sharing.IsOwner);
+        Assert.Equal("Anna", theirs.Sharing.OwnerName);
+        Assert.False(await bob.StopSharingAsync(theirs, Token));
+
+        Assert.True(await anna.StopSharingAsync(entry, Token));
+        Assert.False(entry.Sharing.IsShared);
+        Assert.Empty(await bob.LoadAsync(Token));
+    }
+
+    private IWorkspaceStore OpenAs(string userName)
+        => new WorkspaceStore(
+            new SqlListRepository(new SqliteDatabase(_workspace.Location.DatabasePath, userName)),
+            _workspace.Operations,
+            new ListTextReader(_workspace.Json, new MarkdownListSerializer(_workspace.Operations)));
 
     private Task<IReadOnlyList<WorkspaceEntry>> ReloadAsync() => _workspace.OpenStore().LoadAsync(Token);
 }

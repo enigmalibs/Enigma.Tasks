@@ -53,6 +53,7 @@ public sealed class ListsPageViewModel : ObservableObject
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         NewListFromCatalogCommand = new AsyncRelayCommand(_actions.NewListFromCatalogAsync);
         ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
+        RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
         CatalogsCommand = new AsyncRelayCommand(() => _navigation.PushAsync(ShellPage.Catalogs));
         SettingsCommand = new AsyncRelayCommand(() => _navigation.PushAsync(ShellPage.Settings));
 
@@ -87,6 +88,11 @@ public sealed class ListsPageViewModel : ObservableObject
     /// Gets the command that builds a new list from the items picked in a catalog.
     /// </summary>
     public AsyncRelayCommand NewListFromCatalogCommand { get; }
+
+    /// <summary>
+    /// Gets the command that reads the lists again from the database.
+    /// </summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Gets the command that opens the Catalogs page.
@@ -145,17 +151,64 @@ public sealed class ListsPageViewModel : ObservableObject
     internal Task ExportAsync(ListCardViewModel card) => _actions.ExportAsync(card.Entry);
 
     /// <summary>
+    /// Asks for somebody's name and shares a list with them.
+    /// </summary>
+    /// <param name="card">The list's card.</param>
+    /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
+    internal async Task ShareAsync(ListCardViewModel card)
+    {
+        string? name = await _dialogs.PromptAsync(
+            Format(Strings.ShareWith, card.Name),
+            string.Empty,
+            Strings.Share,
+            Strings.SharePlaceholder);
+
+        if (name is not null)
+        {
+            await _actions.ShareAsync(card.Entry, name);
+            card.Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Asks, then takes a list back from everybody it is shared with.
+    /// </summary>
+    /// <param name="card">The list's card.</param>
+    /// <returns>A task that completes once nobody else has it, or the question was cancelled.</returns>
+    internal async Task StopSharingAsync(ListCardViewModel card)
+    {
+        bool confirmed = await _dialogs.ConfirmAsync(
+            Format(Strings.StopSharingTitle, card.Name),
+            Format(Strings.StopSharingMessage, string.Join(", ", card.Entry.Sharing.Members)),
+            Strings.StopSharing,
+            destructive: true);
+
+        if (confirmed)
+        {
+            await _actions.StopSharingAsync(card.Entry);
+            card.Refresh();
+        }
+    }
+
+    /// <summary>
     /// Asks, then deletes the list.
     /// </summary>
     /// <param name="card">The list's card.</param>
     /// <returns>A task that completes once the list is gone, or the user changed their mind.</returns>
     internal async Task DeleteAsync(ListCardViewModel card)
     {
-        bool confirmed = await _dialogs.ConfirmAsync(
-            string.Format(CultureInfo.CurrentCulture, Strings.DeleteListTitle, card.Entry.List.Name),
-            Strings.DeleteListMessage,
-            Strings.Delete,
-            destructive: true);
+        // The action is the same: the store only takes this person off somebody else's list.
+        bool confirmed = card.IsOwner
+            ? await _dialogs.ConfirmAsync(
+                Format(Strings.DeleteListTitle, card.Name),
+                Strings.DeleteListMessage,
+                Strings.Delete,
+                destructive: true)
+            : await _dialogs.ConfirmAsync(
+                Format(Strings.LeaveTitle, card.Name),
+                Format(Strings.LeaveMessage, card.Entry.Sharing.OwnerName),
+                Strings.Leave,
+                destructive: true);
 
         if (confirmed)
         {
@@ -189,4 +242,7 @@ public sealed class ListsPageViewModel : ObservableObject
 
         IsEmpty = Cards.Count == 0;
     }
+
+    private static string Format(string format, string argument)
+        => string.Format(CultureInfo.CurrentCulture, format, argument);
 }

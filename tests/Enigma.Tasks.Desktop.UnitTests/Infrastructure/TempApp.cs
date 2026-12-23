@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
@@ -13,6 +14,7 @@ using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
@@ -26,12 +28,15 @@ namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 public sealed class TempApp : IDisposable
 {
     private readonly string _installation;
+    private readonly string _serverPath;
 
     /// <summary>
     /// Initialises a new instance and creates the folders.
     /// </summary>
     /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
-    public TempApp(TimeSpan? saveDelay = null)
+    /// <param name="name">Whose lists are read from the remote database.</param>
+    /// <param name="serverPath">What stands in for the remote database; a file of its own by default.</param>
+    public TempApp(TimeSpan? saveDelay = null, string name = "Jo", string? serverPath = null)
     {
         _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
         Root = Path.Combine(_installation, "lists");
@@ -48,15 +53,20 @@ public sealed class TempApp : IDisposable
             Root);
 
         SqliteDatabase database = new(Location.DatabasePath);
-        Repository = new SqliteListRepository(database);
+        Repository = new SqlListRepository(database);
         Settings = new SettingsService(Location);
-        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository);
-        Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
+        _serverPath = serverPath ?? Path.Combine(_installation, "server.db");
+        Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
+        RemoteRepository = new BreakableListRepository(Server);
+        ActiveListRepository active = new(Settings, Repository, RemoteRepository);
+        Store = new WorkspaceStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
         Lists = new ActiveListService(Store, Scheduler, Settings);
-        CatalogStore = new CatalogStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        CatalogStore = new CatalogStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Catalogs = new ActiveCatalogService(CatalogStore, Settings);
         Remote = new RemoteDatabaseService(Settings, Secrets, Tester);
+        Switcher = new DatabaseSwitcher(Settings, Lists, Catalogs);
     }
 
     /// <summary>
@@ -85,9 +95,19 @@ public sealed class TempApp : IDisposable
     public DataLocation Location { get; }
 
     /// <summary>
-    /// Gets the database, for a test that wants to know what was really stored.
+    /// Gets the local database, for a test that wants to know what was really stored.
     /// </summary>
     public IListRepository Repository { get; }
+
+    /// <summary>
+    /// Gets what the remote database holds: a second file stands in for it.
+    /// </summary>
+    public IListRepository Server { get; }
+
+    /// <summary>
+    /// Gets how the application reaches <see cref="Server"/>, for a test that wants that to fail.
+    /// </summary>
+    public BreakableListRepository RemoteRepository { get; }
 
     /// <summary>
     /// Gets what the application runs first.
@@ -140,13 +160,34 @@ public sealed class TempApp : IDisposable
     public IRemoteDatabaseService Remote { get; }
 
     /// <summary>
-    /// Builds the remote database card's form over this installation.
+    /// Gets what moves the application from one database to the other.
+    /// </summary>
+    public IDatabaseSwitcher Switcher { get; }
+
+    /// <summary>
+    /// Installs the application on somebody else's computer, over the same remote database.
+    /// </summary>
+    /// <param name="name">Their name.</param>
+    /// <returns>Their application, to dispose of before this one.</returns>
+    public TempApp OpenServerAs(string name) => new(name: name, serverPath: _serverPath);
+
+    /// <summary>
+    /// Builds the database card over this installation.
     /// </summary>
     /// <param name="infoBar">Where the outcome is recorded.</param>
     /// <param name="dialogs">What the user answers.</param>
-    /// <returns>The form.</returns>
-    public RemoteDatabaseViewModel BuildRemoteForm(IInfoBarService infoBar, IContentDialogService dialogs)
-        => new(Remote, infoBar, dialogs);
+    /// <returns>The card.</returns>
+    public DatabaseViewModel BuildDatabaseCard(IInfoBarService infoBar, IContentDialogService dialogs)
+        => new(Remote, Switcher, infoBar, dialogs);
+
+    /// <summary>
+    /// Builds the backup commands over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The commands.</returns>
+    public BackupViewModel BuildBackup(IFilePicker picker, IInfoBarService infoBar)
+        => new(new BackupService(Store, CatalogStore, Json), picker, Switcher, infoBar);
 
     /// <summary>
     /// Builds the action layer over this installation.
@@ -172,6 +213,21 @@ public sealed class TempApp : IDisposable
     /// <param name="infoBar">Where a deletion is announced.</param>
     /// <returns>The editor.</returns>
     public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, CatalogRules, infoBar);
+
+    /// <summary>
+    /// Opens the same database a second time, as another computer would a shared one.
+    /// </summary>
+    /// <returns>A repository the application knows nothing about.</returns>
+    public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Location.DatabasePath));
+
+    /// <summary>
+    /// Makes the database impossible to open: a folder takes its place.
+    /// </summary>
+    public void BreakDatabase()
+    {
+        File.Delete(Location.DatabasePath);
+        Directory.CreateDirectory(Location.DatabasePath);
+    }
 
     /// <summary>
     /// Reads a list back from the database.

@@ -46,6 +46,14 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task TheName_IsSavedWithTheConnection_Trimmed()
+    {
+        await Open().SaveAsync(_server with { ProfileName = "  Anna " }, Password, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Anna", Open().Current?.ProfileName);
+    }
+
+    [Fact]
     public async Task AnEmptyPassword_KeepsTheOneOfTheSameServer()
     {
         await Open().SaveAsync(_server, Password, TestContext.Current.CancellationToken);
@@ -262,10 +270,10 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
         RemoteDatabaseSettings incomplete = _server with { Database = "" };
 
         Assert.Equal(
-            new RemoteSaveResult(false, false, "Enter the database name."),
+            new RemoteSaveResult(false, false, "The connection string needs the database's name: Database=…"),
             await Open().SaveAsync(incomplete, Password, TestContext.Current.CancellationToken));
         Assert.Equal(
-            new RemoteConnectionResult(RemoteConnectionFailure.InvalidSettings, "Enter the database name."),
+            new RemoteConnectionResult(RemoteConnectionFailure.InvalidSettings, "The connection string needs the database's name: Database=…"),
             await Open().TestAsync(incomplete, Password, TestContext.Current.CancellationToken));
         Assert.Empty(_secrets.Secrets);
         Assert.Empty(_tester.Tried);
@@ -274,7 +282,7 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     [Fact]
     public async Task TheClientKeysPassword_NeverReachesTheSettingsFile()
     {
-        const string Refusal = "Additional parameters cannot set SSL Password: it would be saved in clear.";
+        const string Refusal = "SSL Password cannot be used: it would be saved in clear.";
         RemoteDatabaseSettings withKey = _server with { Parameters = "SSL Certificate=/c.pfx;SSL Password=KEYPASS" };
 
         Assert.Equal(

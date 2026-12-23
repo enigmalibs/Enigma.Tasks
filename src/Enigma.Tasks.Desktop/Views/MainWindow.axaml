@@ -21,6 +21,7 @@
     <KeyBinding Gesture="Ctrl+O" Command="{Binding ImportFileCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding ExportJsonCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding ExportMarkdownCommand}" />
+    <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
   </Window.KeyBindings>
 
   <Panel>

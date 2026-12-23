@@ -17,18 +17,24 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   list made from the items you pick in one, *Save as catalog* on a list, and *Add from a catalog…* on
   the open list.
 - **The phone also imports Markdown lists**, as the desktop does.
-- **A connection to a remote PostgreSQL database**, such as Neon, can be saved and tested from the
-  *Settings* page, on the desktop and on the phone. The lists stay in the local database for now. The
+- **Lists can be kept in a remote PostgreSQL database**, such as Neon, that several devices and people
+  reach: turn it on in the *Database* section of *Settings*, on the desktop and on the phone. The
   password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
-- **A script creates the PostgreSQL tables** for lists and catalogs:
-  `database/postgresql/create-database.sql`. The applications do not use them yet.
+- **A list can be shared**, on the desktop and on the phone, with other people who use the same remote
+  database. Each has a name of their own there, sees their lists and those shared with them, and can
+  change both.
+- **Everything can be exported to one JSON file, and imported again**, from the *Database* section of the
+  settings, on the desktop and on the phone. It backs up whichever database is in use, and moves lists
+  from one to the other.
+- **A script creates the PostgreSQL tables** for lists and catalogs. Run it once, before turning the
+  remote database on: `database/postgresql/create-database.sql`.
 - **The Android application now has the network permission** (`INTERNET`), for that connection only.
   Android grants it at installation, without a question.
 
 ## Breaking Changes
 
-- **The desktop's lists folder is gone**, and with it *Change folder*, *Refresh* and the file names on
-  the lists page. A folder on a synced drive no longer shares lists between machines: export and
+- **The desktop's lists folder is gone**, and with it *Change folder* and the file names on the
+  lists page. A folder on a synced drive no longer shares lists between machines: export and
   import them.
 - The desktop project and its executable are named `Enigma.Tasks.Desktop` instead of
   `Enigma.Tasks.App`. The installer, the `enigma-tasks` command and the launcher entry keep their

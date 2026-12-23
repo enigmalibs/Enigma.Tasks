@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Sqlite;
 
 namespace Enigma.Tasks.Core.Workspace;
 
@@ -25,6 +26,7 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
     private readonly ISettingsService _settings;
     private readonly ILegacyImporter _importer;
     private readonly IListRepository _repository;
+    private readonly SqliteDatabase _database;
 
     /// <summary>
     /// Initialises a new instance.
@@ -32,22 +34,26 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
     /// <param name="location">Where earlier versions kept their files.</param>
     /// <param name="settings">Says which folder was chosen instead, and names files.</param>
     /// <param name="importer">Reads the files into the database.</param>
-    /// <param name="repository">The database.</param>
+    /// <param name="repository">The lists of this machine's database.</param>
+    /// <param name="database">The file they are in; says whether it had to set an earlier version's aside.</param>
     public WorkspaceInitializer(
         DataLocation location,
         ISettingsService settings,
         ILegacyImporter importer,
-        IListRepository repository)
+        IListRepository repository,
+        SqliteDatabase database)
     {
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(importer);
         ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(database);
 
         _location = location;
         _settings = settings;
         _importer = importer;
         _repository = repository;
+        _database = database;
     }
 
     /// <inheritdoc />
@@ -66,7 +72,15 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
                 .ConfigureAwait(false)
             : null;
 
-        IReadOnlyList<WorkspaceProblem> problems = [.. lists.Problems, .. catalogs?.Problems ?? []];
+        List<WorkspaceProblem> problems = [.. lists.Problems, .. catalogs?.Problems ?? []];
+
+        // The imports opened the database, so this is known by now.
+        if (_database.SetAsidePath is { } setAside)
+        {
+            problems.Add(new WorkspaceProblem(
+                setAside,
+                "This database was made by an earlier version of the application and is kept here. A new, empty one was started."));
+        }
 
         // Not only after an import: if the application stopped between the two, this is where the
         // settings catch up.

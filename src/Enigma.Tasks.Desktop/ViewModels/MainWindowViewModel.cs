@@ -11,6 +11,7 @@ using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.ViewModels;
@@ -62,6 +63,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         ExportJsonCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Json));
         ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
         _lists.SaveFailed += OnSaveFailed;
@@ -79,6 +81,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>Gets the command behind Ctrl+Shift+S: write the open list somewhere as Markdown.</summary>
     public AsyncRelayCommand ExportMarkdownCommand { get; }
+
+    /// <summary>Gets the command behind F5: read the lists and the catalogs again.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Gets the navigation service the rail and the content area bind to.
@@ -181,6 +186,19 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
     }
 
+    private async Task OnRefreshAsync()
+    {
+        try
+        {
+            await _lists.RefreshAsync();
+            await _catalogs.RefreshAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+        }
+    }
+
     private static string Describe(IReadOnlyList<WorkspaceProblem> problems)
     {
         WorkspaceProblem first = problems[0];
@@ -193,11 +211,24 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
     {
-        // The scheduler writes on a thread of its own, and the InfoBar is a control.
-        Dispatcher.UIThread.Post(() => _ = ReportAsync(
+        // The scheduler writes on a thread of its own; the InfoBar is a control, and the lists feed others.
+        Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+    }
+
+    private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
+    {
+        if (e.Exception is ListChangedElsewhereException refusal && sender is IActiveListService source)
+        {
+            string message = await source.ReloadAfterAsync(refusal);
+            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+
+            return;
+        }
+
+        await ReportAsync(
             Strings.SaveFailedTitle,
             Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
-            InfoBarSeverity.Error));
+            InfoBarSeverity.Error);
     }
 
     private async Task ReportAsync(string title, string message, InfoBarSeverity severity)

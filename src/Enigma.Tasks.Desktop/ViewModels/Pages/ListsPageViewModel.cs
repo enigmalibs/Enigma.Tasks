@@ -65,6 +65,7 @@ public sealed class ListsPageViewModel : PageViewModelBase
         NewListFromCatalogCommand = new RelayCommand(() => _picking.StartNewList(ShellPage.Lists));
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _lists.EntriesChanged += (_, _) => Rebuild();
         _lists.CurrentChanged += (_, _) => RefreshCards();
@@ -103,6 +104,9 @@ public sealed class ListsPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that imports pasted text.</summary>
     public AsyncRelayCommand PasteListCommand { get; }
+
+    /// <summary>Gets the command that reads the lists and the catalogs again.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Opens a list and shows it.
@@ -172,6 +176,48 @@ public sealed class ListsPageViewModel : PageViewModelBase
     }
 
     /// <summary>
+    /// Asks for somebody's name and shares a list with them.
+    /// </summary>
+    /// <param name="card">The list's card.</param>
+    /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
+    public async Task ShareAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        string? name = await Dialogs.PromptAsync(_dialogs, Messages.ShareWith(card.Name), null, Strings.Share);
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        await _actions.ShareAsync(card.Entry, name.Trim());
+        card.Refresh();
+    }
+
+    /// <summary>
+    /// Asks, then takes a list back from everybody it is shared with.
+    /// </summary>
+    /// <param name="card">The list's card.</param>
+    /// <returns>A task that completes once nobody else has it, or the question was dismissed.</returns>
+    public async Task StopSharingAsync(ListCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            _dialogs,
+            Messages.StopSharingTitle(card.Name),
+            Messages.StopSharingMessage(card.Entry.Sharing.Members),
+            Strings.StopSharing);
+
+        if (confirmed)
+        {
+            await _actions.StopSharingAsync(card.Entry);
+            card.Refresh();
+        }
+    }
+
+    /// <summary>
     /// Asks for confirmation and deletes a list.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
@@ -182,15 +228,31 @@ public sealed class ListsPageViewModel : PageViewModelBase
 
         int items = ListProgress.Of(card.Entry.List).Total;
 
-        bool confirmed = await Dialogs.ConfirmAsync(
-            _dialogs,
-            Strings.ConfirmDeleteListTitle,
-            Messages.ConfirmDeleteList(card.Entry.List.Name, items),
-            Strings.ConfirmDelete);
+        // The action is the same: the store only takes this person off somebody else's list.
+        bool confirmed = card.IsOwner
+            ? await Dialogs.ConfirmAsync(
+                _dialogs,
+                Strings.ConfirmDeleteListTitle,
+                Messages.ConfirmDeleteList(card.Entry.List.Name, items),
+                Strings.ConfirmDelete)
+            : await Dialogs.ConfirmAsync(
+                _dialogs,
+                Messages.LeaveTitle(card.Name),
+                Messages.LeaveMessage(card.Entry.Sharing.OwnerName),
+                Strings.Leave);
 
         if (confirmed)
         {
             await _actions.DeleteAsync(card.Entry);
+        }
+    }
+
+    private async Task OnRefreshAsync()
+    {
+        // One database: when the lists cannot be read, the catalogs would only say it a second time.
+        if (await _actions.RefreshAsync())
+        {
+            await _catalogs.RefreshAsync();
         }
     }
 

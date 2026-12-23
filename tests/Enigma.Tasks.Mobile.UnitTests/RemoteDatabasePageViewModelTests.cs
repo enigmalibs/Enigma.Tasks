@@ -7,8 +7,11 @@ using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,13 +20,24 @@ using Xunit;
 namespace Enigma.Tasks.Mobile.UnitTests;
 
 /// <summary>
-/// The Remote database page: fill in, test, save, remove.
+/// The Remote database page: paste or type a connection, test, save, remove.
 /// </summary>
 public sealed class RemoteDatabasePageViewModelTests : IDisposable
 {
     private const string NeonUri =
         "postgresql://alex:p%40ss%3Bword@ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech/neondb" +
         "?sslmode=require&channel_binding=require";
+
+    private const string Template = "Host=h;Port=5432;Database=d;Username=u;Password=%password%";
+
+    private static readonly RemoteDatabaseSettings _valid = new()
+    {
+        ProfileName = "Jo",
+        Host = "h",
+        Database = "d",
+        Username = "u",
+        PasswordSaved = true,
+    };
 
     private readonly RecordingSecretStore _secrets = new();
     private readonly ScriptedConnectionTester _tester = new();
@@ -53,34 +67,16 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     public void Dispose() => _app.Dispose();
 
     [Fact]
-    public void FillingIn_SpreadsNeonsUriOverTheFieldsAndForgetsIt()
+    public void PastingAnAddress_LeavesTheTemplateAndMovesThePassword()
     {
         Page.ConnectionText = NeonUri;
 
-        Page.FillCommand.Execute(null);
-
-        Assert.Equal("ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech", Page.Host);
-        Assert.Equal("5432", Page.Port);
-        Assert.Equal("neondb", Page.Database);
-        Assert.Equal("alex", Page.Username);
-        Assert.Equal("p@ss;word", Page.Password);
-        Assert.Contains("Require", Page.Parameters, StringComparison.Ordinal);
-        Assert.Empty(Page.ConnectionText);
-        Assert.Empty(_notifications.Shown);
-    }
-
-    [Fact]
-    public void FillingIn_ReportsWhatItLeftOutAndWhatItCannotRead()
-    {
-        Page.ConnectionText = "postgres://u@h/d?foo=bar&baz=1";
-        Page.FillCommand.Execute(null);
-        Page.ConnectionText = "hello";
-        Page.FillCommand.Execute(null);
-
         Assert.Equal(
-            ["Not carried over: foo, baz.", "This is not a connection string this application understands."],
-            _notifications.Shown);
-        Assert.Equal("h", Page.Host);
+            "Host=ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech;Port=5432;Database=neondb;Username=alex;" +
+            "Password=%password%;Channel Binding=Require",
+            Page.ConnectionText);
+        Assert.Equal("p@ss;word", Page.Password);
+        Assert.Empty(_notifications.Shown);
     }
 
     [Theory]
@@ -88,24 +84,89 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
     [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
     [InlineData("Host=h;Database=d;Username=u;SSL Password=KEYPASS", "Not carried over: SSL Password.")]
-    public void FillingIn_WarnsAboutAnUncheckedServerAndWhatItLeftOut(string text, string? warning)
+    public void Pasting_WarnsAboutAnUncheckedServerAndWhatItLeftOut(string text, string? warning)
     {
         Page.ConnectionText = text;
 
-        Page.FillCommand.Execute(null);
-
+        Assert.StartsWith(Template, Page.ConnectionText, StringComparison.Ordinal);
         Assert.Equal(warning is null ? [] : [warning], _notifications.Shown);
+    }
+
+    [Fact]
+    public async Task AStringTypedWithItsPassword_IsLeftAloneUntilItIsSaved()
+    {
+        const string Typed = "Host=h;Database=d;Username=u;Password=hunter2";
+        Page.ProfileName = "Jo";
+
+        for (int length = 1; length <= Typed.Length; length++)
+        {
+            Page.ConnectionText = Typed[..length];
+            Assert.Equal(Typed[..length], Page.ConnectionText);
+        }
+
+        Assert.Empty(Page.Password);
+
+        await Page.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal((Template, ""), (Page.ConnectionText, Page.Password));
+        Assert.Equal(_valid, Saved);
+        Assert.Contains(
+            "\"hunter2\"",
+            _secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("  ", "Host=h;Database=d;Username=u", "Enter your name.")]
+    [InlineData("Jo", "hello", "This is not a connection string this application understands.")]
+    [InlineData("Jo", "Host=h;Port=70000;Database=d;Username=u", "The port must be a number between 1 and 65535.")]
+    [InlineData("Jo", "Host=h;Username=u", "The connection string needs the database's name: Database=…")]
+    public async Task Saving_SaysWhatIsMissing(string name, string text, string expected)
+    {
+        (Page.ProfileName, Page.ConnectionText, Page.Password) = (name, text, "secret");
+
+        await Page.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal([expected], _notifications.Shown);
+        Assert.Null(Saved);
+        Assert.Empty(_secrets.Secrets);
+        Assert.Equal((text, "secret"), (Page.ConnectionText, Page.Password));
+        Assert.Equal(0, _navigation.Backs);
+    }
+
+    [Fact]
+    public async Task Saving_WithoutACheckedServer_SaysSo()
+    {
+        Fill();
+        Page.ConnectionText = Template + ";SSL Mode=Require";
+
+        await Page.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("SSL Mode=Require", Saved?.Parameters);
+        Assert.Equal(["Connection saved. " + Strings.RemoteServerNotChecked], _notifications.Shown);
+    }
+
+    [Fact]
+    public async Task ForgettingWhatWasTyped_ShowsTheSavedConnectionAgain()
+    {
+        await SaveAsync();
+        (Page.ProfileName, Page.ConnectionText) = ("Someone else", "postgres://u:hunter2@elsewhere/d");
+        Assert.Equal("hunter2", Page.Password);
+
+        Page.ForgetTypedSecrets();
+
+        Assert.Equal(("Jo", Template, ""), (Page.ProfileName, Page.ConnectionText, Page.Password));
     }
 
     [Fact]
     public async Task Saving_KeepsTheConnectionAndGoesBack()
     {
-        Assert.Equal("Not set up.", Page.StatusText);
+        Assert.Equal(Strings.RemoteNotSetUp, Page.StatusText);
         Assert.False(Page.RemoveCommand.CanExecute(null));
 
         await SaveAsync();
 
-        Assert.Equal(new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", PasswordSaved = true }, Saved);
+        Assert.Equal(_valid, Saved);
         Assert.Contains(
             "\"secret\"",
             _secrets.Secrets[RemoteDatabaseService.PasswordSecretName],
@@ -122,9 +183,9 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     {
         await SaveAsync();
 
-        Page.Database = "other";
+        Page.ConnectionText = Template.Replace("Database=d", "Database=other", StringComparison.Ordinal);
         await Page.SaveCommand.ExecuteAsync(null);
-        Page.Host = "elsewhere";
+        Page.ConnectionText = Template.Replace("Host=h", "Host=elsewhere", StringComparison.Ordinal);
         await Page.SaveCommand.ExecuteAsync(null);
 
         Assert.Equal("other", Saved?.Database);
@@ -135,19 +196,6 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
             StringComparison.Ordinal);
         Assert.Equal("Enter the password for this server.", _notifications.Shown[^1]);
         Assert.Equal(2, _navigation.Backs);
-    }
-
-    [Fact]
-    public async Task Saving_RefusesAPortThatIsNotOne()
-    {
-        Fill();
-        Page.Port = "abc";
-
-        await Page.SaveCommand.ExecuteAsync(null);
-
-        Assert.Equal(["The port must be a number between 1 and 65535."], _notifications.Shown);
-        Assert.Null(Saved);
-        Assert.Equal(0, _navigation.Backs);
     }
 
     /// <summary>
@@ -162,7 +210,7 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
             services.AddSingleton<INotificationService>(_notifications);
         });
         RemoteDatabasePageViewModel page = app.Get<RemoteDatabasePageViewModel>();
-        (page.Host, page.Database, page.Username, page.Password) = ("h", "d", "u", "secret");
+        (page.ProfileName, page.ConnectionText, page.Password) = ("Jo", Template, "secret");
 
         await page.SaveCommand.ExecuteAsync(null);
 
@@ -201,8 +249,8 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         await Page.RemoveCommand.ExecuteAsync(null);
         Assert.Null(Saved);
         Assert.Empty(_secrets.Secrets);
-        Assert.Empty(Page.Host);
-        Assert.Equal("Not set up.", Page.StatusText);
+        Assert.Equal(("", ""), (Page.ProfileName, Page.ConnectionText));
+        Assert.Equal(Strings.RemoteNotSetUp, Page.StatusText);
         Assert.False(Page.RemoveCommand.CanExecute(null));
         Assert.Equal(2, _navigation.Backs);
     }
@@ -220,7 +268,7 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
             "Nothing was removed: the password is still stored. The storage is broken.",
             _notifications.Shown[^1]);
         Assert.NotNull(Saved);
-        Assert.Equal(("h", "d", "u"), (Page.Host, Page.Database, Page.Username));
+        Assert.Equal(("Jo", Template), (Page.ProfileName, Page.ConnectionText));
         Assert.True(Page.RemoveCommand.CanExecute(null));
         Assert.Equal(1, _navigation.Backs);
 
@@ -232,11 +280,46 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Assert.Equal(2, _navigation.Backs);
     }
 
+    [Fact]
+    public async Task Saving_WhileTheRemoteDatabaseIsInUse_ReadsItsLists()
+    {
+        await _app.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"), TestContext.Current.CancellationToken);
+        _app.RemoteRepository.Failure = "The server could not be reached.";
+        await _app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, TestContext.Current.CancellationToken);
+
+        await SaveAsync();
+        Assert.Equal(["Connection saved. The server could not be reached."], _notifications.Shown);
+
+        _app.RemoteRepository.Failure = null;
+        await SaveAsync();
+        Assert.Equal("Connection saved.", _notifications.Shown[^1]);
+        Assert.Equal("There", Assert.Single(_app.Get<IActiveListService>().Entries).List.Name);
+    }
+
+    [Fact]
+    public async Task Removing_WhileTheRemoteDatabaseIsInUse_StoresWhatWasTypedAndEmptiesTheLists()
+    {
+        await _app.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"), TestContext.Current.CancellationToken);
+        await _app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, TestContext.Current.CancellationToken);
+        await SaveAsync();
+        IActiveListService lists = _app.Get<IActiveListService>();
+        _app.Get<ListOperations>().AddCategory(lists.Entries[0].List, "Habits");
+        lists.Touch(lists.Entries[0]);
+        _dialogs.Answer = true;
+
+        // The settings change once the connection is gone, and with it the way to the server.
+        _app.Get<ISettingsService>().Changed += (_, _) => _app.RemoteRepository.Failure = "The remote database is not set up.";
+        await Page.RemoveCommand.ExecuteAsync(null);
+
+        Assert.Single(Assert.Single(await _app.Server.GetAllAsync(ListKind.List, TestContext.Current.CancellationToken)).List.Categories);
+        Assert.Empty(lists.Entries);
+        Assert.Equal(["Connection saved."], _notifications.Shown);
+    }
+
     private void Fill()
     {
-        Page.Host = " h ";
-        Page.Database = "d";
-        Page.Username = "u";
+        Page.ProfileName = " Jo ";
+        Page.ConnectionText = " Host=h;Database=d;Username=u ";
         Page.Password = "secret";
     }
 
@@ -245,17 +328,6 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Fill();
 
         return Page.SaveCommand.ExecuteAsync(null);
-    }
-
-    private sealed class RecordingNotifications : INotificationService
-    {
-        public List<string> Shown { get; } = [];
-
-        public void Show(string message, string? actionText = null, Action? action = null) => Shown.Add(message);
-
-        public void Dismiss()
-        {
-        }
     }
 
     private sealed class ScriptedDialogs : IDialogService

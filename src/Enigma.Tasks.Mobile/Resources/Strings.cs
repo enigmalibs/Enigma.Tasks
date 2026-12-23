@@ -42,6 +42,12 @@ public static class Strings
     /// <summary>The message shown when a scheduled save failed; {0} is the list, {1} why.</summary>
     public const string SaveFailed = "\"{0}\" could not be saved: {1}";
 
+    /// <summary>The message shown once the lists were read again after a refused save; {0} is why it was refused, as a sentence.</summary>
+    public const string ChangedElsewhere = "{0} The lists were read again.";
+
+    /// <summary>The Lists page's button that reads the lists again from the database.</summary>
+    public const string Refresh = "Refresh";
+
     /// <summary>The Lists page's "new list" button.</summary>
     public const string NewList = "New list";
 
@@ -214,15 +220,21 @@ public static class Strings
     /// <summary>The dark theme choice.</summary>
     public const string ThemeDark = "Dark";
 
-    /// <summary>The storage section's title.</summary>
-    public const string StorageSection = "Your lists";
+    /// <summary>The database section's title.</summary>
+    public const string DatabaseSection = "Database";
 
-    /// <summary>Where the lists and catalogs live; {0} is how many lists there are, {1} how many catalogs.</summary>
-    public const string StorageSummary = "{0} lists and {1} catalogs, kept in this app's private storage on the phone.";
+    /// <summary>The accessible name of the switch between the two databases.</summary>
+    public const string DatabaseToggle = "Use a remote database";
 
-    /// <summary>How to move a list off the phone and back.</summary>
-    public const string StorageHint =
-        "Use \"Export as JSON\" to keep a copy elsewhere, to open a list in Enigma.Tasks on your computer, or to move it to another phone — and \"Import lists\" to bring one in. Uninstalling the app deletes the lists it holds.";
+    /// <summary>What the switch says while the lists are on the phone.</summary>
+    public const string DatabaseLocal = "On this phone";
+
+    /// <summary>What the switch says while the lists are on a server.</summary>
+    public const string DatabaseRemote = "Remote (PostgreSQL)";
+
+    /// <summary>What to know about the lists on the phone.</summary>
+    public const string DatabaseLocalHint =
+        "Your lists are in this app's private storage on the phone. Uninstalling the app deletes them: export what you want to keep.";
 
     /// <summary>The about section's title.</summary>
     public const string AboutSection = "About";
@@ -362,48 +374,36 @@ public static class Strings
     /// <summary>The Remote database page's header.</summary>
     public const string RemoteHeader = "Remote database";
 
-    /// <summary>The Settings page's remote database section.</summary>
-    public const string RemoteSection = "Remote database";
-
     /// <summary>The Settings page's button that opens the Remote database page.</summary>
     public const string RemoteOpen = "Set up";
 
     /// <summary>What the remote database is for.</summary>
     public const string RemoteHint =
-        "A PostgreSQL server such as Neon. Your lists stay on the phone for now: this saves and tests the connection.";
+        "Your lists are in a PostgreSQL database you set up, shared between your devices and with the people who use the same one.";
 
     /// <summary>A saved connection; {0} is the user, {1} the server, {2} the database.</summary>
     public const string RemoteSummary = "{0}@{1}/{2}";
 
-    /// <summary>The accessible name of the box a connection string is pasted into.</summary>
-    public const string RemotePaste = "Connection string";
+    /// <summary>The label of the name the person goes by.</summary>
+    public const string RemoteName = "Your name";
 
-    /// <summary>What a pasted connection string looks like.</summary>
-    public const string RemotePasteHint = "postgresql://user:password@host/database";
+    /// <summary>What the name is for.</summary>
+    public const string RemoteNameHint =
+        "Everyone who uses this database chooses a different name. Use the same one on your phone and your computer to find the same lists.";
 
-    /// <summary>The button that spreads the pasted string over the fields.</summary>
-    public const string RemoteFill = "Fill in";
+    /// <summary>The label of the connection string.</summary>
+    public const string RemoteConnection = "Connection string";
 
-    /// <summary>The label of the host name.</summary>
-    public const string RemoteHost = "Host";
+    /// <summary>What a connection string looks like.</summary>
+    public const string RemoteConnectionExample =
+        "Host=db.example.com;Database=tasks;Username=me;Password=%password%";
 
-    /// <summary>The label of the port.</summary>
-    public const string RemotePort = "Port";
-
-    /// <summary>The label of the database name.</summary>
-    public const string RemoteDatabaseName = "Database";
-
-    /// <summary>The label of the user name.</summary>
-    public const string RemoteUsername = "User name";
+    /// <summary>What happens to the password.</summary>
+    public const string RemoteConnectionHint =
+        "Leave %password% where the password goes: the password itself is typed below and kept by the phone's secure storage, never in this text. A postgresql:// address pasted here is rewritten this way.";
 
     /// <summary>The label of the password.</summary>
     public const string RemotePassword = "Password";
-
-    /// <summary>The label of the additional parameters.</summary>
-    public const string RemoteParameters = "Additional parameters";
-
-    /// <summary>An example of additional parameters.</summary>
-    public const string RemoteParametersHint = "Timeout=15;Channel Binding=Require";
 
     /// <summary>What the empty password box says when a password is saved.</summary>
     public const string RemotePasswordKeep = "Saved. Leave empty to keep it.";
@@ -428,13 +428,13 @@ public static class Strings
 
     /// <summary>The warning when a pasted string asks for less than a checked certificate.</summary>
     public const string RemoteServerNotChecked =
-        "The server's identity will not be checked: see SSL Mode in the additional parameters.";
+        "The server's identity will not be checked: see SSL Mode in the connection string.";
 
     /// <summary>The message when a connection stays because its password could not be deleted; {0} says why.</summary>
     public const string RemoteNotRemoved = "Nothing was removed: the password is still stored. {0}";
 
     /// <summary>The status when there is no connection.</summary>
-    public const string RemoteNotSetUp = "Not set up.";
+    public const string RemoteNotSetUp = "Not set up yet.";
 
     /// <summary>The status when the password survives a restart.</summary>
     public const string RemotePasswordKept = "The password is kept by the phone's secure storage.";
@@ -449,4 +449,91 @@ public static class Strings
     /// <summary>What forgetting the connection does.</summary>
     public const string RemoteRemoveMessage =
         "The saved connection and its password are deleted from this phone. The database itself is not touched.";
+
+    /* ------------------------------------------------------- backup */
+
+    /// <summary>What a backup is, and what importing one does.</summary>
+    public const string BackupHint =
+        "One JSON file holds every list and catalog of the database in use. Importing adds them to the database in use and replaces nothing — it is also how lists move between this phone and the remote database.";
+
+    /// <summary>The button that writes everything to a file.</summary>
+    public const string BackupExport = "Export everything";
+
+    /// <summary>The button that adds a backup.</summary>
+    public const string BackupImport = "Import a backup";
+
+    /// <summary>The message after an export; {0} is how many lists, {1} how many catalogs.</summary>
+    public const string BackupExported = "{0} lists and {1} catalogs exported.";
+
+    /// <summary>The message when an export failed; {0} is why.</summary>
+    public const string BackupExportFailed = "The backup could not be written: {0}";
+
+    /// <summary>The message after an import; {0} is how many lists, {1} how many catalogs.</summary>
+    public const string BackupImported = "{0} lists and {1} catalogs added.";
+
+    /// <summary>The message about a file that could not be imported; {0} is the file, {1} why.</summary>
+    public const string BackupRefused = "{0} could not be imported: {1}";
+
+    /* ------------------------------------------------------- sharing */
+
+    /// <summary>A list card's menu entry that shares the list.</summary>
+    public const string ShareMenu = "Share…";
+
+    /// <summary>The button that shares it.</summary>
+    public const string Share = "Share";
+
+    /// <summary>The hint in the box that asks who to share with.</summary>
+    public const string SharePlaceholder = "Their name";
+
+    /// <summary>The menu entry, and the button, that take a list back from everybody.</summary>
+    public const string StopSharing = "Stop sharing";
+
+    /// <summary>The menu entry, and the button, that leave somebody else's list.</summary>
+    public const string Leave = "Leave";
+
+    /// <summary>The title of the dialog that asks who to share with; {0} is the list.</summary>
+    public const string ShareWith = "Share \"{0}\" with";
+
+    /// <summary>The message once a list is shared; {0} is the list, {1} everybody it is shared with.</summary>
+    public const string SharedWith = "\"{0}\" is now shared with {1}.";
+
+    /// <summary>The message when it already was; {0} is the list, {1} the name as typed.</summary>
+    public const string AlreadyShared = "\"{0}\" is already shared with {1}.";
+
+    /// <summary>The message when nobody has that name; {0} is the name as typed.</summary>
+    public const string ShareUnknown =
+        "Nobody called \"{0}\" uses this database yet. They appear once they have opened Enigma.Tasks with that name on the same remote database.";
+
+    /// <summary>The message when the name typed is one's own.</summary>
+    public const string ShareSelf = "That is you: type the other person's name.";
+
+    /// <summary>The message when the list is somebody else's.</summary>
+    public const string ShareNotOwner = "Only the person who shared this list can share it further.";
+
+    /// <summary>The caption of one's own list that others have too; {0} is who.</summary>
+    public const string SharedWithCaption = "Shared with {0}";
+
+    /// <summary>The caption of somebody else's list; {0} is who shared it.</summary>
+    public const string SharedByCaption = "Shared by {0}";
+
+    /// <summary>The title of the dialog that confirms taking a list back; {0} is the list.</summary>
+    public const string StopSharingTitle = "Stop sharing \"{0}\"?";
+
+    /// <summary>The explanation of that dialog; {0} is everybody it is shared with.</summary>
+    public const string StopSharingMessage = "{0} will no longer see it. It stays in your lists.";
+
+    /// <summary>The message when a list could not be taken back, being somebody else's or gone; {0} is the list.</summary>
+    public const string ListNotYours = "\"{0}\" is not one of your own lists any more.";
+
+    /// <summary>The title of the dialog that confirms leaving a list; {0} is the list.</summary>
+    public const string LeaveTitle = "Leave \"{0}\"?";
+
+    /// <summary>The explanation of that dialog; {0} is who the list belongs to.</summary>
+    public const string LeaveMessage = "It disappears from your lists and stays with {0}, who shared it.";
+
+    /// <summary>The message once a list was left; {0} is the list.</summary>
+    public const string ListLeft = "You left \"{0}\".";
+
+    /// <summary>The message when a list could not be left; {0} is why.</summary>
+    public const string LeaveFailed = "The list could not be left: {0}";
 }

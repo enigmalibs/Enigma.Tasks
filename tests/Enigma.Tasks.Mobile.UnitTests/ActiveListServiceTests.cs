@@ -32,6 +32,50 @@ public sealed class ActiveListServiceTests
     }
 
     [Fact]
+    public async Task ReloadAsync_KeepsTheOpenListOpen_UnlessItIsGone()
+    {
+        using TempApp app = new();
+        app.AddList(TestLists.ReadJudithJson());
+        IActiveListService lists = app.Get<IActiveListService>();
+        await lists.ReloadAsync(TestContext.Current.CancellationToken);
+        WorkspaceEntry before = lists.Entries[0];
+        lists.Open(before);
+
+        await lists.ReloadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(lists.Entries[0], lists.Current);
+        Assert.Equal(before.Id, lists.Current?.Id);
+
+        await app.OpenElsewhere().DeleteAsync(before.Id, TestContext.Current.CancellationToken);
+        await lists.ReloadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(lists.Current);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_StoresAPendingChangeBeforeReading()
+    {
+        using TempApp app = new();
+        app.AddList(TestLists.ReadJudithJson());
+        IActiveListService lists = app.Get<IActiveListService>();
+        await lists.ReloadAsync(TestContext.Current.CancellationToken);
+        WorkspaceEntry open = lists.Entries[0];
+        lists.Open(open);
+        int opened = 0;
+        lists.CurrentChanged += (_, _) => opened++;
+        open.List.Name = "Renommée";
+        lists.Touch();
+
+        await lists.RefreshAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Renommée"], await app.StoredNamesAsync(ListKind.List));
+
+        // Nobody else changed it, so the page showing it has nothing to rebuild.
+        Assert.Same(open, lists.Current);
+        Assert.Equal(0, opened);
+    }
+
+    [Fact]
     public async Task TrackAndForget_KeepTheListsSortedAndCloseAForgottenOpenList()
     {
         using TempApp app = new();

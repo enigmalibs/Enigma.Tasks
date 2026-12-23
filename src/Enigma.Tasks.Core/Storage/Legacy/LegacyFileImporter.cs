@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -7,9 +8,9 @@ using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
-using Microsoft.Data.Sqlite;
 
 namespace Enigma.Tasks.Core.Storage.Legacy;
 
@@ -61,13 +62,15 @@ public sealed class LegacyFileImporter : ILegacyImporter
     {
         ArgumentNullException.ThrowIfNull(folder);
 
-        return Task.Run(() => Import(folder, cancellationToken), cancellationToken);
+        return Task.Run(() => RunAsync(folder, cancellationToken), cancellationToken);
     }
 
-    private LegacyImportResult Import(LegacyFolder folder, CancellationToken cancellationToken)
+    private async Task<LegacyImportResult> RunAsync(LegacyFolder folder, CancellationToken cancellationToken)
     {
-        string kind = SqliteListRepository.KindName(folder.Kind);
-        Dictionary<string, string> imported = _database.Use(connection => ReadRecord(connection, kind));
+        string kind = SqlListRepository.KindName(folder.Kind);
+        Dictionary<string, string> imported = await _database
+            .UseAsync((connection, token) => ReadRecordAsync(connection, kind, token), cancellationToken)
+            .ConfigureAwait(false);
 
         if (imported.Remove(WholeFolder))
         {
@@ -92,7 +95,8 @@ public sealed class LegacyFileImporter : ILegacyImporter
 
                 if (!imported.ContainsKey(Path.GetFileName(path)))
                 {
-                    finished &= ImportFile(path, folder.Kind, kind, imported, problems);
+                    finished &= await ImportFileAsync(path, folder.Kind, kind, imported, problems, cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
         }
@@ -104,25 +108,32 @@ public sealed class LegacyFileImporter : ILegacyImporter
 
         if (finished)
         {
-            _database.Use(connection =>
-            {
-                using SqliteTransaction transaction = connection.BeginTransaction();
-                Record(transaction, kind, WholeFolder, string.Empty);
-                transaction.Commit();
+            await _database.UseAsync(
+                async (connection, token) =>
+                {
+                    DbTransaction transaction = await connection.BeginTransactionAsync(token).ConfigureAwait(false);
 
-                return true;
-            });
+                    await using (transaction.ConfigureAwait(false))
+                    {
+                        await RecordAsync(connection, transaction, kind, WholeFolder, string.Empty, token).ConfigureAwait(false);
+                        await transaction.CommitAsync(token).ConfigureAwait(false);
+                    }
+
+                    return true;
+                },
+                cancellationToken).ConfigureAwait(false);
         }
 
         return new LegacyImportResult(imported, problems, finished);
     }
 
-    private bool ImportFile(
+    private async Task<bool> ImportFileAsync(
         string path,
         ListKind kind,
         string kindName,
         Dictionary<string, string> imported,
-        List<WorkspaceProblem> problems)
+        List<WorkspaceProblem> problems,
+        CancellationToken cancellationToken)
     {
         string name = Path.GetFileName(path);
 
@@ -135,17 +146,28 @@ public sealed class LegacyFileImporter : ILegacyImporter
                 ListOperations.SetAllDone(list, done: false);
             }
 
-            imported[name] = _database.Use(connection =>
-            {
-                string id = Guid.CreateVersion7().ToString();
+            imported[name] = await _database.UseAsync(
+                async (connection, token) =>
+                {
+                    string id = Guid.CreateVersion7().ToString();
 
-                using SqliteTransaction transaction = connection.BeginTransaction();
-                SqliteListRepository.Insert(transaction, id, kind, list);
-                Record(transaction, kindName, name, id);
-                transaction.Commit();
+                    DbTransaction transaction = await connection.BeginTransactionAsync(token).ConfigureAwait(false);
 
-                return id;
-            });
+                    await using (transaction.ConfigureAwait(false))
+                    {
+                        string owner = await SqlListRepository
+                            .EnsureUserAsync(connection, transaction, _database.UserName, token)
+                            .ConfigureAwait(false);
+                        await SqlListRepository
+                            .InsertAsync(connection, transaction, id, kind, owner, list, token)
+                            .ConfigureAwait(false);
+                        await RecordAsync(connection, transaction, kindName, name, id, token).ConfigureAwait(false);
+                        await transaction.CommitAsync(token).ConfigureAwait(false);
+                    }
+
+                    return id;
+                },
+                cancellationToken).ConfigureAwait(false);
 
             return true;
         }
@@ -172,26 +194,48 @@ public sealed class LegacyFileImporter : ILegacyImporter
     private static bool IsUnavailable(Exception exception)
         => exception is UnauthorizedAccessException or (IOException and not ListStorageException);
 
-    private static void Record(SqliteTransaction transaction, string kind, string file, string listId)
-        => SqliteListRepository.Execute(
+    private static Task<int> RecordAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string kind,
+        string file,
+        string listId,
+        CancellationToken cancellationToken)
+        => SqlListRepository.ExecuteAsync(
+            connection,
             transaction,
-            "INSERT INTO legacy_imports (kind, file, list_id) VALUES ($kind, $file, $list);",
-            ("$kind", kind),
-            ("$file", file),
-            ("$list", listId));
+            "INSERT INTO legacy_imports (kind, file, list_id) VALUES (@kind, @file, @list);",
+            cancellationToken,
+            ("@kind", kind),
+            ("@file", file),
+            ("@list", listId));
 
-    private static Dictionary<string, string> ReadRecord(SqliteConnection connection, string kind)
+    private static async Task<Dictionary<string, string>> ReadRecordAsync(
+        DbConnection connection,
+        string kind,
+        CancellationToken cancellationToken)
     {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT file, list_id FROM legacy_imports WHERE kind = $kind;";
-        command.Parameters.AddWithValue("$kind", kind);
-        using SqliteDataReader reader = command.ExecuteReader();
-
         Dictionary<string, string> record = new(StringComparer.Ordinal);
+        DbCommand command = connection.CreateCommand();
 
-        while (reader.Read())
+        await using (command.ConfigureAwait(false))
         {
-            record.Add(reader.GetString(0), reader.GetString(1));
+            command.CommandText = "SELECT file, list_id FROM legacy_imports WHERE kind = @kind;";
+
+            DbParameter parameter = command.CreateParameter();
+            parameter.ParameterName = "@kind";
+            parameter.Value = kind;
+            command.Parameters.Add(parameter);
+
+            DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+
+            await using (reader.ConfigureAwait(false))
+            {
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    record.Add(reader.GetString(0), reader.GetString(1));
+                }
+            }
         }
 
         return record;

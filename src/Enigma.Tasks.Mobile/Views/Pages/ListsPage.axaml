@@ -40,6 +40,13 @@
           </MenuFlyout>
         </Button.Flyout>
       </Button>
+      <Button x:Name="RefreshButton"
+              Classes="icon"
+              Command="{Binding RefreshCommand}"
+              AutomationProperties.Name="{x:Static res:Strings.Refresh}"
+              ToolTip.Tip="{x:Static res:Strings.Refresh}">
+        <ei:Icon Kind="ArrowsClockwise" Size="{StaticResource IconSizeMedium}" />
+      </Button>
       <Button x:Name="CatalogsButton"
               Classes="icon"
               Command="{Binding CatalogsCommand}"
@@ -79,6 +86,19 @@
                                  Classes.complete="{Binding IsComplete}"
                                  Value="{Binding Percent}"
                                  Maximum="100" />
+                    <Grid ColumnDefinitions="Auto,*"
+                          ColumnSpacing="6"
+                          IsVisible="{Binding HasSharingText}">
+                      <ei:Icon Kind="Users"
+                               Size="{StaticResource IconSizeSmall}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+                      <TextBlock Grid.Column="1"
+                                 Classes="caption"
+                                 Text="{Binding SharingText}"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
+                    </Grid>
                   </StackPanel>
                 </Button>
                 <Button Grid.Column="1"
@@ -104,13 +124,27 @@
                           <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
                         </MenuItem.Icon>
                       </MenuItem>
+                      <MenuItem Header="{x:Static res:Strings.ShareMenu}"
+                                Command="{Binding ShareCommand}"
+                                IsVisible="{Binding IsOwner}">
+                        <MenuItem.Icon>
+                          <ei:Icon Kind="UserPlus" Size="{StaticResource IconSizeSmall}" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{x:Static res:Strings.StopSharing}"
+                                Command="{Binding StopSharingCommand}"
+                                IsVisible="{Binding CanStopSharing}">
+                        <MenuItem.Icon>
+                          <ei:Icon Kind="UserMinus" Size="{StaticResource IconSizeSmall}" />
+                        </MenuItem.Icon>
+                      </MenuItem>
                       <MenuItem Header="{x:Static res:Strings.Export}" Command="{Binding ExportCommand}">
                         <MenuItem.Icon>
                           <ei:Icon Kind="Export" Size="{StaticResource IconSizeSmall}" />
                         </MenuItem.Icon>
                       </MenuItem>
                       <Separator />
-                      <MenuItem Header="{x:Static res:Strings.Delete}" Command="{Binding DeleteCommand}">
+                      <MenuItem Header="{Binding DeleteLabel}" Command="{Binding DeleteCommand}">
                         <MenuItem.Icon>
                           <ei:Icon Kind="Trash" Size="{StaticResource IconSizeSmall}" />
                         </MenuItem.Icon>

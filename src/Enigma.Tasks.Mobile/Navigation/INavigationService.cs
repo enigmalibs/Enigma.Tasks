@@ -36,7 +36,8 @@ public interface INavigationService
 
     /// <summary>
     /// Shows a page directly above the root, dropping every page in between — how a flow of several
-    /// pages ends, so Back from the page it lands on returns to the Lists page.
+    /// pages ends, so Back from the page it lands on returns to the Lists page. Given the Lists page, it
+    /// goes back to the root.
     /// </summary>
     /// <param name="page">Which page.</param>
     /// <returns>A task that completes once the page is shown and the stack is trimmed.</returns>

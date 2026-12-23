@@ -15,8 +15,8 @@ public sealed class PostgresConnectionStringTests
         "postgresql://alex:p%40ss%3Bword@ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech/neondb" +
         "?sslmode=require&channel_binding=require";
 
-    private const string UseTheFields =
-        "Additional parameters cannot set the host, the database, the user name or the password: use the fields.";
+    private const string NamedTwice =
+        "The connection's other parameters cannot name the host, the database, the user name or the password a second time.";
 
     private static readonly RemoteDatabaseSettings _valid = new()
     {
@@ -96,12 +96,12 @@ public sealed class PostgresConnectionStringTests
         => Assert.Throws<ArgumentException>(() => PostgresConnectionString.Build(_valid with { Host = "" }, "secret"));
 
     [Theory]
-    [InlineData("", 5432, "d", "u", "Enter the server's host name.")]
-    [InlineData("a b", 5432, "d", "u", "Enter the server's host name.")]
+    [InlineData("", 5432, "d", "u", "The connection string needs the server's host name: Host=…")]
+    [InlineData("a b", 5432, "d", "u", "The connection string needs the server's host name: Host=…")]
     [InlineData("h", 0, "d", "u", "The port must be a number between 1 and 65535.")]
     [InlineData("h", 65536, "d", "u", "The port must be a number between 1 and 65535.")]
-    [InlineData("h", 5432, " ", "u", "Enter the database name.")]
-    [InlineData("h", 5432, "d", "", "Enter the user name.")]
+    [InlineData("h", 5432, " ", "u", "The connection string needs the database's name: Database=…")]
+    [InlineData("h", 5432, "d", "", "The connection string needs the user name: Username=…")]
     [InlineData("h", 5432, "d", "u", null)]
     public void Check_NamesTheFirstProblem(string host, int port, string database, string username, string? expected)
         => Assert.Equal(
@@ -121,14 +121,14 @@ public sealed class PostgresConnectionStringTests
     [InlineData("User Id=bob")]
     [InlineData("Passfile=/x")]
     public void Check_KeepsTheFieldsOutOfTheParameters(string parameters)
-        => Assert.Equal(UseTheFields, PostgresConnectionString.Check(_valid with { Parameters = parameters }));
+        => Assert.Equal(NamedTwice, PostgresConnectionString.Check(_valid with { Parameters = parameters }));
 
     [Theory]
     [InlineData("SSL Password=KEYPASS")]
     [InlineData("SSL Certificate=/c.pfx;sslpassword=KEYPASS")]
     public void Check_RefusesTheClientKeysPassword(string parameters)
         => Assert.Equal(
-            "Additional parameters cannot set SSL Password: it would be saved in clear.",
+            "SSL Password cannot be used: it would be saved in clear.",
             PostgresConnectionString.Check(_valid with { Parameters = parameters }));
 
     [Theory]
@@ -137,7 +137,7 @@ public sealed class PostgresConnectionStringTests
     [InlineData("nonsense")]
     public void Check_ReportsParametersNpgsqlRefuses(string parameters)
         => Assert.StartsWith(
-            "Additional parameters: ",
+            "The connection string: ",
             PostgresConnectionString.Check(_valid with { Parameters = parameters }),
             StringComparison.Ordinal);
 
@@ -254,6 +254,56 @@ public sealed class PostgresConnectionStringTests
     [Fact]
     public void AnImport_DoesNotPrintItsPassword()
         => Assert.DoesNotContain("p@ss;word", Parse(NeonUri).ToString(), StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("db.example.org", 5432, null)]
+    [InlineData("db.example.org", 6543, null)]
+    [InlineData("db.example.org", 5432, "SSL Mode=VerifyCA;Timeout=20")]
+    [InlineData("db.example.org", 5432, "SSL Mode=Require")]
+    [InlineData("/var/run/post;gres", 5432, null)]
+    public void ToTemplate_IsReadBackAsTheSameConnection(string host, int port, string? parameters)
+    {
+        RemoteDatabaseSettings settings = _valid with { Host = host, Port = port, Parameters = parameters };
+
+        string template = PostgresConnectionString.ToTemplate(settings);
+        PostgresConnectionImport import = Parse(template);
+
+        Assert.Contains("Password=%password%", template, StringComparison.Ordinal);
+        Assert.Equal(settings, import.Settings);
+        Assert.Null(import.Password);
+        Assert.Empty(import.Ignored);
+    }
+
+    [Fact]
+    public void ToTemplate_OfNoConnection_IsEmpty()
+        => Assert.Equal("", PostgresConnectionString.ToTemplate(new RemoteDatabaseSettings { ProfileName = "Jo" }));
+
+    [Theory]
+    [InlineData("postgresql://u:%password%@h/d", null)]
+    [InlineData("postgresql://u:%25password%25@h/d", null)]
+    [InlineData("Host=h;Database=d;Username=u;Password=%PASSWORD%", null)]
+    [InlineData("Host=h;Database=d;Username=u;Password=%password", "%password")]
+    [InlineData("postgresql://u:secret@h/d", "secret")]
+    public void TryParse_TakesThePlaceholderForNoPassword(string text, string? expected)
+        => Assert.Equal(expected, Parse(text).Password);
+
+    [Theory]
+    [InlineData("", "postgresql://u:secret@h/d", true)]
+    [InlineData("", "  postgresql://u@h/d", true)]
+    [InlineData("", "Host=h;Password=secret", true)]
+    [InlineData("Host=h;Password=%password%", "Host=h;Password=secret", true)]
+    [InlineData("Host=h;Password=secre", "Host=h;Password=secret", false)]
+    [InlineData("Host=h;Password=secret", "Host=h;Password=secre", false)]
+    [InlineData("", "Host=h;Username=u;Password=%password%", false)]
+    [InlineData("", "Host=h;Username=u;SSL Password=KEYPASS", true)]
+    [InlineData("", "hello", false)]
+    [InlineData("Host=h;Password=secret", "", false)]
+    [InlineData(null, null, false)]
+    public void TryReadPaste_TakesWhatMustNotStayOnScreen(string? before, string? after, bool expected)
+    {
+        Assert.Equal(expected, PostgresConnectionString.TryReadPaste(before, after, out PostgresConnectionImport? import));
+        Assert.Equal(expected, import is not null);
+    }
 
     private static PostgresConnectionImport Parse(string text)
     {

@@ -74,4 +74,28 @@ public interface IListActions
     /// <param name="cancellationToken">Cancels the import.</param>
     /// <returns>The lists added; empty when the user cancelled or nothing could be read.</returns>
     Task<IReadOnlyList<WorkspaceEntry>> ImportAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes what is pending and reads everything again from the database.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns><see langword="false"/> when it could not be read; what is on screen is then left alone.</returns>
+    Task<bool> RefreshAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Shares a list with another person, and says what became of it.
+    /// </summary>
+    /// <param name="entry">The list to share.</param>
+    /// <param name="userName">The other person's name.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns><see langword="true"/> when the other person has the list now, or already had it.</returns>
+    Task<bool> ShareAsync(WorkspaceEntry entry, string userName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops sharing a list with everybody. The caller confirms first; this does not ask.
+    /// </summary>
+    /// <param name="entry">The list to keep to oneself.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns><see langword="true"/> when nobody else has the list any more.</returns>
+    Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default);
 }

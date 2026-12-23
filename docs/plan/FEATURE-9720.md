@@ -1,8 +1,9 @@
 # FEATURE-9720 — Back up and restore as JSON
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-9720-phaseNN-<slug>` (one per phase)
+**Run:** feature/2026-12-23-feature-02e1-plus-3
 
 ## Objective
 
@@ -81,7 +82,7 @@ A missing `lists` or `catalogs` is an empty one. A missing `version` is 1.
 
 ## PHASE01 — Backup file: everything in one JSON
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9720-phase01-backup-file`
 
 Core, plus one registration in each application. Nothing is visible yet.
@@ -125,7 +126,7 @@ nothing.
 
 ## PHASE02 — Desktop: export and import a backup
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9720-phase02-desktop-backup`
 
 1. `src/Enigma.Tasks.Desktop/Services/IFilePicker.cs` and `FilePicker.cs`:
@@ -172,7 +173,7 @@ Acceptance: the suites pass; the two buttons are inside the Database card (read 
 
 ## PHASE03 — Phone: export and import a backup
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9720-phase03-phone-backup`
 
 `Enigma.Tasks.Mobile` only.

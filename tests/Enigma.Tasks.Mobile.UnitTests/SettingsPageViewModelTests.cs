@@ -10,8 +10,12 @@ using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -109,21 +113,68 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
-    public async Task TheStorageSummary_CountsTheListsAndTheCatalogs()
+    public async Task ChoosingTheRemoteDatabase_WithoutAConnection_EmptiesTheListsAndSaysNothing()
     {
-        using TempApp app = new(RecordingNavigation.Register);
-        app.AddList(TestLists.ReadJudithJson());
-        app.AddCatalog(CatalogsPageViewModelTests.Holidays);
-        app.AddCatalog(CatalogsPageViewModelTests.Picnic);
+        using TempApp app = await StartAsync();
+        app.RemoteRepository.Failure = "The remote database is not set up.";
         SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
-        List<string?> changed = [];
-        page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.False(page.UseRemote);
 
-        await app.Get<IActiveListService>().ReloadAsync(TestContext.Current.CancellationToken);
-        await app.Get<IActiveCatalogService>().ReloadAsync(TestContext.Current.CancellationToken);
+        page.UseRemote = true;
+        await page.LastSwitch;
 
-        Assert.Equal("1 lists and 2 catalogs, kept in this app's private storage on the phone.", page.StorageSummary);
-        Assert.Equal(2, changed.Count(name => name == nameof(SettingsPageViewModel.StorageSummary)));
+        Assert.False(page.IsSwitching);
+        Assert.Equal(DatabaseKind.Remote, app.Get<ISettingsService>().Current.Database);
+        Assert.Empty(app.Get<IActiveListService>().Entries);
+        Assert.Empty(Shown(app));
+    }
+
+    [Fact]
+    public async Task ChoosingAServerThatFails_SaysSoOnce_AndTheListsOnThePhoneComeBack()
+    {
+        using TempApp app = await StartAsync();
+        await SetUpAsync(app);
+        app.RemoteRepository.Failure = "The server could not be reached.";
+        SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+
+        page.UseRemote = true;
+        await page.LastSwitch;
+        Assert.True(page.UseRemote);
+        Assert.Equal(["The server could not be reached."], Shown(app));
+
+        page.UseRemote = false;
+        await page.LastSwitch;
+        Assert.Equal(["Here"], app.Get<IActiveListService>().Entries.Select(entry => entry.List.Name));
+        Assert.Single(Shown(app));
+    }
+
+    [Fact]
+    public async Task TheSwitch_IsBusyWhileTheServerIsRead()
+    {
+        using TempApp app = await StartAsync();
+        TaskCompletionSource answer = new();
+        app.RemoteRepository.ReadGate = answer.Task;
+        SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+
+        page.UseRemote = true;
+        Assert.True(page.IsSwitching);
+        answer.SetResult();
+        await page.LastSwitch;
+
+        Assert.False(page.IsSwitching);
+        Assert.Equal(["There"], app.Get<IActiveListService>().Entries.Select(entry => entry.List.Name));
+    }
+
+    [Fact]
+    public async Task TheChoice_IsThereAfterARestart()
+    {
+        using TempApp app = await StartAsync();
+        await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, TestContext.Current.CancellationToken);
+
+        SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+
+        Assert.True(page.UseRemote);
+        Assert.True(page.LastSwitch.IsCompletedSuccessfully);
     }
 
     /// <summary>
@@ -160,7 +211,7 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
             SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
             List<string?> changed = [];
             page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-            Assert.Equal("Not set up.", page.RemoteSummary);
+            Assert.Equal("Not set up yet.", page.RemoteSummary);
 
             await app.Get<IRemoteDatabaseService>().SaveAsync(
                 new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u" },
@@ -181,4 +232,28 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
 
         Assert.Equal([ShellPage.Settings], ((RecordingNavigation)app.Get<INavigationService>()).Pushed);
     }
+
+    /// <summary>
+    /// Starts with one list in each database, and the one on the phone read.
+    /// </summary>
+    private static async Task<TempApp> StartAsync()
+    {
+        TempApp app = new(services =>
+        {
+            RecordingNavigation.Register(services);
+            services.AddSingleton<INotificationService, RecordingNotifications>();
+        });
+        await app.Get<IWorkspaceStore>().CreateAsync("Here");
+        await app.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"));
+        await app.Get<IActiveListService>().ReloadAsync();
+
+        return app;
+    }
+
+    private static Task SetUpAsync(TempApp app)
+        => app.Get<IRemoteDatabaseService>().SaveAsync(
+            new RemoteDatabaseSettings { ProfileName = "Jo", Host = "h", Database = "d", Username = "u" },
+            "secret");
+
+    private static List<string> Shown(TempApp app) => ((RecordingNotifications)app.Get<INotificationService>()).Shown;
 }

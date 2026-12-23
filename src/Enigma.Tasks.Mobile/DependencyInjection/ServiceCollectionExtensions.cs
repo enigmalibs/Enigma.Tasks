@@ -4,6 +4,7 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
@@ -12,6 +13,7 @@ using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,12 +49,30 @@ public static class ServiceCollectionExtensions
                 new AppSettings { Theme = ThemePreference.System }));
 
             services.AddSingleton(provider => new SqliteDatabase(provider.GetRequiredService<DataLocation>().DatabasePath));
-            services.AddSingleton<IListRepository, SqliteListRepository>();
+            services.AddSingleton<PostgresDatabase>();
+            services.AddKeyedSingleton<IListRepository>(
+                DatabaseKind.Local,
+                (provider, _) => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
+            services.AddKeyedSingleton<IListRepository>(
+                DatabaseKind.Remote,
+                (provider, _) => new SqlListRepository(provider.GetRequiredService<PostgresDatabase>()));
+            services.AddSingleton<IListRepository>(provider => new ActiveListRepository(
+                provider.GetRequiredService<ISettingsService>(),
+                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
+                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Remote)));
             services.AddSingleton<ILegacyImporter, LegacyFileImporter>();
-            services.AddSingleton<IWorkspaceInitializer, WorkspaceInitializer>();
+
+            // The local repository, whichever is in use: an earlier version's files are this machine's.
+            services.AddSingleton<IWorkspaceInitializer>(provider => new WorkspaceInitializer(
+                provider.GetRequiredService<DataLocation>(),
+                provider.GetRequiredService<ISettingsService>(),
+                provider.GetRequiredService<ILegacyImporter>(),
+                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
+                provider.GetRequiredService<SqliteDatabase>()));
 
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
             services.AddSingleton<ICatalogStore, CatalogStore>();
+            services.AddSingleton<IBackupService, BackupService>();
             services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
 
             services.AddSingleton<ISecretStore, NoSecretStore>();
@@ -80,6 +100,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IListCatalogActions>(provider => provider.GetRequiredService<ListCatalogActions>());
             services.AddSingleton<IListEditor, ListEditor>();
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<IPickSession, PickSession>();
@@ -98,6 +119,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ListsPageViewModel>();
             services.AddSingleton<ChecklistPageViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
+            services.AddSingleton<BackupViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<CatalogPageViewModel>();
             services.AddSingleton<ChooseCatalogPageViewModel>();

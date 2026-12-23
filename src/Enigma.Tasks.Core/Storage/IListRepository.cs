@@ -10,8 +10,13 @@ namespace Enigma.Tasks.Core.Storage;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Persistence and nothing else: no default names, no copies, no file formats. Those belong to the
-/// workspace store above it, so that another engine only has to answer these four questions.
+/// Persistence and nothing else: no default names, no copies, no file formats, no sentences. Those belong
+/// to the workspace store above it.
+/// </para>
+/// <para>
+/// Everything is done for one person, whom the repository knows: they read and save the lists that are
+/// theirs and those shared with them, and only the owner of a list shares it or removes it for everybody.
+/// Somebody else may be working on the same database, so a save says which version it was made from.
 /// </para>
 /// <para>
 /// Every method throws <see cref="ListStorageException"/> when the engine fails, and either does all of
@@ -39,24 +44,45 @@ public interface IListRepository
     Task InsertAsync(string id, ListKind kind, TaskList list, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Replaces what a list holds.
+    /// Replaces what a list holds, if nobody else has since it was read.
     /// </summary>
     /// <param name="id">Which list.</param>
     /// <param name="list">
     /// What is in it now. It is copied before the method returns, so the caller may go on changing it.
     /// </param>
+    /// <param name="version">The version the change was made to. A new list is at version 1.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>
-    /// <see langword="false"/> when there is no such list, in which case nothing is written: a save that
-    /// was still waiting when its list was deleted must not bring the list back.
+    /// Whether it was saved, in which case the list is now at the next version. Otherwise nothing is
+    /// written: another person's change is never overwritten, and a deleted list is not brought back.
     /// </returns>
-    Task<bool> UpdateAsync(string id, TaskList list, CancellationToken cancellationToken = default);
+    Task<UpdateResult> UpdateAsync(string id, TaskList list, int version, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes a list and everything in it.
+    /// Removes a list: for everybody when it is the caller's own, for the caller alone when it is shared
+    /// with them.
     /// </summary>
     /// <param name="id">Which list.</param>
     /// <param name="cancellationToken">Cancels the removal.</param>
-    /// <returns><see langword="true"/> when there was one to remove.</returns>
+    /// <returns><see langword="true"/> when there was something to remove.</returns>
     Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gives another person a list, to read and to change.
+    /// </summary>
+    /// <param name="id">Which list; the caller must own it.</param>
+    /// <param name="userName">The other person's name, in any case. They must have used this database.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>What became of it.</returns>
+    Task<ShareResult> ShareAsync(string id, string userName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a list back from everybody it is shared with.
+    /// </summary>
+    /// <param name="id">Which list.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>
+    /// <see langword="true"/> when the caller owns the list, which nobody else has any more.
+    /// </returns>
+    Task<bool> StopSharingAsync(string id, CancellationToken cancellationToken = default);
 }

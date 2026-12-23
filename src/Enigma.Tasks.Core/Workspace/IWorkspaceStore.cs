@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
 
 namespace Enigma.Tasks.Core.Workspace;
 
@@ -11,7 +12,7 @@ namespace Enigma.Tasks.Core.Workspace;
 /// The lists the application works on.
 /// </summary>
 /// <remarks>
-/// They are kept in a database, behind <see cref="Storage.IListRepository"/>; what goes in and out as a
+/// They are kept in a database, behind <see cref="IListRepository"/>; what goes in and out as a
 /// file is in the exact format the Listes web app reads and writes.
 /// </remarks>
 public interface IWorkspaceStore
@@ -40,11 +41,15 @@ public interface IWorkspaceStore
     Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores what an entry's list holds now. A list deleted in the meantime stays deleted.
+    /// Stores what an entry's list holds now. A list deleted from here in the meantime stays deleted.
     /// </summary>
     /// <param name="entry">The entry to write.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>A task that completes once the list is stored.</returns>
+    /// <exception cref="ListChangedElsewhereException">
+    /// Somebody else changed or removed the list since it was read. Nothing was written, and nothing will be
+    /// until the lists are read again.
+    /// </exception>
     Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -118,10 +123,27 @@ public interface IWorkspaceStore
     Task<bool> RenameAsync(WorkspaceEntry entry, string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes a list.
+    /// Deletes a list, or leaves it when it is somebody else's.
     /// </summary>
     /// <param name="entry">The entry to delete.</param>
     /// <param name="cancellationToken">Cancels the deletion.</param>
     /// <returns><see langword="true"/> when there was one to delete.</returns>
     Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Shares a list with another person, and notes on the entry who has it now.
+    /// </summary>
+    /// <param name="entry">The entry to share.</param>
+    /// <param name="userName">The other person's name.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>What became of it.</returns>
+    Task<ShareResult> ShareAsync(WorkspaceEntry entry, string userName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stops sharing a list with everybody, and notes it on the entry.
+    /// </summary>
+    /// <param name="entry">The entry to keep to oneself.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns><see langword="true"/> when the list is the caller's own.</returns>
+    Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default);
 }

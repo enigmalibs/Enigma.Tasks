@@ -1,8 +1,6 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Settings;
@@ -52,19 +50,6 @@ public sealed class SettingsPageViewModelTests
         });
     }
 
-    [Fact]
-    public void RevealFolder_ShowsWhereTheDatabaseIs()
-    {
-        Run(context =>
-        {
-            context.Page.RevealFolderCommand.Execute(null);
-
-            Assert.Equal([Path.GetDirectoryName(context.App.Location.DatabasePath)!], context.System.Opened);
-
-            return Task.CompletedTask;
-        });
-    }
-
     private void Run(Func<SettingsContext, Task> body)
         => _avalonia.RunAsync(async () =>
         {
@@ -88,17 +73,14 @@ public sealed class SettingsPageViewModelTests
         public SettingsContext()
         {
             App = new TempApp();
-            System = new RecordingSystemInterop();
             Page = new SettingsPageViewModel(
                 App.Settings,
                 App.Location,
-                System,
-                App.BuildRemoteForm(new RecordingInfoBarService(), new ScriptedContentDialogService()));
+                App.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
+                App.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
         }
 
         public TempApp App { get; }
-
-        public RecordingSystemInterop System { get; }
 
         public SettingsPageViewModel Page { get; }
 

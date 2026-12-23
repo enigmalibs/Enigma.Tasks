@@ -15,6 +15,11 @@ public sealed record RemoteDatabaseSettings
     public const int DefaultPort = 5432;
 
     /// <summary>
+    /// Gets the name the person goes by on that database: it tells their lists from other people's.
+    /// </summary>
+    public string ProfileName { get; init; } = "";
+
+    /// <summary>
     /// Gets the server's host name.
     /// </summary>
     public string Host { get; init; } = "";
