@@ -245,7 +245,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 679 tests
+dotnet test --solution Enigma.Tasks.slnx       # 690 tests
 ```
 
 ```

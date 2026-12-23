@@ -1,6 +1,6 @@
 # FEATURE-3FE9 — One Database section in settings
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-3fe9-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -109,7 +109,7 @@ result.
 
 ## PHASE01 — Connection string with %password%
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase01-password-placeholder`
 
 Core only: `src/Enigma.Tasks.Core/Storage/Remote/PostgresConnectionString.cs` and its tests.

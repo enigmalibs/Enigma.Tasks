@@ -17,6 +17,11 @@ namespace Enigma.Tasks.Core.Storage.Remote;
 /// </remarks>
 public static class PostgresConnectionString
 {
+    /// <summary>
+    /// What stands for the password in a connection string that is shown.
+    /// </summary>
+    public const string PasswordPlaceholder = "%password%";
+
     private const string NotUnderstood = "This is not a connection string this application understands.";
 
     /// <summary>
@@ -30,7 +35,7 @@ public static class PostgresConnectionString
 
         if (string.IsNullOrWhiteSpace(settings.Host) || settings.Host.Any(char.IsWhiteSpace))
         {
-            return "Enter the server's host name.";
+            return "The connection string needs the server's host name: Host=…";
         }
 
         if (settings.Port is < 1 or > 65535)
@@ -40,12 +45,12 @@ public static class PostgresConnectionString
 
         if (string.IsNullOrWhiteSpace(settings.Database))
         {
-            return "Enter the database name.";
+            return "The connection string needs the database's name: Database=…";
         }
 
         if (string.IsNullOrWhiteSpace(settings.Username))
         {
-            return "Enter the user name.";
+            return "The connection string needs the user name: Username=…";
         }
 
         return CheckParameters(settings.Parameters);
@@ -86,6 +91,35 @@ public static class PostgresConnectionString
         }
 
         return builder.ConnectionString;
+    }
+
+    /// <summary>
+    /// Writes a connection as text to show and edit, with <see cref="PasswordPlaceholder"/> where the
+    /// password goes. <see cref="TryParse"/> reads it back.
+    /// </summary>
+    /// <param name="settings">The connection.</param>
+    /// <returns>The text, empty when there is no connection yet. It never holds a password.</returns>
+    public static string ToTemplate(RemoteDatabaseSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        if (string.IsNullOrWhiteSpace(settings.Host))
+        {
+            return "";
+        }
+
+        NpgsqlConnectionStringBuilder builder = new()
+        {
+            Host = settings.Host,
+            Port = settings.Port,
+            Database = settings.Database,
+            Username = settings.Username,
+            Password = PasswordPlaceholder,
+        };
+
+        return string.IsNullOrEmpty(settings.Parameters)
+            ? builder.ConnectionString
+            : builder.ConnectionString + ";" + settings.Parameters;
     }
 
     /// <summary>
@@ -145,7 +179,7 @@ public static class PostgresConnectionString
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException)
         {
-            return "Additional parameters: " + exception.Message;
+            return "The connection string: " + exception.Message;
         }
 
         bool setsAField = parsed.Host is not null ||
@@ -156,12 +190,12 @@ public static class PostgresConnectionString
 
         if (setsAField)
         {
-            return "Additional parameters cannot set the host, the database, the user name or the password: use the fields.";
+            return "The connection's other parameters cannot name the host, the database, the user name or the password a second time.";
         }
 
         // The parameters go to the settings file, which is plain text.
         return parsed.SslPassword is not null
-            ? "Additional parameters cannot set SSL Password: it would be saved in clear."
+            ? "SSL Password cannot be used: it would be saved in clear."
             : null;
     }
 
@@ -200,7 +234,7 @@ public static class PostgresConnectionString
 
         return new PostgresConnectionImport(
             settings,
-            user.Length == 2 ? NullIfEmpty(Uri.UnescapeDataString(user[1])) : null,
+            user.Length == 2 ? ReadPassword(Uri.UnescapeDataString(user[1])) : null,
             ignored);
     }
 
@@ -291,7 +325,8 @@ public static class PostgresConnectionString
             Database = builder.Database ?? "",
             Username = builder.Username ?? "",
         };
-        string? password = NullIfEmpty(builder.Password);
+        bool isTemplate = IsPlaceholder(builder.Password);
+        string? password = ReadPassword(builder.Password);
 
         // The client key's password: there is no safe place for it, so it is left out, and its name is said.
         string[] ignored = builder.SslPassword is null ? [] : ["SSL Password"];
@@ -301,8 +336,9 @@ public static class PostgresConnectionString
             builder.Remove(key);
         }
 
-        // As in a URI: Require does not check the certificate, and the default does.
-        if (builder.SslMode is SslMode.Require)
+        // As in a URI: Require does not check the certificate, and the default does. In a string this
+        // application wrote, somebody chose it: it is the only place left to say so.
+        if (builder.SslMode is SslMode.Require && !isTemplate)
         {
             builder.Remove("SSL Mode");
         }
@@ -312,6 +348,11 @@ public static class PostgresConnectionString
             password,
             ignored);
     }
+
+    private static bool IsPlaceholder(string? text)
+        => string.Equals(text, PasswordPlaceholder, StringComparison.OrdinalIgnoreCase);
+
+    private static string? ReadPassword(string? text) => IsPlaceholder(text) ? null : NullIfEmpty(text);
 
     private static string? NullIfEmpty(string? text) => string.IsNullOrEmpty(text) ? null : text;
 }
