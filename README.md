@@ -216,6 +216,7 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   backups, so a phone restored from one asks for it again.
 - **Back up** in the same section: *Export everything* writes every list and catalog to one file, *Import a
   backup* adds one or more such files. It is the desktop's file: see *Backing up, and moving between databases*.
+- **Share a list** of the remote database with *Share…* in its menu, as on the desktop: see *Sharing a list*.
 
 On the phone, lists and catalogs are in a SQLite database in the application's private storage, so Android asks
 you nothing. The application's one permission, network access, is granted at installation and used only for
@@ -315,7 +316,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 798 tests
+dotnet test --solution Enigma.Tasks.slnx       # 808 tests
 ```
 
 ```

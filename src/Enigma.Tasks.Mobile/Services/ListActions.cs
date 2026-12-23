@@ -170,6 +170,9 @@ public class ListActions : IListActions
 
         string name = entry.List.Name;
 
+        // Somebody else's list is only left: it stays with them.
+        bool isLeaving = !entry.Sharing.IsOwner;
+
         try
         {
             // A save still waiting for this list has nothing left to write once it is gone.
@@ -178,13 +181,13 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(_wording.DeleteFailed, exception.Message);
+            Report(isLeaving ? Strings.LeaveFailed : _wording.DeleteFailed, exception.Message);
 
             return false;
         }
 
         _lists.Forget(entry);
-        Report(Strings.ListDeleted, name);
+        Report(isLeaving ? Strings.ListLeft : Strings.ListDeleted, name);
 
         return true;
     }
@@ -263,6 +266,63 @@ public class ListActions : IListActions
         ReportImport(imported, refused);
 
         return imported;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ShareAsync(
+        WorkspaceEntry entry,
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(userName);
+
+        string list = entry.List.Name;
+        ShareResult result;
+
+        try
+        {
+            result = await _store.ShareAsync(entry, userName, cancellationToken);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            _notifications.Show(exception.Message);
+
+            return false;
+        }
+
+        _notifications.Show(result.Outcome switch
+        {
+            ShareOutcome.Shared => Format(Strings.SharedWith, list, string.Join(", ", entry.Sharing.Members)),
+            ShareOutcome.AlreadyShared => Format(Strings.AlreadyShared, list, userName),
+            ShareOutcome.UnknownUser => Format(Strings.ShareUnknown, userName),
+            ShareOutcome.Self => Strings.ShareSelf,
+            _ => Strings.ShareNotOwner,
+        });
+
+        return result.Sharing is not null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            if (await _store.StopSharingAsync(entry, cancellationToken))
+            {
+                return true;
+            }
+
+            Report(Strings.ListNotYours, entry.List.Name);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            _notifications.Show(exception.Message);
+        }
+
+        return false;
     }
 
     /// <inheritdoc />

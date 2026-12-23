@@ -473,4 +473,67 @@ public static class Strings
 
     /// <summary>The message about a file that could not be imported; {0} is the file, {1} why.</summary>
     public const string BackupRefused = "{0} could not be imported: {1}";
+
+    /* ------------------------------------------------------- sharing */
+
+    /// <summary>A list card's menu entry that shares the list.</summary>
+    public const string ShareMenu = "Share…";
+
+    /// <summary>The button that shares it.</summary>
+    public const string Share = "Share";
+
+    /// <summary>The hint in the box that asks who to share with.</summary>
+    public const string SharePlaceholder = "Their name";
+
+    /// <summary>The menu entry, and the button, that take a list back from everybody.</summary>
+    public const string StopSharing = "Stop sharing";
+
+    /// <summary>The menu entry, and the button, that leave somebody else's list.</summary>
+    public const string Leave = "Leave";
+
+    /// <summary>The title of the dialog that asks who to share with; {0} is the list.</summary>
+    public const string ShareWith = "Share \"{0}\" with";
+
+    /// <summary>The message once a list is shared; {0} is the list, {1} everybody it is shared with.</summary>
+    public const string SharedWith = "\"{0}\" is now shared with {1}.";
+
+    /// <summary>The message when it already was; {0} is the list, {1} the name as typed.</summary>
+    public const string AlreadyShared = "\"{0}\" is already shared with {1}.";
+
+    /// <summary>The message when nobody has that name; {0} is the name as typed.</summary>
+    public const string ShareUnknown =
+        "Nobody called \"{0}\" uses this database yet. They appear once they have opened Enigma.Tasks with that name on the same remote database.";
+
+    /// <summary>The message when the name typed is one's own.</summary>
+    public const string ShareSelf = "That is you: type the other person's name.";
+
+    /// <summary>The message when the list is somebody else's.</summary>
+    public const string ShareNotOwner = "Only the person who shared this list can share it further.";
+
+    /// <summary>The caption of one's own list that others have too; {0} is who.</summary>
+    public const string SharedWithCaption = "Shared with {0}";
+
+    /// <summary>The caption of somebody else's list; {0} is who shared it.</summary>
+    public const string SharedByCaption = "Shared by {0}";
+
+    /// <summary>The title of the dialog that confirms taking a list back; {0} is the list.</summary>
+    public const string StopSharingTitle = "Stop sharing \"{0}\"?";
+
+    /// <summary>The explanation of that dialog; {0} is everybody it is shared with.</summary>
+    public const string StopSharingMessage = "{0} will no longer see it. It stays in your lists.";
+
+    /// <summary>The message when a list could not be taken back, being somebody else's or gone; {0} is the list.</summary>
+    public const string ListNotYours = "\"{0}\" is not one of your own lists any more.";
+
+    /// <summary>The title of the dialog that confirms leaving a list; {0} is the list.</summary>
+    public const string LeaveTitle = "Leave \"{0}\"?";
+
+    /// <summary>The explanation of that dialog; {0} is who the list belongs to.</summary>
+    public const string LeaveMessage = "It disappears from your lists and stays with {0}, who shared it.";
+
+    /// <summary>The message once a list was left; {0} is the list.</summary>
+    public const string ListLeft = "You left \"{0}\".";
+
+    /// <summary>The message when a list could not be left; {0} is why.</summary>
+    public const string LeaveFailed = "The list could not be left: {0}";
 }

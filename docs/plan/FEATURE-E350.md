@@ -1,6 +1,6 @@
 # FEATURE-E350 — Share a list with another person
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-e350-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -142,7 +142,7 @@ not being passwords.
 
 ## PHASE02 — Phone: share, stop sharing, leave
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e350-phase02-phone-sharing`
 
 `Enigma.Tasks.Mobile` only: PHASE01 with the phone's services.

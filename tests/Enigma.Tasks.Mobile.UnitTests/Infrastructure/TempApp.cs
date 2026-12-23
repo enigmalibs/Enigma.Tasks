@@ -10,6 +10,8 @@ using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
+using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Mobile.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -26,13 +28,16 @@ namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 public sealed class TempApp : IDisposable
 {
     private readonly string _installation;
+    private readonly string _serverPath;
     private readonly ServiceProvider _provider;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="configure">Replaces registrations — a test double — after the production ones.</param>
-    public TempApp(Action<IServiceCollection>? configure = null)
+    /// <param name="name">Whose lists are read from the remote database.</param>
+    /// <param name="serverPath">What stands in for the remote database; a file of its own by default.</param>
+    public TempApp(Action<IServiceCollection>? configure = null, string name = "Jo", string? serverPath = null)
     {
         _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-mobile-tests", Guid.NewGuid().ToString("N"));
         Root = Path.Combine(_installation, "lists");
@@ -48,7 +53,8 @@ public sealed class TempApp : IDisposable
         {
             LegacyCatalogsPath = CatalogRoot,
         });
-        Server = new SqlListRepository(new SqliteDatabase(Path.Combine(_installation, "server.db"), "Jo"));
+        _serverPath = serverPath ?? Path.Combine(_installation, "server.db");
+        Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
         RemoteRepository = new BreakableListRepository(Server);
         services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
         configure?.Invoke(services);
@@ -67,6 +73,24 @@ public sealed class TempApp : IDisposable
     /// <param name="services">The collection.</param>
     public static void KeepRealRemote(IServiceCollection services)
         => services.Remove(services.Last(service => Equals(service.ServiceKey, DatabaseKind.Remote)));
+
+    /// <summary>
+    /// Installs the application on two people's phones, over the same remote database: both have opened it
+    /// there, and the first one has a list, <c>Groceries</c>.
+    /// </summary>
+    /// <param name="configure">Replaces registrations, on both.</param>
+    /// <returns>Anna's application and Bob's; dispose of Bob's first.</returns>
+    public static async Task<(TempApp Anna, TempApp Bob)> StartSharedAsync(Action<IServiceCollection>? configure = null)
+    {
+        TempApp anna = new(configure, "Anna");
+        TempApp bob = new(configure, "Bob", anna._serverPath);
+        await bob.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote);
+        await anna.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote);
+        await anna.Get<IWorkspaceStore>().CreateAsync("Groceries");
+        await anna.Get<IActiveListService>().RefreshAsync();
+
+        return (anna, bob);
+    }
 
     /// <summary>
     /// Gets the folder earlier versions kept the lists in.
