@@ -286,6 +286,9 @@ public static class Strings
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public const string SaveFailedTitle = "Save failed";
 
+    /// <summary>Title of the notification shown when a list was changed by somebody else.</summary>
+    public const string ChangedElsewhereTitle = "Changed elsewhere";
+
     /* -------------------------------------------------------------------- catalogs */
 
     /// <summary>The rail's label for the catalogs page.</summary>

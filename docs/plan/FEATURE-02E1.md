@@ -380,7 +380,7 @@ Acceptance:
 
 ## PHASE05 — Reload a list changed elsewhere
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase05-reload-on-conflict`
 
 Both applications. A refused save reloads the lists and says why, instead of failing again on every change.

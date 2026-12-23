@@ -1,6 +1,11 @@
+using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
 using Xunit;
@@ -176,5 +181,123 @@ public sealed class MainWindowViewModelTests
             Assert.Empty(app.Lists.Entries);
             Assert.Equal(InfoBarSeverity.Error, Assert.Single(infoBar.Shown).Severity);
         });
+    }
+
+    /// <summary>
+    /// Trying the same save again could only be refused again, so the lists are read again instead.
+    /// </summary>
+    [Fact]
+    public void AListChangedElsewhere_IsReadAgainAndStaysOpen_WithOneWarning()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip", "Another");
+            WorkspaceEntry stale = app.Lists.Entries.Single(entry => entry.List.Name == "Trip");
+            await app.Lists.OpenAsync(stale);
+            await ChangeElsewhereAsync(app, stale.Id, "Their trip");
+
+            app.Operations.AddCategory(stale.List, "Mine");
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+            await WaitUntil(() => infoBar.Shown.Count > 0);
+
+            WorkspaceEntry open = app.Lists.Current!;
+            Assert.NotSame(stale, open);
+            Assert.Equal(stale.Id, open.Id);
+            Assert.Equal("Their trip", open.List.Name);
+            Assert.Empty(open.List.Categories);
+
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal(InfoBarSeverity.Warning, bar.Severity);
+            Assert.Equal("Changed elsewhere", bar.Title);
+            Assert.Equal(
+                "Someone else changed \"Trip\" in the meantime, so your last change was not saved. The lists were read again.",
+                bar.Message);
+
+            // The one that was read again can be saved.
+            app.Operations.AddCategory(open.List, "Mine");
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+            Assert.Equal("Mine", Assert.Single((await app.StoredAsync(open.Id))!.Categories).Name);
+        });
+    }
+
+    [Fact]
+    public void RenamingAListChangedElsewhere_ReadsItAgain()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+            WorkspaceEntry stale = app.Lists.Current!;
+            await ChangeElsewhereAsync(app, stale.Id, "Their trip");
+
+            Assert.False(await app.BuildActions(new ScriptedFilePicker(), infoBar).RenameAsync(stale, "My trip"));
+
+            Assert.Equal("Their trip", app.Lists.Current?.List.Name);
+            Assert.Equal("Changed elsewhere", Assert.Single(infoBar.Shown).Title);
+        });
+    }
+
+    /// <summary>
+    /// A database that went away in between cannot be read again, and the message does not say it was.
+    /// </summary>
+    [Fact]
+    public void AListChangedElsewhere_WhenTheListsCannotBeReadAgain_SaysOnlyWhatIsTrue()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            await StartWithAsync(app, "Trip");
+            WorkspaceEntry open = app.Lists.Current!;
+            System.IO.File.Delete(app.Location.DatabasePath);
+            System.IO.Directory.CreateDirectory(app.Location.DatabasePath);
+
+            string message = await app.Lists.ReloadAfterAsync(new ListChangedElsewhereException("It changed.", isGone: false));
+
+            Assert.Equal("It changed.", message);
+            Assert.Same(open, app.Lists.Current);
+        });
+    }
+
+    private static async Task<(MainWindowViewModel ViewModel, RecordingInfoBarService InfoBar)> StartWithAsync(
+        TempApp app,
+        params string[] names)
+    {
+        foreach (string name in names)
+        {
+            await app.Store.CreateAsync(name);
+        }
+
+        RecordingInfoBarService infoBar = new();
+        MainWindowViewModel viewModel = new(
+            new RecordingShellNavigation(),
+            app.Lists,
+            infoBar,
+            app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+        await viewModel.InitializeAsync();
+
+        return (viewModel, infoBar);
+    }
+
+    private static async Task ChangeElsewhereAsync(TempApp app, string id, string name)
+    {
+        IListRepository elsewhere = app.OpenElsewhere();
+        StoredList stored = (await elsewhere.GetAllAsync(ListKind.List)).Single(list => list.Id == id);
+        stored.List.Name = name;
+
+        Assert.Equal(UpdateResult.Saved, await elsewhere.UpdateAsync(id, stored.List, stored.Version));
+    }
+
+    private static async Task WaitUntil(Func<bool> condition)
+    {
+        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
+            await Task.Delay(5);
+        }
     }
 }

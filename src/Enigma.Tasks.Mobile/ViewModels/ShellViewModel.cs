@@ -5,8 +5,10 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.ViewModels;
@@ -20,6 +22,7 @@ public sealed class ShellViewModel : ObservableObject
     private readonly IWorkspaceInitializer _initializer;
     private readonly IActiveListService _lists;
     private readonly IActiveCatalogService _catalogs;
+    private readonly INavigationService _navigation;
     private Task? _initialization;
 
     /// <summary>
@@ -30,24 +33,28 @@ public sealed class ShellViewModel : ObservableObject
     /// <param name="catalogs">The catalogs the application knows about.</param>
     /// <param name="dialog">The dialog overlay's state.</param>
     /// <param name="notifications">The snackbar's state.</param>
+    /// <param name="navigation">Leaves the page of a list that is gone.</param>
     public ShellViewModel(
         IWorkspaceInitializer initializer,
         IActiveListService lists,
         IActiveCatalogService catalogs,
         DialogService dialog,
-        NotificationService notifications)
+        NotificationService notifications,
+        INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(initializer);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(dialog);
         ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(navigation);
 
         _initializer = initializer;
         _lists = lists;
         _catalogs = catalogs;
         Dialog = dialog;
         Notifications = notifications;
+        _navigation = navigation;
     }
 
     /// <summary>
@@ -118,8 +125,25 @@ public sealed class ShellViewModel : ObservableObject
     /// background can be waiting on that very thread.
     /// </summary>
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
-        => Dispatcher.UIThread.Post(() => Notifications.Show(
-            Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Message)));
+        => Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+
+    private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
+    {
+        if (e.Exception is not ListChangedElsewhereException refusal || sender is not IActiveListService source)
+        {
+            Notifications.Show(Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Message));
+
+            return;
+        }
+
+        bool wasOpen = source.Current is not null;
+        Notifications.Show(await source.ReloadAfterAsync(refusal));
+
+        if (wasOpen && source.Current is null)
+        {
+            await _navigation.ResetToAsync(ShellPage.Lists);
+        }
+    }
 
     private static string Format(string format, params object[] arguments)
         => string.Format(CultureInfo.CurrentCulture, format, arguments);

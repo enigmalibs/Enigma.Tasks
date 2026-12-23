@@ -179,6 +179,14 @@ public static class Messages
         => string.Create(CultureInfo.CurrentCulture, $"\"{fileName}\": {message}");
 
     /// <summary>
+    /// Says that the lists were read again after a save was refused.
+    /// </summary>
+    /// <param name="message">Why it was refused, as a sentence.</param>
+    /// <returns>The sentences.</returns>
+    public static string Reloaded(string message)
+        => string.Create(CultureInfo.CurrentCulture, $"{message} The lists were read again.");
+
+    /// <summary>
     /// Adds "and N more" to a problem reported for the first of several files.
     /// </summary>
     /// <param name="head">The sentence about the first file, from <see cref="FileProblem"/>.</param>

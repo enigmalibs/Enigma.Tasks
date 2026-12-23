@@ -42,6 +42,9 @@ public static class Strings
     /// <summary>The message shown when a scheduled save failed; {0} is the list, {1} why.</summary>
     public const string SaveFailed = "\"{0}\" could not be saved: {1}";
 
+    /// <summary>The message shown once the lists were read again after a refused save; {0} is why it was refused, as a sentence.</summary>
+    public const string ChangedElsewhere = "{0} The lists were read again.";
+
     /// <summary>The Lists page's "new list" button.</summary>
     public const string NewList = "New list";
 

@@ -8,6 +8,7 @@ using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.Services;
@@ -185,6 +186,13 @@ public class ListActions : IListActions
             }
 
             return true;
+        }
+        catch (ListChangedElsewhereException exception)
+        {
+            string message = await _lists.ReloadAfterAsync(exception, cancellationToken);
+            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+
+            return false;
         }
         catch (Exception exception) when (IsExpected(exception))
         {

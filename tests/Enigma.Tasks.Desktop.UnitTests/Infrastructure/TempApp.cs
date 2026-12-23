@@ -175,6 +175,12 @@ public sealed class TempApp : IDisposable
     public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, CatalogRules, infoBar);
 
     /// <summary>
+    /// Opens the same database a second time, as another computer would a shared one.
+    /// </summary>
+    /// <returns>A repository the application knows nothing about.</returns>
+    public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Location.DatabasePath));
+
+    /// <summary>
     /// Reads a list back from the database.
     /// </summary>
     /// <param name="id">Which list.</param>

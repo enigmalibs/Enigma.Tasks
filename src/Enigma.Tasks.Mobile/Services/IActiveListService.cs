@@ -51,7 +51,7 @@ public interface IActiveListService
     event EventHandler<WorkspaceSaveFailedEventArgs>? SaveFailed;
 
     /// <summary>
-    /// Re-reads the database.
+    /// Re-reads the database, and keeps the open list open when it is still there.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>A task that completes once the lists are there.</returns>

@@ -11,6 +11,7 @@ using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.ViewModels;
@@ -193,11 +194,24 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
     {
-        // The scheduler writes on a thread of its own, and the InfoBar is a control.
-        Dispatcher.UIThread.Post(() => _ = ReportAsync(
+        // The scheduler writes on a thread of its own; the InfoBar is a control, and the lists feed others.
+        Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+    }
+
+    private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
+    {
+        if (e.Exception is ListChangedElsewhereException refusal && sender is IActiveListService source)
+        {
+            string message = await source.ReloadAfterAsync(refusal);
+            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+
+            return;
+        }
+
+        await ReportAsync(
             Strings.SaveFailedTitle,
             Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
-            InfoBarSeverity.Error));
+            InfoBarSeverity.Error);
     }
 
     private async Task ReportAsync(string title, string message, InfoBarSeverity severity)

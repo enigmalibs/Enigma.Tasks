@@ -60,8 +60,10 @@ public class ActiveListService : IActiveListService
         _entries.AddRange(entries);
         EntriesChanged?.Invoke(this, EventArgs.Empty);
 
-        // The entries are new objects: whatever was open is not among them any more.
-        Open(null);
+        // The entries are new objects: the page showing the open list gets the one that took its place,
+        // or nothing when the list is gone.
+        string? open = Current?.Id;
+        Open(_entries.Find(entry => string.Equals(entry.Id, open, StringComparison.Ordinal)));
     }
 
     /// <inheritdoc />

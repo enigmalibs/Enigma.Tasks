@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.Services;
@@ -147,6 +148,12 @@ public class ListActions : IListActions
             _lists.Resort();
 
             return true;
+        }
+        catch (ListChangedElsewhereException exception)
+        {
+            _notifications.Show(await _lists.ReloadAfterAsync(exception, cancellationToken));
+
+            return false;
         }
         catch (Exception exception) when (IsExpected(exception))
         {

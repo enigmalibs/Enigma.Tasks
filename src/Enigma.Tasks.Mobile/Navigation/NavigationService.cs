@@ -79,11 +79,20 @@ public sealed class NavigationService : INavigationService
     /// <inheritdoc />
     /// <remarks>
     /// The page is pushed first and the pages in between removed after, without animation: one
-    /// forward transition, rather than a pop to the root followed by a push.
+    /// forward transition, rather than a pop to the root followed by a push. The Lists page is the root
+    /// itself, so it is returned to rather than shown a second time above itself.
     /// </remarks>
     public async Task ResetToAsync(ShellPage page)
     {
         ShellNavigationPage root = Root;
+
+        if (page == ShellPage.Lists)
+        {
+            await GoBackAsync(root.StackDepth - 1);
+
+            return;
+        }
+
         Page[] between = [.. root.NavigationStack.Skip(1)];
 
         await root.PushAsync(_pages.Create(page));

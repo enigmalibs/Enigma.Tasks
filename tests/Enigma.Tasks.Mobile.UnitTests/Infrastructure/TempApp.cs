@@ -7,6 +7,8 @@ using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Sql;
+using Enigma.Tasks.Core.Storage.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -105,6 +107,12 @@ public sealed class TempApp : IDisposable
     /// <returns>The names.</returns>
     public async Task<IReadOnlyList<string>> StoredNamesAsync(ListKind kind)
         => [.. (await Get<IListRepository>().GetAllAsync(kind)).Select(stored => stored.List.Name).Order(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Opens the same database a second time, as another phone would a shared one.
+    /// </summary>
+    /// <returns>A repository the application knows nothing about.</returns>
+    public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Get<DataLocation>().DatabasePath));
 
     /// <summary>
     /// Makes the database impossible to open: a folder takes its place.
