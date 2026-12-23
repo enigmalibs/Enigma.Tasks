@@ -237,7 +237,7 @@ nothing; the Settings page has one card between *Theme* and *Format* (read the m
 
 ## PHASE04 — Phone: connection string form
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase04-phone-connection-form`
 
 `Enigma.Tasks.Mobile` only: PHASE02 on the Remote database page.

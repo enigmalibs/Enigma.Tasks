@@ -381,35 +381,26 @@ public static class Strings
     /// <summary>A saved connection; {0} is the user, {1} the server, {2} the database.</summary>
     public const string RemoteSummary = "{0}@{1}/{2}";
 
-    /// <summary>The accessible name of the box a connection string is pasted into.</summary>
-    public const string RemotePaste = "Connection string";
+    /// <summary>The label of the name the person goes by.</summary>
+    public const string RemoteName = "Your name";
 
-    /// <summary>What a pasted connection string looks like.</summary>
-    public const string RemotePasteHint = "postgresql://user:password@host/database";
+    /// <summary>What the name is for.</summary>
+    public const string RemoteNameHint =
+        "Everyone who uses this database chooses a different name. Use the same one on your phone and your computer to find the same lists.";
 
-    /// <summary>The button that spreads the pasted string over the fields.</summary>
-    public const string RemoteFill = "Fill in";
+    /// <summary>The label of the connection string.</summary>
+    public const string RemoteConnection = "Connection string";
 
-    /// <summary>The label of the host name.</summary>
-    public const string RemoteHost = "Host";
+    /// <summary>What a connection string looks like.</summary>
+    public const string RemoteConnectionExample =
+        "Host=db.example.com;Database=tasks;Username=me;Password=%password%";
 
-    /// <summary>The label of the port.</summary>
-    public const string RemotePort = "Port";
-
-    /// <summary>The label of the database name.</summary>
-    public const string RemoteDatabaseName = "Database";
-
-    /// <summary>The label of the user name.</summary>
-    public const string RemoteUsername = "User name";
+    /// <summary>What happens to the password.</summary>
+    public const string RemoteConnectionHint =
+        "Leave %password% where the password goes: the password itself is typed below and kept by the phone's secure storage, never in this text. A postgresql:// address pasted here is rewritten this way.";
 
     /// <summary>The label of the password.</summary>
     public const string RemotePassword = "Password";
-
-    /// <summary>The label of the additional parameters.</summary>
-    public const string RemoteParameters = "Additional parameters";
-
-    /// <summary>An example of additional parameters.</summary>
-    public const string RemoteParametersHint = "Timeout=15;Channel Binding=Require";
 
     /// <summary>What the empty password box says when a password is saved.</summary>
     public const string RemotePasswordKeep = "Saved. Leave empty to keep it.";
@@ -434,7 +425,7 @@ public static class Strings
 
     /// <summary>The warning when a pasted string asks for less than a checked certificate.</summary>
     public const string RemoteServerNotChecked =
-        "The server's identity will not be checked: see SSL Mode in the additional parameters.";
+        "The server's identity will not be checked: see SSL Mode in the connection string.";
 
     /// <summary>The message when a connection stays because its password could not be deleted; {0} says why.</summary>
     public const string RemoteNotRemoved = "Nothing was removed: the password is still stored. {0}";
