@@ -57,3 +57,23 @@ completion records live in `docs/done/`.
 | - PHASE07        | [Low] Forget typed secrets on leaving   | DONE   | (in CODE-REVIEW-875C.md)      |
 | - PHASE08        | [Low] Keep secrets out of phone backups | DONE   | (in CODE-REVIEW-875C.md)      |
 | - PHASE09        | [Low] Wipe clear-text buffers           | DONE   | (in CODE-REVIEW-875C.md)      |
+| FEATURE-02E1     | Profiles, sharing and remote storage    | TODO   | docs/plan/FEATURE-02E1.md     |
+| - PHASE01        | Schema 2: users, owners, sharing        | TODO   | (in FEATURE-02E1.md)          |
+| - PHASE02        | One SQL repository for both engines     | TODO   | (in FEATURE-02E1.md)          |
+| - PHASE03        | Sharing and versions in storage         | TODO   | (in FEATURE-02E1.md)          |
+| - PHASE04        | PostgreSQL storage, database choice     | TODO   | (in FEATURE-02E1.md)          |
+| - PHASE05        | Reload a list changed elsewhere         | TODO   | (in FEATURE-02E1.md)          |
+| - PHASE06        | Refresh from the database               | TODO   | (in FEATURE-02E1.md)          |
+| FEATURE-3FE9     | One Database section in settings        | TODO   | docs/plan/FEATURE-3FE9.md     |
+| - PHASE01        | Connection string with %password%       | TODO   | (in FEATURE-3FE9.md)          |
+| - PHASE02        | Desktop: connection string form         | TODO   | (in FEATURE-3FE9.md)          |
+| - PHASE03        | Desktop: one Database section           | TODO   | (in FEATURE-3FE9.md)          |
+| - PHASE04        | Phone: connection string form           | TODO   | (in FEATURE-3FE9.md)          |
+| - PHASE05        | Phone: one Database section             | TODO   | (in FEATURE-3FE9.md)          |
+| FEATURE-9720     | Back up and restore as JSON             | TODO   | docs/plan/FEATURE-9720.md     |
+| - PHASE01        | Backup file: everything in one JSON     | TODO   | (in FEATURE-9720.md)          |
+| - PHASE02        | Desktop: export and import a backup     | TODO   | (in FEATURE-9720.md)          |
+| - PHASE03        | Phone: export and import a backup       | TODO   | (in FEATURE-9720.md)          |
+| FEATURE-E350     | Share a list with another person        | TODO   | docs/plan/FEATURE-E350.md     |
+| - PHASE01        | Desktop: share, stop sharing, leave     | TODO   | (in FEATURE-E350.md)          |
+| - PHASE02        | Phone: share, stop sharing, leave       | TODO   | (in FEATURE-E350.md)          |
