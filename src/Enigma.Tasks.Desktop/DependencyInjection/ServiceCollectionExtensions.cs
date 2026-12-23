@@ -6,6 +6,7 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
@@ -90,6 +91,7 @@ public static class ServiceCollectionExtensions
                 provider.GetRequiredService<SqliteDatabase>()));
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
             services.AddSingleton<ICatalogStore, CatalogStore>();
+            services.AddSingleton<IBackupService, BackupService>();
             services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
 
             services.AddSingleton<ICommandRunner, ProcessCommandRunner>();

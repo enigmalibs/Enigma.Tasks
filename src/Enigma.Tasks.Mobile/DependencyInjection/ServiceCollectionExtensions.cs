@@ -4,6 +4,7 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
@@ -71,6 +72,7 @@ public static class ServiceCollectionExtensions
 
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
             services.AddSingleton<ICatalogStore, CatalogStore>();
+            services.AddSingleton<IBackupService, BackupService>();
             services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
 
             services.AddSingleton<ISecretStore, NoSecretStore>();

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
@@ -47,6 +48,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
         Assert.NotNull(host.Services.GetRequiredService<ISecretStore>());
         Assert.NotNull(host.Services.GetRequiredService<IRemoteConnectionTester>());
         Assert.NotNull(host.Services.GetRequiredService<IRemoteDatabaseService>());
+        Assert.NotNull(host.Services.GetRequiredService<IBackupService>());
     }
 
     [Fact]

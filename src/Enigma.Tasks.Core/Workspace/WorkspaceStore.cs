@@ -292,33 +292,14 @@ public class WorkspaceStore : IWorkspaceStore
     /// </summary>
     /// <param name="source">The stream to read.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The text, a UTF-8 byte-order mark dropped if there was one.</returns>
+    /// <returns>The text.</returns>
     /// <exception cref="ListValidationException">The stream is larger than the bound.</exception>
     private static async Task<string> ReadBoundedAsync(Stream source, CancellationToken cancellationToken)
-    {
-        using MemoryStream buffer = new();
-        byte[] chunk = new byte[81920];
-        int read;
-
-        while ((read = await source.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (buffer.Length + read > MaxImportBytes)
-            {
-                throw new ListValidationException(new ListValidationError(
-                    "file-too-large",
-                    string.Empty,
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        buffer.Position = 0;
-
-        using StreamReader reader = new(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-
-        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-    }
+        => await BoundedText.ReadAsync(source, MaxImportBytes, cancellationToken).ConfigureAwait(false)
+            ?? throw new ListValidationException(new ListValidationError(
+                "file-too-large",
+                string.Empty,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
 }

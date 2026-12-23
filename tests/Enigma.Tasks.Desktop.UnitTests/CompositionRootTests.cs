@@ -9,6 +9,7 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
@@ -60,6 +61,7 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<ISecretStore>());
             Assert.NotNull(provider.GetRequiredService<IRemoteConnectionTester>());
             Assert.NotNull(provider.GetRequiredService<IRemoteDatabaseService>());
+            Assert.NotNull(provider.GetRequiredService<IBackupService>());
 
             // The six services the control library ships no registration for.
             Assert.NotNull(provider.GetRequiredService<INavigationService>());
