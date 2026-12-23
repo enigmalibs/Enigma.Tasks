@@ -105,10 +105,11 @@ public sealed class SqliteListRepository : IListRepository
     {
         Execute(
             transaction,
-            "INSERT INTO lists (id, kind, name) VALUES ($id, $kind, $name);",
+            "INSERT INTO lists (id, kind, name, owner_id, version) VALUES ($id, $kind, $name, $owner, 1);",
             ("$id", id),
             ("$kind", KindName(kind)),
-            ("$name", list.Name));
+            ("$name", list.Name),
+            ("$owner", EnsureLocalUser(transaction)));
 
         InsertContent(transaction, id, list);
     }
@@ -132,6 +133,25 @@ public sealed class SqliteListRepository : IListRepository
         }
 
         return command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Makes sure the local file has its one user, who owns every list in it.
+    /// </summary>
+    /// <param name="transaction">The open transaction.</param>
+    /// <returns>The user's identity.</returns>
+    private static string EnsureLocalUser(SqliteTransaction transaction)
+    {
+        Execute(
+            transaction,
+            "INSERT INTO users (id, name, name_key) VALUES ($id, 'Me', 'me') ON CONFLICT (name_key) DO NOTHING;",
+            ("$id", Guid.CreateVersion7().ToString()));
+
+        using SqliteCommand command = transaction.Connection!.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT id FROM users WHERE name_key = 'me';";
+
+        return (string)command.ExecuteScalar()!;
     }
 
     private static void InsertContent(SqliteTransaction transaction, string listId, TaskList list)

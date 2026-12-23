@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Enigma.Tasks.Core.UnitTests;
@@ -152,6 +153,29 @@ public sealed class WorkspaceInitializerTests : IDisposable
         Assert.Equal(2, problems.Count);
         Assert.Equal(broken, problems[0].Path);
         Assert.Contains("newer version", problems[1].Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADatabaseOfAnEarlierVersion_IsReportedOnce_WhereItIsKept()
+    {
+        using (SqliteConnection connection = new($"Data Source={_workspace.Location.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync(Token);
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE lists (id TEXT); PRAGMA user_version = 1;";
+            await command.ExecuteNonQueryAsync(Token);
+        }
+
+        (_, IReadOnlyList<WorkspaceProblem> problems) = await StartAsync();
+
+        WorkspaceProblem problem = Assert.Single(problems);
+        Assert.Equal(Path.Combine(_workspace.Installation, "tasks.v1.db"), problem.Path);
+        Assert.True(File.Exists(problem.Path));
+        Assert.Contains("earlier version", problem.Message, StringComparison.Ordinal);
+        Assert.Empty(await ListsAsync());
+
+        (_, problems) = await StartAsync();
+        Assert.Empty(problems);
     }
 
     private async Task<(ISettingsService Settings, IReadOnlyList<WorkspaceProblem> Problems)> StartAsync()

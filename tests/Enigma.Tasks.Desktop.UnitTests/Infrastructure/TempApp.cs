@@ -50,7 +50,7 @@ public sealed class TempApp : IDisposable
         SqliteDatabase database = new(Location.DatabasePath);
         Repository = new SqliteListRepository(database);
         Settings = new SettingsService(Location);
-        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository);
+        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
         Store = new WorkspaceStore(Repository, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
         Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
         Lists = new ActiveListService(Store, Scheduler, Settings);

@@ -1,7 +1,7 @@
 namespace Enigma.Tasks.Core.Workspace;
 
 /// <summary>
-/// A file of an earlier version that could not be brought into the database.
+/// A file of an earlier version whose content is not in the database.
 /// </summary>
 /// <param name="Path">The file, or the folder when it is the folder that is out of reach.</param>
 /// <param name="Message">Why, ready to show.</param>

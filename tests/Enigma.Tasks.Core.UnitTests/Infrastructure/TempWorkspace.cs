@@ -132,7 +132,8 @@ public sealed class TempWorkspace : IDisposable
             Location,
             settings,
             new LegacyFileImporter(database, Json),
-            new SqliteListRepository(database));
+            new SqliteListRepository(database),
+            database);
     }
 
     /// <summary>

@@ -14,7 +14,10 @@ public interface IWorkspaceInitializer
     /// named those files at the lists they became.
     /// </summary>
     /// <param name="cancellationToken">Cancels the work; it resumes where it stopped next time.</param>
-    /// <returns>What could not be imported, for the shell to report.</returns>
+    /// <returns>
+    /// What could not be imported, and the earlier version's database when it was set aside, for the shell to
+    /// report.
+    /// </returns>
     /// <remarks>Runs after the settings are loaded and before the first list is.</remarks>
     Task<IReadOnlyList<WorkspaceProblem>> InitializeAsync(CancellationToken cancellationToken = default);
 }

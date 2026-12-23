@@ -1,6 +1,6 @@
 # FEATURE-02E1 — Profiles, sharing and remote storage
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-02e1-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -113,7 +113,7 @@ WorkspaceStore / CatalogStore
 
 ## PHASE01 — Schema 2: users, owners, sharing
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase01-schema-2`
 
 The tables change; the repository only writes the two new columns. Nothing else behaves differently.

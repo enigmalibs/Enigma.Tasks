@@ -11,9 +11,10 @@ namespace Enigma.Tasks.Core.Storage.Sqlite;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The schema is created, or brought up to date, the first time a connection is asked for. Its version
-/// is SQLite's own <c>user_version</c>; a file written by a newer version of the application is refused
-/// rather than half-understood.
+/// The schema is created the first time a connection is asked for, by one script. Its version is SQLite's
+/// own <c>user_version</c>. A file at an earlier version is not converted: it is set aside, under another
+/// name in the same folder, and a new one is started. A file written by a newer version of the application
+/// is refused rather than half-understood.
 /// </para>
 /// <para>
 /// Connections are not pooled. Opening one costs well under a millisecond, writes are seconds apart, and
@@ -23,17 +24,41 @@ namespace Enigma.Tasks.Core.Storage.Sqlite;
 public sealed class SqliteDatabase
 {
     /// <summary>
-    /// The scripts that build the schema; the script at index <c>n</c> takes version <c>n</c> to
-    /// <c>n + 1</c>. A script that has shipped is never edited: a change is a new script.
+    /// The version <see cref="Schema"/> builds, and the only one this application reads and writes. A
+    /// change to the schema is a new version.
     /// </summary>
-    private static readonly string[] Migrations =
-    [
+    internal const int SchemaVersion = 2;
+
+    /// <summary>
+    /// What an empty file is given. The PostgreSQL script holds the same tables: change them together.
+    /// </summary>
+    private const string Schema =
         """
-        CREATE TABLE lists (
-            id   TEXT NOT NULL PRIMARY KEY,
-            kind TEXT NOT NULL CHECK (kind IN ('list', 'catalog')),
-            name TEXT NOT NULL
+        -- Who the lists belong to. The key is the name as it is compared: trimmed and in lower case.
+        CREATE TABLE users (
+            id       TEXT NOT NULL PRIMARY KEY,
+            name     TEXT NOT NULL,
+            name_key TEXT NOT NULL UNIQUE
         );
+
+        CREATE TABLE lists (
+            id       TEXT    NOT NULL PRIMARY KEY,
+            kind     TEXT    NOT NULL CHECK (kind IN ('list', 'catalog')),
+            name     TEXT    NOT NULL,
+            owner_id TEXT    NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+            version  INTEGER NOT NULL
+        );
+
+        CREATE INDEX ix_lists_owner ON lists (owner_id);
+
+        -- Who else sees a list, its owner aside.
+        CREATE TABLE list_members (
+            list_id TEXT NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+            PRIMARY KEY (list_id, user_id)
+        );
+
+        CREATE INDEX ix_list_members_user ON list_members (user_id);
 
         CREATE TABLE categories (
             list_id  TEXT    NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
@@ -64,8 +89,12 @@ public sealed class SqliteDatabase
             list_id TEXT NOT NULL,
             PRIMARY KEY (kind, file)
         );
-        """,
-    ];
+        """;
+
+    /// <summary>
+    /// How many files of one earlier version are kept beside the database before giving up on a name.
+    /// </summary>
+    private const int MaxSetAside = 99;
 
     private readonly Lock _gate = new();
     private readonly string _connectionString;
@@ -95,6 +124,12 @@ public sealed class SqliteDatabase
     /// Gets the database file.
     /// </summary>
     public string Path { get; }
+
+    /// <summary>
+    /// Gets where this run moved the file an earlier version of the application made, or
+    /// <see langword="null"/> when there was none to move.
+    /// </summary>
+    public string? SetAsidePath { get; private set; }
 
     /// <summary>
     /// Does something with an open connection, translating the engine's failures.
@@ -150,29 +185,34 @@ public sealed class SqliteDatabase
                 Directory.CreateDirectory(folder);
             }
 
-            using SqliteConnection connection = Open();
+            int found = ReadVersion();
 
-            // Immediate: a second instance starting at the same moment waits here, then finds the schema
-            // already at its version instead of creating it twice.
-            using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
-
-            int version = ReadVersion(connection, transaction);
-
-            if (version > Migrations.Length)
+            if (found > SchemaVersion)
             {
                 throw new ListStorageException(string.Create(
                     CultureInfo.InvariantCulture,
-                    $"The database \"{Path}\" was written by a newer version of the application (schema {version}; this one reads up to {Migrations.Length})."));
+                    $"The database \"{Path}\" was written by a newer version of the application (schema {found}; this one reads up to {SchemaVersion})."));
             }
 
-            for (int step = version; step < Migrations.Length; step++)
+            if (found is > 0 and < SchemaVersion)
             {
-                using SqliteCommand migrate = connection.CreateCommand();
-                migrate.Transaction = transaction;
-                migrate.CommandText = Migrations[step] + string.Create(
+                SetAsidePath = SetAside(found);
+            }
+
+            using SqliteConnection connection = Open();
+
+            // Immediate: a second instance starting at the same moment waits here, then finds the schema
+            // already there instead of creating it twice.
+            using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+
+            if (ReadVersion(connection, transaction) == 0)
+            {
+                using SqliteCommand create = connection.CreateCommand();
+                create.Transaction = transaction;
+                create.CommandText = Schema + string.Create(
                     CultureInfo.InvariantCulture,
-                    $"\nPRAGMA user_version = {step + 1};");
-                migrate.ExecuteNonQuery();
+                    $"\nPRAGMA user_version = {SchemaVersion};");
+                create.ExecuteNonQuery();
             }
 
             transaction.Commit();
@@ -180,7 +220,57 @@ public sealed class SqliteDatabase
         }
     }
 
-    private static int ReadVersion(SqliteConnection connection, SqliteTransaction transaction)
+    /// <summary>
+    /// Moves an earlier version's file out of the way, keeping it in its folder.
+    /// </summary>
+    /// <param name="version">The version of its schema.</param>
+    /// <returns>Where the file is now.</returns>
+    /// <exception cref="ListStorageException">It could not be moved.</exception>
+    private string SetAside(int version)
+    {
+        string folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path)) ?? string.Empty;
+        string name = System.IO.Path.GetFileNameWithoutExtension(Path);
+        string extension = System.IO.Path.GetExtension(Path);
+
+        try
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                string suffix = attempt == 1
+                    ? string.Create(CultureInfo.InvariantCulture, $".v{version}")
+                    : string.Create(CultureInfo.InvariantCulture, $".v{version}-{attempt}");
+                string destination = System.IO.Path.Combine(folder, name + suffix + extension);
+
+                // On the last name the move itself says that it is taken.
+                if (attempt == MaxSetAside || !System.IO.Path.Exists(destination))
+                {
+                    File.Move(Path, destination);
+
+                    return destination;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ListStorageException(
+                $"The database \"{Path}\" was made by an earlier version and could not be set aside: {exception.Message}",
+                exception);
+        }
+    }
+
+    /// <summary>
+    /// Reads the version of the file's schema, 0 when it has none, on a connection closed before anything
+    /// is done about it: a file that is open cannot be moved everywhere.
+    /// </summary>
+    /// <returns>The version.</returns>
+    private int ReadVersion()
+    {
+        using SqliteConnection connection = Open();
+
+        return ReadVersion(connection, null);
+    }
+
+    private static int ReadVersion(SqliteConnection connection, SqliteTransaction? transaction)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.Transaction = transaction;

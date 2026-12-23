@@ -54,6 +54,9 @@ public sealed partial class PostgresCreationScriptTests : IDisposable
         ];
 
         Assert.Contains("items.list_id key 1", local);
+        Assert.Contains("lists.owner_id", local);
+        Assert.Contains("lists.version", local);
+        Assert.Contains("list_members.user_id key 2", local);
         Assert.Equal(local, ScriptColumns().Order(StringComparer.Ordinal));
     }
 
