@@ -194,12 +194,14 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   three things as the desktop; everything said in *Remote database* above holds here too. The password is
   encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
   backups, so a phone restored from one asks for it again.
+- **Back up** in the same section: *Export everything* writes every list and catalog to one file, *Import a
+  backup* adds one or more such files. It is the desktop's file: see *Backing up, and moving between databases*.
 
 On the phone, lists and catalogs are in a SQLite database in the application's private storage, so Android asks
 you nothing. The application's one permission, network access, is granted at installation and used only for
 the remote database. To move one between the phone and the desktop, export it on one and import it on the other;
 a catalog travels as a list file with nothing ticked. **Uninstalling the application deletes its
-lists**, those of the remote database excepted: export the ones you want to keep first.
+lists**, those of the remote database excepted: *Export everything* first.
 
 An update over version 2 or earlier, which kept one file per list, brings its lists and catalogs into
 the database the first time it starts.
@@ -293,7 +295,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 776 tests
+dotnet test --solution Enigma.Tasks.slnx       # 786 tests
 ```
 
 ```

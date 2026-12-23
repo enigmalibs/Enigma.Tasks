@@ -449,4 +449,28 @@ public static class Strings
     /// <summary>What forgetting the connection does.</summary>
     public const string RemoteRemoveMessage =
         "The saved connection and its password are deleted from this phone. The database itself is not touched.";
+
+    /* ------------------------------------------------------- backup */
+
+    /// <summary>What a backup is, and what importing one does.</summary>
+    public const string BackupHint =
+        "One JSON file holds every list and catalog of the database in use. Importing adds them to the database in use and replaces nothing — it is also how lists move between this phone and the remote database.";
+
+    /// <summary>The button that writes everything to a file.</summary>
+    public const string BackupExport = "Export everything";
+
+    /// <summary>The button that adds a backup.</summary>
+    public const string BackupImport = "Import a backup";
+
+    /// <summary>The message after an export; {0} is how many lists, {1} how many catalogs.</summary>
+    public const string BackupExported = "{0} lists and {1} catalogs exported.";
+
+    /// <summary>The message when an export failed; {0} is why.</summary>
+    public const string BackupExportFailed = "The backup could not be written: {0}";
+
+    /// <summary>The message after an import; {0} is how many lists, {1} how many catalogs.</summary>
+    public const string BackupImported = "{0} lists and {1} catalogs added.";
+
+    /// <summary>The message about a file that could not be imported; {0} is the file, {1} why.</summary>
+    public const string BackupRefused = "{0} could not be imported: {1}";
 }

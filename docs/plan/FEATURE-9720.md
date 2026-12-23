@@ -1,6 +1,6 @@
 # FEATURE-9720 — Back up and restore as JSON
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-9720-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -173,7 +173,7 @@ Acceptance: the suites pass; the two buttons are inside the Database card (read 
 
 ## PHASE03 — Phone: export and import a backup
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9720-phase03-phone-backup`
 
 `Enigma.Tasks.Mobile` only.

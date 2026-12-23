@@ -21,7 +21,8 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   reach: turn it on in the *Database* section of *Settings*, on the desktop and on the phone. The
   password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
 - **Everything can be exported to one JSON file, and imported again**, from the *Database* section of the
-  desktop's settings. It backs up whichever database is in use, and moves lists from one to the other.
+  settings, on the desktop and on the phone. It backs up whichever database is in use, and moves lists
+  from one to the other.
 - **A script creates the PostgreSQL tables** for lists and catalogs. Run it once, before turning the
   remote database on: `database/postgresql/create-database.sql`.
 - **The Android application now has the network permission** (`INTERNET`), for that connection only.

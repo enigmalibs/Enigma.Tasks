@@ -119,6 +119,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ListsPageViewModel>();
             services.AddSingleton<ChecklistPageViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
+            services.AddSingleton<BackupViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<CatalogPageViewModel>();
             services.AddSingleton<ChooseCatalogPageViewModel>();

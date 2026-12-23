@@ -34,20 +34,24 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <param name="navigation">Opens the Remote database page.</param>
     /// <param name="switcher">Says which database is in use, and changes it.</param>
     /// <param name="notifications">Where a database that cannot be read is reported.</param>
+    /// <param name="backup">The backup commands.</param>
     public SettingsPageViewModel(
         ISettingsService settings,
         INavigationService navigation,
         IDatabaseSwitcher switcher,
-        INotificationService notifications)
+        INotificationService notifications,
+        BackupViewModel backup)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(backup);
 
         _settings = settings;
         _switcher = switcher;
         _notifications = notifications;
+        Backup = backup;
         UseRemote = IsRemoteInUse;
 
         RemoteDatabaseCommand = new AsyncRelayCommand(() => navigation.PushAsync(ShellPage.RemoteDatabase));
@@ -120,6 +124,11 @@ public sealed class SettingsPageViewModel : ObservableObject
     public string RemoteSummary => _settings.Current.RemoteDatabase is { } remote
         ? RemoteDatabasePageViewModel.Summarise(remote)
         : Strings.RemoteNotSetUp;
+
+    /// <summary>
+    /// Gets the backup commands, which work on the database in use.
+    /// </summary>
+    public BackupViewModel Backup { get; }
 
     /// <summary>Gets the command that opens the Remote database page.</summary>
     public AsyncRelayCommand RemoteDatabaseCommand { get; }
