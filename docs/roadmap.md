@@ -60,7 +60,7 @@ completion records live in `docs/done/`.
 | FEATURE-02E1     | Profiles, sharing and remote storage    | IN PROGRESS | docs/plan/FEATURE-02E1.md     |
 | - PHASE01        | Schema 2: users, owners, sharing        | DONE        | (in FEATURE-02E1.md)          |
 | - PHASE02        | One SQL repository for both engines     | DONE        | (in FEATURE-02E1.md)          |
-| - PHASE03        | Sharing and versions in storage         | TODO        | (in FEATURE-02E1.md)          |
+| - PHASE03        | Sharing and versions in storage         | DONE        | (in FEATURE-02E1.md)          |
 | - PHASE04        | PostgreSQL storage, database choice     | TODO        | (in FEATURE-02E1.md)          |
 | - PHASE05        | Reload a list changed elsewhere         | TODO        | (in FEATURE-02E1.md)          |
 | - PHASE06        | Refresh from the database               | TODO        | (in FEATURE-02E1.md)          |

@@ -245,7 +245,7 @@ Acceptance:
 
 ## PHASE03 — Sharing and versions in storage
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase03-sharing-versions`
 
 Core only. The repository can share a list and refuses a stale save; the store turns that into an exception

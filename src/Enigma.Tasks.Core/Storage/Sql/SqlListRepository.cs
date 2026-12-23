@@ -36,7 +36,7 @@ public sealed class SqlListRepository : IListRepository
     /// The lists <c>@user</c> sees, <c>l</c> being the list: their own, and those shared with them.
     /// </summary>
     private const string Visible =
-        "(l.owner_id = @user OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id AND m.user_id = @user))";
+        "(l.owner_id = @user OR EXISTS (SELECT 1 FROM list_members own WHERE own.list_id = l.id AND own.user_id = @user))";
 
     private readonly IListDatabase _database;
 
@@ -78,7 +78,11 @@ public sealed class SqlListRepository : IListRepository
     }
 
     /// <inheritdoc />
-    public Task<bool> UpdateAsync(string id, TaskList list, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Two saves of one version cannot both pass: the second one waits for the row, then finds it at the
+    /// next version.
+    /// </remarks>
+    public Task<UpdateResult> UpdateAsync(string id, TaskList list, int version, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(list);
@@ -93,18 +97,27 @@ public sealed class SqlListRepository : IListRepository
                     connection,
                     transaction,
                     """
-                    UPDATE lists SET name = @name
-                    WHERE id = @id
-                      AND (owner_id = @user OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = lists.id AND m.user_id = @user));
+                    UPDATE lists SET name = @name, version = version + 1
+                    WHERE id = @id AND version = @version
+                      AND (owner_id = @user OR EXISTS (SELECT 1 FROM list_members own WHERE own.list_id = lists.id AND own.user_id = @user));
                     """,
                     token,
                     ("@name", snapshot.Name),
                     ("@id", id),
+                    ("@version", version),
                     ("@user", user)).ConfigureAwait(false);
 
                 if (updated == 0)
                 {
-                    return false;
+                    return await ExistsAsync(
+                        connection,
+                        transaction,
+                        $"SELECT COUNT(*) FROM lists l WHERE l.id = @id AND {Visible};",
+                        token,
+                        ("@id", id),
+                        ("@user", user)).ConfigureAwait(false)
+                        ? UpdateResult.Changed
+                        : UpdateResult.Gone;
                 }
 
                 await ExecuteAsync(
@@ -115,7 +128,7 @@ public sealed class SqlListRepository : IListRepository
                     ("@id", id)).ConfigureAwait(false);
                 await InsertContentAsync(connection, transaction, id, snapshot, token).ConfigureAwait(false);
 
-                return true;
+                return UpdateResult.Saved;
             },
             cancellationToken);
     }
@@ -127,13 +140,102 @@ public sealed class SqlListRepository : IListRepository
 
         return InTransactionAsync(
             IsolationLevel.Unspecified,
-            async (connection, transaction, user, token) => await ExecuteAsync(
-                connection,
-                transaction,
-                "DELETE FROM lists WHERE id = @id AND owner_id = @user;",
-                token,
-                ("@id", id),
-                ("@user", user)).ConfigureAwait(false) > 0,
+            async (connection, transaction, user, token) =>
+            {
+                int deleted = await ExecuteAsync(
+                    connection,
+                    transaction,
+                    "DELETE FROM lists WHERE id = @id AND owner_id = @user;",
+                    token,
+                    ("@id", id),
+                    ("@user", user)).ConfigureAwait(false);
+
+                if (deleted == 0)
+                {
+                    // Not their own: what a member removes is their own share in it.
+                    deleted = await ExecuteAsync(
+                        connection,
+                        transaction,
+                        "DELETE FROM list_members WHERE list_id = @id AND user_id = @user;",
+                        token,
+                        ("@id", id),
+                        ("@user", user)).ConfigureAwait(false);
+                }
+
+                return deleted > 0;
+            },
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<ShareResult> ShareAsync(string id, string userName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentNullException.ThrowIfNull(userName);
+
+        return InTransactionAsync(
+            IsolationLevel.Unspecified,
+            async (connection, transaction, user, token) =>
+            {
+                if (!await OwnsAsync(connection, transaction, id, user, token).ConfigureAwait(false))
+                {
+                    return new ShareResult(ShareOutcome.NotOwner, null);
+                }
+
+                object? member = await ScalarAsync(
+                    connection,
+                    transaction,
+                    "SELECT id FROM users WHERE name_key = @key;",
+                    token,
+                    ("@key", Profiles.Key(userName))).ConfigureAwait(false);
+
+                if (member is not string memberId)
+                {
+                    return new ShareResult(ShareOutcome.UnknownUser, null);
+                }
+
+                if (memberId == user)
+                {
+                    return new ShareResult(ShareOutcome.Self, null);
+                }
+
+                int added = await ExecuteAsync(
+                    connection,
+                    transaction,
+                    "INSERT INTO list_members (list_id, user_id) VALUES (@id, @member) ON CONFLICT (list_id, user_id) DO NOTHING;",
+                    token,
+                    ("@id", id),
+                    ("@member", memberId)).ConfigureAwait(false);
+
+                return new ShareResult(
+                    added > 0 ? ShareOutcome.Shared : ShareOutcome.AlreadyShared,
+                    await ReadOwnSharingAsync(connection, transaction, id, user, token).ConfigureAwait(false));
+            },
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> StopSharingAsync(string id, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        return InTransactionAsync(
+            IsolationLevel.Unspecified,
+            async (connection, transaction, user, token) =>
+            {
+                await ExecuteAsync(
+                    connection,
+                    transaction,
+                    """
+                    DELETE FROM list_members
+                    WHERE list_id = @id AND EXISTS (SELECT 1 FROM lists WHERE lists.id = @id AND lists.owner_id = @user);
+                    """,
+                    token,
+                    ("@id", id),
+                    ("@user", user)).ConfigureAwait(false);
+
+                return await OwnsAsync(connection, transaction, id, user, token).ConfigureAwait(false);
+            },
             cancellationToken);
     }
 
@@ -204,12 +306,12 @@ public sealed class SqlListRepository : IListRepository
             ("@name", name.Trim()),
             ("@key", key)).ConfigureAwait(false);
 
-        DbCommand command = Command(connection, transaction, "SELECT id FROM users WHERE name_key = @key;", ("@key", key));
-
-        await using (command.ConfigureAwait(false))
-        {
-            return (string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
-        }
+        return (string)(await ScalarAsync(
+            connection,
+            transaction,
+            "SELECT id FROM users WHERE name_key = @key;",
+            cancellationToken,
+            ("@key", key)).ConfigureAwait(false))!;
     }
 
     /// <summary>
@@ -342,15 +444,41 @@ public sealed class SqlListRepository : IListRepository
     {
         List<StoredList> lists = [];
         Dictionary<string, TaskList> byId = new(StringComparer.Ordinal);
+        Dictionary<string, List<string>> members = new(StringComparer.Ordinal);
         Dictionary<(string List, string Category), TaskCategory> categories = [];
 
         await ReadAsync(
-            $"SELECT l.id, l.name FROM lists l WHERE l.kind = @kind AND {Visible};",
+            $"""
+            SELECT l.id, l.name, l.version, l.owner_id, o.name
+            FROM lists l JOIN users o ON o.id = l.owner_id
+            WHERE l.kind = @kind AND {Visible};
+            """,
             row =>
             {
-                StoredList stored = new(row.GetString(0), new TaskList(row.GetString(1)));
+                List<string> sharedWith = [];
+                StoredList stored = new(
+                    row.GetString(0),
+                    new TaskList(row.GetString(1)),
+                    row.GetInt32(2),
+                    new ListSharing(row.GetString(3) == user, row.GetString(4), sharedWith));
                 lists.Add(stored);
                 byId.Add(stored.Id, stored.List);
+                members.Add(stored.Id, sharedWith);
+            }).ConfigureAwait(false);
+
+        await ReadAsync(
+            $"""
+            SELECT m.list_id, u.name
+            FROM list_members m JOIN users u ON u.id = m.user_id JOIN lists l ON l.id = m.list_id
+            WHERE l.kind = @kind AND {Visible}
+            ORDER BY m.list_id, u.name_key;
+            """,
+            row =>
+            {
+                if (members.TryGetValue(row.GetString(0), out List<string>? sharedWith))
+                {
+                    sharedWith.Add(row.GetString(1));
+                }
             }).ConfigureAwait(false);
 
         await ReadAsync(
@@ -387,20 +515,100 @@ public sealed class SqlListRepository : IListRepository
 
         return lists;
 
-        async Task ReadAsync(string sql, Action<DbDataReader> onRow)
+        Task ReadAsync(string sql, Action<DbDataReader> onRow)
+            => QueryAsync(connection, transaction, sql, onRow, cancellationToken, ("@kind", KindName(kind)), ("@user", user));
+    }
+
+    /// <summary>
+    /// Reads who has a list of the caller's own.
+    /// </summary>
+    private static async Task<ListSharing> ReadOwnSharingAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string id,
+        string user,
+        CancellationToken cancellationToken)
+    {
+        string owner = (string)(await ScalarAsync(
+            connection,
+            transaction,
+            "SELECT name FROM users WHERE id = @user;",
+            cancellationToken,
+            ("@user", user)).ConfigureAwait(false))!;
+
+        List<string> members = [];
+        await QueryAsync(
+            connection,
+            transaction,
+            "SELECT u.name FROM list_members m JOIN users u ON u.id = m.user_id WHERE m.list_id = @id ORDER BY u.name_key;",
+            row => members.Add(row.GetString(0)),
+            cancellationToken,
+            ("@id", id)).ConfigureAwait(false);
+
+        return new ListSharing(true, owner, members);
+    }
+
+    private static Task<bool> OwnsAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string id,
+        string user,
+        CancellationToken cancellationToken)
+        => ExistsAsync(
+            connection,
+            transaction,
+            "SELECT COUNT(*) FROM lists WHERE id = @id AND owner_id = @user;",
+            cancellationToken,
+            ("@id", id),
+            ("@user", user));
+
+    /// <summary>
+    /// Asks a <c>COUNT(*)</c> whether it counts anything. The engines count in different integer types.
+    /// </summary>
+    private static async Task<bool> ExistsAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string sql,
+        CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+        => Convert.ToInt64(
+            await ScalarAsync(connection, transaction, sql, cancellationToken, parameters).ConfigureAwait(false),
+            CultureInfo.InvariantCulture) > 0;
+
+    private static async Task<object?> ScalarAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string sql,
+        CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+    {
+        DbCommand command = Command(connection, transaction, sql, parameters);
+
+        await using (command.ConfigureAwait(false))
         {
-            DbCommand command = Command(connection, transaction, sql, ("@kind", KindName(kind)), ("@user", user));
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 
-            await using (command.ConfigureAwait(false))
+    private static async Task QueryAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string sql,
+        Action<DbDataReader> onRow,
+        CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+    {
+        DbCommand command = Command(connection, transaction, sql, parameters);
+
+        await using (command.ConfigureAwait(false))
+        {
+            DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+
+            await using (reader.ConfigureAwait(false))
             {
-                DbDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-
-                await using (reader.ConfigureAwait(false))
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
-                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    {
-                        onRow(reader);
-                    }
+                    onRow(reader);
                 }
             }
         }

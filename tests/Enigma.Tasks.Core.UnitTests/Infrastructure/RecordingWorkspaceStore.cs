@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Core.UnitTests.Infrastructure;
@@ -116,5 +117,13 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
 
     /// <inheritdoc />
     public Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task<ShareResult> ShareAsync(WorkspaceEntry entry, string userName, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 }

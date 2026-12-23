@@ -186,7 +186,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <param name="entry">The list.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     private void Enqueue(WorkspaceEntry entry, CancellationToken cancellationToken)
-        => _writes = WriteAsync(_writes, new WorkspaceEntry(entry.Id, entry.List.Snapshot()), cancellationToken);
+        => _writes = WriteAsync(_writes, entry.Snapshot(), cancellationToken);
 
     private async Task WriteAsync(Task previous, WorkspaceEntry entry, CancellationToken cancellationToken)
     {
