@@ -59,53 +59,28 @@
           <StackPanel Spacing="12"
                       DataContext="{Binding Remote}"
                       x:DataType="vm:RemoteDatabaseViewModel">
-            <!-- Masked: the pasted string holds the password. -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding ConnectionText, Mode=TwoWay}"
-                       PasswordChar="•"
-                       PlaceholderText="{x:Static res:Strings.RemotePasteHint}"
-                       AutomationProperties.Name="{x:Static res:Strings.RemotePaste}" />
-              <Button Grid.Column="1"
-                      Command="{Binding FillCommand}"
-                      Content="{x:Static res:Strings.RemoteFill}"
-                      AutomationProperties.Name="{x:Static res:Strings.RemoteFill}" />
-            </Grid>
-            <Grid ColumnDefinitions="3*,*" ColumnSpacing="12">
-              <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHost}" />
-                <TextBox Text="{Binding Host, Mode=TwoWay}"
-                         AutomationProperties.Name="{x:Static res:Strings.RemoteHost}" />
-              </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemotePort}" />
-                <TextBox Text="{Binding Port, Mode=TwoWay}"
-                         AutomationProperties.Name="{x:Static res:Strings.RemotePort}" />
-              </StackPanel>
-            </Grid>
             <StackPanel Spacing="4">
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteDatabaseName}" />
-              <TextBox Text="{Binding Database, Mode=TwoWay}"
-                       AutomationProperties.Name="{x:Static res:Strings.RemoteDatabaseName}" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteName}" />
+              <TextBox Text="{Binding ProfileName, Mode=TwoWay}"
+                       AutomationProperties.Name="{x:Static res:Strings.RemoteName}" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteNameHint}" TextWrapping="Wrap" />
             </StackPanel>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-              <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteUsername}" />
-                <TextBox Text="{Binding Username, Mode=TwoWay}"
-                         AutomationProperties.Name="{x:Static res:Strings.RemoteUsername}" />
-              </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock Classes="caption" Text="{x:Static res:Strings.RemotePassword}" />
-                <TextBox Text="{Binding Password, Mode=TwoWay}"
-                         PasswordChar="•"
-                         PlaceholderText="{Binding PasswordPlaceholder}"
-                         AutomationProperties.Name="{x:Static res:Strings.RemotePassword}" />
-              </StackPanel>
-            </Grid>
+            <!-- Not masked: a password pasted with the string moves to the box below. -->
             <StackPanel Spacing="4">
-              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteParameters}" />
-              <TextBox Text="{Binding Parameters, Mode=TwoWay}"
-                       PlaceholderText="{x:Static res:Strings.RemoteParametersHint}"
-                       AutomationProperties.Name="{x:Static res:Strings.RemoteParameters}" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnection}" />
+              <TextBox Text="{Binding ConnectionText, Mode=TwoWay}"
+                       TextWrapping="Wrap"
+                       AcceptsReturn="False"
+                       PlaceholderText="{x:Static res:Strings.RemoteConnectionExample}"
+                       AutomationProperties.Name="{x:Static res:Strings.RemoteConnection}" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnectionHint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemotePassword}" />
+              <TextBox Text="{Binding Password, Mode=TwoWay}"
+                       PasswordChar="•"
+                       PlaceholderText="{Binding PasswordPlaceholder}"
+                       AutomationProperties.Name="{x:Static res:Strings.RemotePassword}" />
             </StackPanel>
             <TextBlock Classes="caption" Text="{Binding StatusText}" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="8">

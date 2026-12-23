@@ -144,13 +144,69 @@ public static class PostgresConnectionString
     {
         string trimmed = text?.Trim() ?? "";
 
-        bool isUri = trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase);
-
-        import = isUri ? ReadUri(trimmed) : ReadKeyValues(trimmed);
+        import = IsUri(trimmed) ? ReadUri(trimmed) : ReadKeyValues(trimmed);
         problem = import is null ? NotUnderstood : null;
 
         return import is not null;
+    }
+
+    /// <summary>
+    /// Reads a connection string that was just pasted into a box that shows its text, when the text has to
+    /// be replaced by <see cref="ToTemplate"/>: it is a URI, or holds something that must not stay on
+    /// screen or will not be saved.
+    /// </summary>
+    /// <param name="before">What the box held.</param>
+    /// <param name="after">What it holds now.</param>
+    /// <param name="import">What the text says, when it has to be replaced.</param>
+    /// <returns>
+    /// <see langword="false"/> when nothing has to be done, and also after a single keystroke: rewriting a
+    /// text under the hands of somebody typing it would be worse than waiting for them to finish.
+    /// </returns>
+    public static bool TryReadPaste(
+        string? before,
+        string? after,
+        [NotNullWhen(true)] out PostgresConnectionImport? import)
+    {
+        import = null;
+
+        if (CountInserted(before ?? "", after ?? "") < 2 || !TryParse(after, out PostgresConnectionImport? read, out _))
+        {
+            return false;
+        }
+
+        if (read.Password is not null || read.Ignored.Count > 0 || IsUri(after!.Trim()))
+        {
+            import = read;
+        }
+
+        return import is not null;
+    }
+
+    private static bool IsUri(string text)
+        => text.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+            text.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Counts the characters one edit put in, between what stayed on its left and on its right.
+    /// </summary>
+    private static int CountInserted(string before, string after)
+    {
+        int shorter = Math.Min(before.Length, after.Length);
+        int left = 0;
+
+        while (left < shorter && before[left] == after[left])
+        {
+            left++;
+        }
+
+        int right = 0;
+
+        while (right < shorter - left && before[^(right + 1)] == after[^(right + 1)])
+        {
+            right++;
+        }
+
+        return after.Length - left - right;
     }
 
     private static NpgsqlConnectionStringBuilder WithDefaults(string? parameters)

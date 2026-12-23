@@ -287,6 +287,24 @@ public sealed class PostgresConnectionStringTests
     public void TryParse_TakesThePlaceholderForNoPassword(string text, string? expected)
         => Assert.Equal(expected, Parse(text).Password);
 
+    [Theory]
+    [InlineData("", "postgresql://u:secret@h/d", true)]
+    [InlineData("", "  postgresql://u@h/d", true)]
+    [InlineData("", "Host=h;Password=secret", true)]
+    [InlineData("Host=h;Password=%password%", "Host=h;Password=secret", true)]
+    [InlineData("Host=h;Password=secre", "Host=h;Password=secret", false)]
+    [InlineData("Host=h;Password=secret", "Host=h;Password=secre", false)]
+    [InlineData("", "Host=h;Username=u;Password=%password%", false)]
+    [InlineData("", "Host=h;Username=u;SSL Password=KEYPASS", true)]
+    [InlineData("", "hello", false)]
+    [InlineData("Host=h;Password=secret", "", false)]
+    [InlineData(null, null, false)]
+    public void TryReadPaste_TakesWhatMustNotStayOnScreen(string? before, string? after, bool expected)
+    {
+        Assert.Equal(expected, PostgresConnectionString.TryReadPaste(before, after, out PostgresConnectionImport? import));
+        Assert.Equal(expected, import is not null);
+    }
+
     private static PostgresConnectionImport Parse(string text)
     {
         Assert.True(PostgresConnectionString.TryParse(text, out PostgresConnectionImport? import, out string? problem), problem);

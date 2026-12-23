@@ -142,7 +142,7 @@ Acceptance: the suites pass; `grep -n "use the fields" -r src` prints nothing.
 
 ## PHASE02 — Desktop: connection string form
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase02-desktop-connection-form`
 
 The *Remote database* card keeps its place for one more phase; its content becomes *Design*'s form.

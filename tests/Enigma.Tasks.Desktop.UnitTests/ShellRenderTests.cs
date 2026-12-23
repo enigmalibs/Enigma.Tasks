@@ -195,7 +195,7 @@ public sealed class ShellRenderTests
     /// The form outlives its page: what was typed there and never saved must not wait for the next visit.
     /// </summary>
     [Fact]
-    public void LeavingTheSettingsPage_ForgetsTheTypedSecretsOnly()
+    public void LeavingTheSettingsPage_ForgetsWhatWasTyped()
     {
         _avalonia.Run(() =>
         {
@@ -206,8 +206,8 @@ public sealed class ShellRenderTests
 
             shell.Start(ShellPage.Settings);
             WaitFor(() => navigation.CurrentPage is SettingsPageView);
-            (form.ConnectionText, form.Password) = ("postgres://u:hunter2@h/d", "hunter2");
-            (form.Host, form.Username, form.Parameters) = ("h", "u", "Timeout=5");
+            form.ConnectionText = "postgres://u:hunter2@h/d";
+            Assert.Equal("hunter2", form.Password);
 
             shell.GoTo(ShellPage.Lists);
             WaitFor(() => navigation.CurrentPage is ListsPageView);
@@ -216,7 +216,6 @@ public sealed class ShellRenderTests
             shell.GoTo(ShellPage.Settings);
             WaitFor(() => navigation.CurrentPage is SettingsPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
-            Assert.Equal(("h", "u", "Timeout=5"), (form.Host, form.Username, form.Parameters));
         });
     }
 

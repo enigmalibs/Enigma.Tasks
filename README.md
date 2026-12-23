@@ -84,14 +84,16 @@ On the desktop, the **Settings** page has a *Remote database* card, which saves 
 server such as [Neon](https://neon.com), Supabase or your own. **That is all it does for now**: your lists
 stay in the local database, and nothing is sent to the server but the connection test.
 
-- **Paste the connection string** your provider shows, such as
-  `postgresql://user:password@host/database?sslmode=require`, and *Fill in* spreads it over the fields.
-  Or type the host, port, database, user name and password yourself. *Additional parameters* takes
-  anything else in [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as
-  `Timeout=15`, except `SSL Password`: it would be saved in clear.
+- **Three things to fill in**: your name, the connection string and the password. Paste the connection string your
+  provider shows, such as `postgresql://user:password@host/database?sslmode=require`: it is rewritten as
+  `Host=host;Port=5432;Database=database;Username=user;Password=%password%`, and the password moves to its own box. Or
+  type it that way yourself, leaving `%password%` as it is.
+- **Additional parameters** go in the same string, in
+  [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as `;Timeout=15` at the end. All
+  but `SSL Password`: it would be saved in clear.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
-  pasted string only says `sslmode=require`. For a server without a trusted certificate, set `SSL Mode`
-  yourself in the additional parameters. The password is then only given to a server that uses SCRAM,
+  pasted string only says `sslmode=require`. For a server without a trusted certificate, add `;SSL Mode=Require`
+  yourself to the rewritten string. The password is then only given to a server that uses SCRAM,
   PostgreSQL's default since version 14, which never sends it as it is. For an older server, also set
   `Require Auth`, such as `Require Auth=MD5`.
 - **The password is never in `settings.json`.** Windows encrypts it for your account (DPAPI). On Linux it
@@ -245,7 +247,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 690 tests
+dotnet test --solution Enigma.Tasks.slnx       # 710 tests
 ```
 
 ```
