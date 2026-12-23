@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -42,6 +43,17 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
             Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));
             Assert.Same(app.Get<SettingsPageViewModel>().RemoteDatabaseCommand, open.Command);
+            ToggleSwitch toggle = Assert.Single(settings.GetVisualDescendants().OfType<ToggleSwitch>());
+            TextBlock hint = settings.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.DatabaseLocalHint);
+            Assert.Equal("Use a remote database", AutomationProperties.GetName(toggle));
+            Assert.True(toggle.Bounds.Height >= 48);
+            Assert.Equal((false, true, false), (toggle.IsChecked, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
+
+            toggle.IsChecked = true;
+            await app.Get<SettingsPageViewModel>().LastSwitch;
+            window.UpdateLayout();
+            Assert.Equal((true, false, true), (app.Get<SettingsPageViewModel>().UseRemote, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
+            Assert.True(toggle.IsEffectivelyEnabled);
 
             await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
             window.UpdateLayout();

@@ -176,16 +176,17 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Refresh** (the arrows on the Lists page) reads the lists again. While the remote database is in use, the
   phone also does it by itself when the application comes back to the foreground.
 
-- **Remote database**, under *Settings*, saves and tests a connection to a PostgreSQL server, as the
-  desktop does: see *Remote database* above. The lists stay on the phone for now. The password is
+- **Database**, under *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
+  database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
+  three things as the desktop; everything said in *Remote database* above holds here too. The password is
   encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
   backups, so a phone restored from one asks for it again.
 
-Lists and catalogs are in a SQLite database in the application's private storage, so Android asks you
-nothing. The application's one permission, network access, is granted at installation and used only for
+On the phone, lists and catalogs are in a SQLite database in the application's private storage, so Android asks
+you nothing. The application's one permission, network access, is granted at installation and used only for
 the remote database. To move one between the phone and the desktop, export it on one and import it on the other;
 a catalog travels as a list file with nothing ticked. **Uninstalling the application deletes its
-lists**: export the ones you want to keep first.
+lists**, those of the remote database excepted: export the ones you want to keep first.
 
 An update over version 2 or earlier, which kept one file per list, brings its lists and catalogs into
 the database the first time it starts.
@@ -262,7 +263,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 728 tests
+dotnet test --solution Enigma.Tasks.slnx       # 739 tests
 ```
 
 ```

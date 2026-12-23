@@ -79,6 +79,17 @@ public class ActiveListService : IActiveListService
     }
 
     /// <inheritdoc />
+    public void Clear()
+    {
+        // Counted as a change: a read that is still running started before this, and must not undo it.
+        _changes++;
+
+        _entries.Clear();
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
+        Open(null);
+    }
+
+    /// <inheritdoc />
     public void Open(WorkspaceEntry? entry)
     {
         if (ReferenceEquals(entry, Current))

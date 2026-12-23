@@ -52,7 +52,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [Fact]
     public async Task TheRemoteDatabase_WhenChosenAndNotSetUp_IsAnError_NotTheLocalLists()
     {
-        using TempApp app = new();
+        using TempApp app = new(TempApp.KeepRealRemote);
         app.AddList("""{ "name": "Local", "categories": [] }""");
         app.WriteSettings("""{ "database": "Remote" }""");
         Assert.Null(await app.Get<ISettingsService>().LoadAsync(TestContext.Current.CancellationToken));

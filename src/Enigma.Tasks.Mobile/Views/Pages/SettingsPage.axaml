@@ -32,25 +32,27 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="title" Text="{x:Static res:Strings.StorageSection}" Margin="4,0" />
+        <TextBlock Classes="title" Text="{x:Static res:Strings.DatabaseSection}" Margin="4,0" />
         <Border Classes="card">
           <StackPanel Spacing="8">
-            <TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption" Text="{x:Static res:Strings.StorageHint}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
-
-      <StackPanel Spacing="8">
-        <TextBlock Classes="title" Text="{x:Static res:Strings.RemoteSection}" Margin="4,0" />
-        <Border Classes="card">
-          <StackPanel Spacing="8">
-            <TextBlock Text="{Binding RemoteSummary}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
-            <Button Classes="outline"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding RemoteDatabaseCommand}"
-                    Content="{x:Static res:Strings.RemoteOpen}" />
+            <ToggleSwitch MinHeight="48"
+                          IsChecked="{Binding UseRemote, Mode=TwoWay}"
+                          IsEnabled="{Binding !IsSwitching}"
+                          OffContent="{x:Static res:Strings.DatabaseLocal}"
+                          OnContent="{x:Static res:Strings.DatabaseRemote}"
+                          AutomationProperties.Name="{x:Static res:Strings.DatabaseToggle}" />
+            <TextBlock Classes="caption"
+                       Text="{x:Static res:Strings.DatabaseLocalHint}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding !UseRemote}" />
+            <StackPanel Spacing="8" IsVisible="{Binding UseRemote}">
+              <TextBlock Text="{Binding RemoteSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
+              <Button Classes="outline"
+                      HorizontalAlignment="Stretch"
+                      Command="{Binding RemoteDatabaseCommand}"
+                      Content="{x:Static res:Strings.RemoteOpen}" />
+            </StackPanel>
           </StackPanel>
         </Border>
       </StackPanel>

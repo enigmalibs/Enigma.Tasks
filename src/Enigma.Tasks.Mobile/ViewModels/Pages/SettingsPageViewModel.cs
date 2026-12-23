@@ -13,8 +13,7 @@ using Enigma.Tasks.Core.Settings;
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
 /// <summary>
-/// Backs the Settings page: the theme, where the lists live, the remote database, and which version
-/// this is.
+/// Backs the Settings page: the theme, which database the lists are in, and which version this is.
 /// </summary>
 /// <remarks>
 /// <see cref="Theme"/> is the single source of truth; the three <c>Is…Theme</c> properties are its
@@ -25,32 +24,31 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 public sealed class SettingsPageViewModel : ObservableObject
 {
     private readonly ISettingsService _settings;
-    private readonly IActiveListService _lists;
-    private readonly IActiveCatalogService _catalogs;
+    private readonly IDatabaseSwitcher _switcher;
+    private readonly INotificationService _notifications;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="settings">Where the theme is remembered.</param>
-    /// <param name="lists">The lists on the phone, for the storage summary.</param>
-    /// <param name="catalogs">The catalogs on the phone, for the storage summary.</param>
     /// <param name="navigation">Opens the Remote database page.</param>
+    /// <param name="switcher">Says which database is in use, and changes it.</param>
+    /// <param name="notifications">Where a database that cannot be read is reported.</param>
     public SettingsPageViewModel(
         ISettingsService settings,
-        IActiveListService lists,
-        IActiveCatalogService catalogs,
-        INavigationService navigation)
+        INavigationService navigation,
+        IDatabaseSwitcher switcher,
+        INotificationService notifications)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(switcher);
+        ArgumentNullException.ThrowIfNull(notifications);
 
         _settings = settings;
-        _lists = lists;
-        _catalogs = catalogs;
-        _lists.EntriesChanged += (_, _) => OnPropertyChanged(nameof(StorageSummary));
-        _catalogs.EntriesChanged += (_, _) => OnPropertyChanged(nameof(StorageSummary));
+        _switcher = switcher;
+        _notifications = notifications;
+        UseRemote = IsRemoteInUse;
 
         RemoteDatabaseCommand = new AsyncRelayCommand(() => navigation.PushAsync(ShellPage.RemoteDatabase));
 
@@ -95,10 +93,26 @@ public sealed class SettingsPageViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets how many lists the phone holds, and where.
+    /// Gets or sets a value indicating whether the lists are in the remote database. Setting it takes effect
+    /// at once, connection or not: the way to the form that would repair the connection is only shown while
+    /// it is on.
     /// </summary>
-    public string StorageSummary
-        => string.Format(CultureInfo.CurrentCulture, Strings.StorageSummary, _lists.Entries.Count, _catalogs.Entries.Count);
+    public bool UseRemote
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value) && value != IsRemoteInUse)
+            {
+                LastSwitch = SwitchAsync(value ? DatabaseKind.Remote : DatabaseKind.Local);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the other database is being read.
+    /// </summary>
+    public bool IsSwitching { get; private set => SetProperty(ref field, value); }
 
     /// <summary>
     /// Gets which remote connection is saved, if any.
@@ -123,6 +137,33 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// written.
     /// </summary>
     internal Task LastChange { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Gets the change of database that was started last, which a property setter cannot wait for.
+    /// </summary>
+    internal Task LastSwitch { get; private set; } = Task.CompletedTask;
+
+    private bool IsRemoteInUse => _switcher.Current == DatabaseKind.Remote;
+
+    private async Task SwitchAsync(DatabaseKind kind)
+    {
+        IsSwitching = true;
+
+        try
+        {
+            string? problem = await _switcher.UseAsync(kind);
+
+            // Without a connection yet, the page already says that it is not set up.
+            if (problem is not null && (kind == DatabaseKind.Local || _settings.Current.RemoteDatabase is not null))
+            {
+                _notifications.Show(problem);
+            }
+        }
+        finally
+        {
+            IsSwitching = false;
+        }
+    }
 
     private void Choose(bool selected, ThemePreference theme)
     {

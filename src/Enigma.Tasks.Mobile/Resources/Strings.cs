@@ -220,15 +220,21 @@ public static class Strings
     /// <summary>The dark theme choice.</summary>
     public const string ThemeDark = "Dark";
 
-    /// <summary>The storage section's title.</summary>
-    public const string StorageSection = "Your lists";
+    /// <summary>The database section's title.</summary>
+    public const string DatabaseSection = "Database";
 
-    /// <summary>Where the lists and catalogs live; {0} is how many lists there are, {1} how many catalogs.</summary>
-    public const string StorageSummary = "{0} lists and {1} catalogs, kept in this app's private storage on the phone.";
+    /// <summary>The accessible name of the switch between the two databases.</summary>
+    public const string DatabaseToggle = "Use a remote database";
 
-    /// <summary>How to move a list off the phone and back.</summary>
-    public const string StorageHint =
-        "Use \"Export as JSON\" to keep a copy elsewhere, to open a list in Enigma.Tasks on your computer, or to move it to another phone — and \"Import lists\" to bring one in. Uninstalling the app deletes the lists it holds.";
+    /// <summary>What the switch says while the lists are on the phone.</summary>
+    public const string DatabaseLocal = "On this phone";
+
+    /// <summary>What the switch says while the lists are on a server.</summary>
+    public const string DatabaseRemote = "Remote (PostgreSQL)";
+
+    /// <summary>What to know about the lists on the phone.</summary>
+    public const string DatabaseLocalHint =
+        "Your lists are in this app's private storage on the phone. Uninstalling the app deletes them: export what you want to keep.";
 
     /// <summary>The about section's title.</summary>
     public const string AboutSection = "About";
@@ -368,15 +374,12 @@ public static class Strings
     /// <summary>The Remote database page's header.</summary>
     public const string RemoteHeader = "Remote database";
 
-    /// <summary>The Settings page's remote database section.</summary>
-    public const string RemoteSection = "Remote database";
-
     /// <summary>The Settings page's button that opens the Remote database page.</summary>
     public const string RemoteOpen = "Set up";
 
     /// <summary>What the remote database is for.</summary>
     public const string RemoteHint =
-        "A PostgreSQL server such as Neon. Your lists stay on the phone for now: this saves and tests the connection.";
+        "Your lists are in a PostgreSQL database you set up, shared between your devices and with the people who use the same one.";
 
     /// <summary>A saved connection; {0} is the user, {1} the server, {2} the database.</summary>
     public const string RemoteSummary = "{0}@{1}/{2}";
@@ -431,7 +434,7 @@ public static class Strings
     public const string RemoteNotRemoved = "Nothing was removed: the password is still stored. {0}";
 
     /// <summary>The status when there is no connection.</summary>
-    public const string RemoteNotSetUp = "Not set up.";
+    public const string RemoteNotSetUp = "Not set up yet.";
 
     /// <summary>The status when the password survives a restart.</summary>
     public const string RemotePasswordKept = "The password is kept by the phone's secure storage.";

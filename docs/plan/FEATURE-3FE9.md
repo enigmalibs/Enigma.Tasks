@@ -1,6 +1,6 @@
 # FEATURE-3FE9 — One Database section in settings
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-3fe9-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -260,7 +260,7 @@ zero errors; `grep -n "FillCommand\|RemoteFill" -r src/Enigma.Tasks.Mobile` prin
 
 ## PHASE05 — Phone: one Database section
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3fe9-phase05-phone-database-section`
 
 `Enigma.Tasks.Mobile` only: PHASE03 on the phone.

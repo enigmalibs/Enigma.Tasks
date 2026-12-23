@@ -98,6 +98,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IListCatalogActions>(provider => provider.GetRequiredService<ListCatalogActions>());
             services.AddSingleton<IListEditor, ListEditor>();
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<IPickSession, PickSession>();

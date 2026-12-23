@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,6 +30,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     private readonly INotificationService _notifications;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
+    private readonly IDatabaseSwitcher _switcher;
     private bool _isRewriting;
 
     /// <summary>
@@ -38,21 +40,25 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <param name="notifications">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
     /// <param name="navigation">Goes back once there is nothing left to do here.</param>
+    /// <param name="switcher">Reads the lists again when the connection they come from changes.</param>
     public RemoteDatabasePageViewModel(
         IRemoteDatabaseService remote,
         INotificationService notifications,
         IDialogService dialogs,
-        INavigationService navigation)
+        INavigationService navigation,
+        IDatabaseSwitcher switcher)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(switcher);
 
         _remote = remote;
         _notifications = notifications;
         _dialogs = dialogs;
         _navigation = navigation;
+        _switcher = switcher;
 
         TestCommand = new AsyncRelayCommand(OnTestAsync, () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => !IsBusy);
@@ -140,6 +146,8 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <summary>Gets the command that forgets the connection, after asking.</summary>
     public AsyncRelayCommand RemoveCommand { get; }
 
+    private bool IsRemoteInUse => _switcher.Current == DatabaseKind.Remote;
+
     /// <summary>
     /// Empties the password box, and shows the saved connection again in the others.
     /// </summary>
@@ -206,6 +214,12 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
                 return;
             }
 
+            // What was typed so far belongs to the database that is about to be replaced.
+            if (IsRemoteInUse)
+            {
+                await _switcher.FlushAsync(cancellationToken);
+            }
+
             RemoteDatabaseSettings typed = import.Settings with { ProfileName = ProfileName.Trim() };
             RemoteSaveResult result = await _remote.SaveAsync(typed, Password, cancellationToken);
 
@@ -220,7 +234,13 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
             Show(typed);
             Password = string.Empty;
             RefreshStatus();
-            _notifications.Show(((result.Message ?? Strings.RemoteSaved) + " " + Warn(import)).Trim());
+
+            string? unread = IsRemoteInUse ? await _switcher.ReloadAsync(cancellationToken) : null;
+
+            // A notification replaces the one before: everything has to be in the same one.
+            _notifications.Show(string.Join(
+                ' ',
+                new[] { result.Message ?? Strings.RemoteSaved, Warn(import), unread }.Where(sentence => !string.IsNullOrEmpty(sentence))));
             await _navigation.GoBackAsync();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -252,8 +272,20 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
+            if (IsRemoteInUse)
+            {
+                await _switcher.FlushAsync(cancellationToken);
+            }
+
             await _remote.RemoveAsync(cancellationToken);
             Clear();
+
+            if (IsRemoteInUse)
+            {
+                // It fails, for want of a connection, and leaves no lists: that is what was asked for.
+                await _switcher.ReloadAsync(cancellationToken);
+            }
+
             await _navigation.GoBackAsync();
         }
         catch (SecretStoreException exception)

@@ -18,9 +18,8 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   the open list.
 - **The phone also imports Markdown lists**, as the desktop does.
 - **Lists can be kept in a remote PostgreSQL database**, such as Neon, that several devices and people
-  reach: turn it on in the *Database* section of the desktop's *Settings*. On the phone, the connection
-  can be saved and tested, and the lists stay in the local database for now. The password is kept by
-  Windows, the Linux keyring or the Android Keystore, never in the settings file.
+  reach: turn it on in the *Database* section of *Settings*, on the desktop and on the phone. The
+  password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
 - **A script creates the PostgreSQL tables** for lists and catalogs. Run it once, before turning the
   remote database on: `database/postgresql/create-database.sql`.
 - **The Android application now has the network permission** (`INTERNET`), for that connection only.

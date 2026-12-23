@@ -9,6 +9,7 @@ using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -18,8 +19,9 @@ namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 /// away with the test.
 /// </summary>
 /// <remarks>
-/// Everything is the production registration except <see cref="DataLocation"/>, registered again
-/// last so it wins: a test must never read or write the developer's own lists.
+/// Everything is the production registration except <see cref="DataLocation"/> and the remote
+/// repository, registered again last so they win: a test must never read or write the developer's own
+/// lists, nor open a network connection.
 /// </remarks>
 public sealed class TempApp : IDisposable
 {
@@ -46,6 +48,9 @@ public sealed class TempApp : IDisposable
         {
             LegacyCatalogsPath = CatalogRoot,
         });
+        Server = new SqlListRepository(new SqliteDatabase(Path.Combine(_installation, "server.db"), "Jo"));
+        RemoteRepository = new BreakableListRepository(Server);
+        services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
         configure?.Invoke(services);
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions
@@ -56,6 +61,14 @@ public sealed class TempApp : IDisposable
     }
 
     /// <summary>
+    /// Takes the stand-in for the server out again, for a test of the production registration. Without a
+    /// saved connection, that one has nowhere to connect to.
+    /// </summary>
+    /// <param name="services">The collection.</param>
+    public static void KeepRealRemote(IServiceCollection services)
+        => services.Remove(services.Last(service => Equals(service.ServiceKey, DatabaseKind.Remote)));
+
+    /// <summary>
     /// Gets the folder earlier versions kept the lists in.
     /// </summary>
     public string Root { get; }
@@ -64,6 +77,16 @@ public sealed class TempApp : IDisposable
     /// Gets the folder earlier versions kept the catalogs in; absent until a test writes one.
     /// </summary>
     public string CatalogRoot { get; }
+
+    /// <summary>
+    /// Gets what the remote database holds: a second file stands in for it.
+    /// </summary>
+    public IListRepository Server { get; }
+
+    /// <summary>
+    /// Gets how the application reaches <see cref="Server"/>, for a test that wants that to fail.
+    /// </summary>
+    public BreakableListRepository RemoteRepository { get; }
 
     /// <summary>
     /// Gets the container.
@@ -99,6 +122,15 @@ public sealed class TempApp : IDisposable
     /// <returns>What is stored, or <see langword="null"/> when it is not there.</returns>
     public async Task<TaskList?> StoredAsync(ListKind kind, string id)
         => (await Get<IListRepository>().GetAllAsync(kind)).SingleOrDefault(stored => stored.Id == id)?.List;
+
+    /// <summary>
+    /// Reads one list back from the phone's own database, whichever is in use.
+    /// </summary>
+    /// <param name="id">Which one.</param>
+    /// <returns>What is stored, or <see langword="null"/> when it is not there.</returns>
+    public async Task<TaskList?> LocalAsync(string id)
+        => (await _provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local).GetAllAsync(ListKind.List))
+            .SingleOrDefault(stored => stored.Id == id)?.List;
 
     /// <summary>
     /// Reads the names of everything stored, in order.

@@ -7,8 +7,11 @@ using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -277,6 +280,42 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Assert.Equal(2, _navigation.Backs);
     }
 
+    [Fact]
+    public async Task Saving_WhileTheRemoteDatabaseIsInUse_ReadsItsLists()
+    {
+        await _app.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"), TestContext.Current.CancellationToken);
+        _app.RemoteRepository.Failure = "The server could not be reached.";
+        await _app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, TestContext.Current.CancellationToken);
+
+        await SaveAsync();
+        Assert.Equal(["Connection saved. The server could not be reached."], _notifications.Shown);
+
+        _app.RemoteRepository.Failure = null;
+        await SaveAsync();
+        Assert.Equal("Connection saved.", _notifications.Shown[^1]);
+        Assert.Equal("There", Assert.Single(_app.Get<IActiveListService>().Entries).List.Name);
+    }
+
+    [Fact]
+    public async Task Removing_WhileTheRemoteDatabaseIsInUse_StoresWhatWasTypedAndEmptiesTheLists()
+    {
+        await _app.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"), TestContext.Current.CancellationToken);
+        await _app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, TestContext.Current.CancellationToken);
+        await SaveAsync();
+        IActiveListService lists = _app.Get<IActiveListService>();
+        _app.Get<ListOperations>().AddCategory(lists.Entries[0].List, "Habits");
+        lists.Touch(lists.Entries[0]);
+        _dialogs.Answer = true;
+
+        // The settings change once the connection is gone, and with it the way to the server.
+        _app.Get<ISettingsService>().Changed += (_, _) => _app.RemoteRepository.Failure = "The remote database is not set up.";
+        await Page.RemoveCommand.ExecuteAsync(null);
+
+        Assert.Single(Assert.Single(await _app.Server.GetAllAsync(ListKind.List, TestContext.Current.CancellationToken)).List.Categories);
+        Assert.Empty(lists.Entries);
+        Assert.Equal(["Connection saved."], _notifications.Shown);
+    }
+
     private void Fill()
     {
         Page.ProfileName = " Jo ";
@@ -289,17 +328,6 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Fill();
 
         return Page.SaveCommand.ExecuteAsync(null);
-    }
-
-    private sealed class RecordingNotifications : INotificationService
-    {
-        public List<string> Shown { get; } = [];
-
-        public void Show(string message, string? actionText = null, Action? action = null) => Shown.Add(message);
-
-        public void Dismiss()
-        {
-        }
     }
 
     private sealed class ScriptedDialogs : IDialogService
