@@ -21,10 +21,6 @@ internal static class ActiveListServiceExtensions
         /// <param name="refusal">What the store said.</param>
         /// <param name="cancellationToken">Cancels the read.</param>
         /// <returns>The sentence to report.</returns>
-        /// <remarks>
-        /// Whatever still waits is written first: a list read before its own save would look, at its
-        /// next change, as if somebody else had written it.
-        /// </remarks>
         public async Task<string> ReloadAfterAsync(
             ListChangedElsewhereException refusal,
             CancellationToken cancellationToken = default)
@@ -33,8 +29,7 @@ internal static class ActiveListServiceExtensions
 
             try
             {
-                await lists.FlushAsync(cancellationToken);
-                await lists.ReloadAsync(cancellationToken);
+                await lists.RefreshAsync(cancellationToken);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {

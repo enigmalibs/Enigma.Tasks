@@ -1,6 +1,6 @@
 # FEATURE-02E1 — Profiles, sharing and remote storage
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-02e1-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-23-feature-02e1-plus-3
@@ -415,7 +415,7 @@ shows the four places above.
 
 ## PHASE06 — Refresh from the database
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-02e1-phase06-refresh`
 
 Both applications. Reading the lists again is something the user can ask for, and the phone does by itself.

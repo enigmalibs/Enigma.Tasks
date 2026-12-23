@@ -53,6 +53,7 @@ public sealed class ListsPageViewModel : ObservableObject
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         NewListFromCatalogCommand = new AsyncRelayCommand(_actions.NewListFromCatalogAsync);
         ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
+        RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
         CatalogsCommand = new AsyncRelayCommand(() => _navigation.PushAsync(ShellPage.Catalogs));
         SettingsCommand = new AsyncRelayCommand(() => _navigation.PushAsync(ShellPage.Settings));
 
@@ -87,6 +88,11 @@ public sealed class ListsPageViewModel : ObservableObject
     /// Gets the command that builds a new list from the items picked in a catalog.
     /// </summary>
     public AsyncRelayCommand NewListFromCatalogCommand { get; }
+
+    /// <summary>
+    /// Gets the command that reads the lists again from the database.
+    /// </summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Gets the command that opens the Catalogs page.

@@ -52,6 +52,38 @@ public sealed class ListsPageViewModelTests
         });
     }
 
+    /* ---------------------------------------------------------------- refreshing */
+
+    [Fact]
+    public void Refresh_ShowsAListAddedElsewhere()
+    {
+        Run(async context =>
+        {
+            await context.Page.NewListCommand.ExecuteAsync(null);
+            await context.App.OpenElsewhere().InsertAsync("theirs", ListKind.List, new TaskList("Theirs"));
+
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal(["New list", "Theirs"], context.Page.Cards.Select(card => card.Name));
+            Assert.Empty(context.InfoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void Refresh_WhenTheDatabaseCannotBeRead_SaysSoOnceAndLeavesTheCards()
+    {
+        Run(async context =>
+        {
+            await context.Page.NewListCommand.ExecuteAsync(null);
+            context.App.BreakDatabase();
+
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal("New list", Assert.Single(context.Page.Cards).Name);
+            Assert.Equal("Your lists could not be read", Assert.Single(context.InfoBar.Shown).Title);
+        });
+    }
+
     /* ----------------------------------------------------------------- importing */
 
     [Fact]

@@ -2,7 +2,10 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
@@ -146,6 +149,59 @@ public sealed class ShellViewModelTests
         await app.Get<ShellViewModel>().InitializeAsync("The saved preferences are empty; the default values are used.");
 
         Assert.Equal("The saved preferences are empty; the default values are used.", app.Get<NotificationService>().Message);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_BeforeTheListsWereRead_DoesNothing()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        app.AddList(TestLists.ReadJudithJson());
+
+        await app.Get<ShellViewModel>().RefreshAsync();
+
+        Assert.Empty(app.Get<IActiveListService>().Entries);
+        Assert.False(app.Get<NotificationService>().IsVisible);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_BringsWhatChangedElsewhere_AndLeavesAListThatIsGone()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        app.AddList(TestLists.ReadJudithJson());
+        ShellViewModel shell = app.Get<ShellViewModel>();
+        IActiveListService lists = app.Get<IActiveListService>();
+        await shell.InitializeAsync();
+        lists.Open(lists.Entries[0]);
+        IListRepository elsewhere = app.OpenElsewhere();
+
+        await elsewhere.InsertAsync("theirs", ListKind.List, new TaskList("Theirs"), TestContext.Current.CancellationToken);
+        await elsewhere.InsertAsync("holidays", ListKind.Catalog, new TaskList("Holidays"), TestContext.Current.CancellationToken);
+        await shell.RefreshAsync();
+
+        Assert.Equal(["Liste Judith", "Theirs"], lists.Entries.Select(entry => entry.List.Name));
+        Assert.Single(app.Get<IActiveCatalogService>().Entries);
+        Assert.Empty(((RecordingNavigation)app.Get<INavigationService>()).Resets);
+
+        await elsewhere.DeleteAsync(lists.Current!.Id, TestContext.Current.CancellationToken);
+        await shell.RefreshAsync();
+
+        Assert.Null(lists.Current);
+        Assert.Equal([ShellPage.Lists], ((RecordingNavigation)app.Get<INavigationService>()).Resets);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheDatabaseCannotBeRead_SaysSoAndKeepsTheLists()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        app.AddList(TestLists.ReadJudithJson());
+        ShellViewModel shell = app.Get<ShellViewModel>();
+        await shell.InitializeAsync();
+        app.BreakDatabase();
+
+        await shell.RefreshAsync();
+
+        Assert.Single(app.Get<IActiveListService>().Entries);
+        Assert.StartsWith("Your lists could not be read", app.Get<NotificationService>().Message, StringComparison.Ordinal);
     }
 
     /// <summary>

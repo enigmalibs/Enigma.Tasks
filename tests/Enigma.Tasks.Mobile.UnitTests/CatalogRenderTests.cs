@@ -40,9 +40,10 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             StackPanel bar = shell.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "CommandBar");
             Button[] buttons = [.. bar.Children.OfType<Button>()];
 
-            Assert.Equal(["ImportButton", "NewListButton", "CatalogsButton", "SettingsButton"], buttons.Select(button => button.Name));
-            Assert.Equal(["Import lists", "New list", "Catalogs", "Settings"], buttons.Select(AutomationProperties.GetName));
-            Assert.Same(app.Get<ListsPageViewModel>().CatalogsCommand, buttons[2].Command);
+            Assert.Equal(["ImportButton", "NewListButton", "RefreshButton", "CatalogsButton", "SettingsButton"], buttons.Select(button => button.Name));
+            Assert.Equal(["Import lists", "New list", "Refresh", "Catalogs", "Settings"], buttons.Select(AutomationProperties.GetName));
+            Assert.Same(app.Get<ListsPageViewModel>().RefreshCommand, buttons[2].Command);
+            Assert.Same(app.Get<ListsPageViewModel>().CatalogsCommand, buttons[3].Command);
 
             window.Close();
         });

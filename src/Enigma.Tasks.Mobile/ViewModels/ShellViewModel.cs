@@ -77,6 +77,33 @@ public sealed class ShellViewModel : ObservableObject
     public Task InitializeAsync(string? settingsWarning = null)
         => _initialization ??= InitializeCoreAsync(settingsWarning);
 
+    /// <summary>
+    /// Reads the lists and the catalogs again, as somebody else may have left them while the application
+    /// was in the background. Does nothing until they have been read a first time.
+    /// </summary>
+    /// <returns>A task that completes once they are up to date, or the failure is shown.</returns>
+    public async Task RefreshAsync()
+    {
+        if (_initialization is not { IsCompleted: true })
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (IActiveListService source in new[] { _lists, _catalogs })
+            {
+                bool wasOpen = source.Current is not null;
+                await source.RefreshAsync();
+                await LeaveWhatIsGoneAsync(source, wasOpen);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+        }
+    }
+
     private async Task InitializeCoreAsync(string? settingsWarning)
     {
         _lists.SaveFailed += OnSaveFailed;
@@ -138,12 +165,15 @@ public sealed class ShellViewModel : ObservableObject
 
         bool wasOpen = source.Current is not null;
         Notifications.Show(await source.ReloadAfterAsync(refusal));
-
-        if (wasOpen && source.Current is null)
-        {
-            await _navigation.ResetToAsync(ShellPage.Lists);
-        }
+        await LeaveWhatIsGoneAsync(source, wasOpen);
     }
+
+    /// <summary>
+    /// Goes back to the Lists page when what was open before a read is not there any more: its page has
+    /// nothing left to show.
+    /// </summary>
+    private Task LeaveWhatIsGoneAsync(IActiveListService source, bool wasOpen)
+        => wasOpen && source.Current is null ? _navigation.ResetToAsync(ShellPage.Lists) : Task.CompletedTask;
 
     private static string Format(string format, params object[] arguments)
         => string.Format(CultureInfo.CurrentCulture, format, arguments);

@@ -126,6 +126,7 @@ own.
 - **Add from a catalog…** (the books icon on the open list) picks more items for it. What the list
   already holds is shown, and cannot be picked twice.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
+- **Refresh** (`F5`, or the arrows on the Lists page) reads the lists again from the database.
 
 ### Keyboard
 
@@ -137,6 +138,7 @@ own.
 | `Ctrl+Shift+S` | Export the open list as Markdown |
 | `Ctrl+E` | Edit mode on or off |
 | `Ctrl+Z` | Undo the last deletion |
+| `F5` | Read the lists again from the database |
 
 Everything reachable by pointer is reachable by keyboard: the move buttons do what the drag grip
 does, and every icon-only button carries an accessible name.
@@ -154,6 +156,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   a copy: editing the catalog later never changes it.
 - **Add from a catalog…**, in the open list's ⋮ menu, picks more items for it. What the list already
   holds is shown, and cannot be picked twice.
+- **Refresh** (the arrows on the Lists page) reads the lists again. While the remote database is in use, the
+  phone also does it by itself when the application comes back to the foreground.
 
 - **Remote database**, under *Settings*, saves and tests a connection to a PostgreSQL server, as the
   desktop does: see *Remote database* above. The lists stay on the phone for now. The password is
@@ -241,7 +245,7 @@ list is saved as.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 667 tests
+dotnet test --solution Enigma.Tasks.slnx       # 679 tests
 ```
 
 ```

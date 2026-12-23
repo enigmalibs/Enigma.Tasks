@@ -21,6 +21,12 @@
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
           <Button Classes="toolbar"
+                  Command="{Binding RefreshCommand}"
+                  ToolTip.Tip="{x:Static res:Strings.Refresh}"
+                  AutomationProperties.Name="{x:Static res:Strings.Refresh}">
+            <ei:Icon Kind="ArrowsClockwise" Size="{StaticResource IconSizeMedium}" />
+          </Button>
+          <Button Classes="toolbar"
                   Command="{Binding ImportFileCommand}"
                   ToolTip.Tip="{x:Static res:Strings.ImportFile}"
                   AutomationProperties.Name="{x:Static res:Strings.ImportFile}">

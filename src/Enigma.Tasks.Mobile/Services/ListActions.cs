@@ -265,6 +265,23 @@ public class ListActions : IListActions
         return imported;
     }
 
+    /// <inheritdoc />
+    public async Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _lists.RefreshAsync(cancellationToken);
+
+            return true;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(Strings.LoadFailed, exception.Message);
+
+            return false;
+        }
+    }
+
     /// <summary>
     /// Says, in one message, what came in and what did not.
     /// </summary>

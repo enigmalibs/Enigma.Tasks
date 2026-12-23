@@ -27,8 +27,8 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
 
 ## Breaking Changes
 
-- **The desktop's lists folder is gone**, and with it *Change folder*, *Refresh* and the file names on
-  the lists page. A folder on a synced drive no longer shares lists between machines: export and
+- **The desktop's lists folder is gone**, and with it *Change folder* and the file names on the
+  lists page. A folder on a synced drive no longer shares lists between machines: export and
   import them.
 - The desktop project and its executable are named `Enigma.Tasks.Desktop` instead of
   `Enigma.Tasks.App`. The installer, the `enigma-tasks` command and the launcher entry keep their

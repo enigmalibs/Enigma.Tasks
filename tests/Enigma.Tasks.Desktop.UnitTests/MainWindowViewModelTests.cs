@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
@@ -251,13 +252,78 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             await StartWithAsync(app, "Trip");
             WorkspaceEntry open = app.Lists.Current!;
-            System.IO.File.Delete(app.Location.DatabasePath);
-            System.IO.Directory.CreateDirectory(app.Location.DatabasePath);
+            app.BreakDatabase();
 
             string message = await app.Lists.ReloadAfterAsync(new ListChangedElsewhereException("It changed.", isGone: false));
 
             Assert.Equal("It changed.", message);
             Assert.Same(open, app.Lists.Current);
+        });
+    }
+
+    [Fact]
+    public void Refresh_BringsWhatSomebodyElseAdded_ToTheListsAndTheCatalogs()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (MainWindowViewModel viewModel, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+            IListRepository elsewhere = app.OpenElsewhere();
+            await elsewhere.InsertAsync("theirs", ListKind.List, new TaskList("Theirs"));
+            await elsewhere.InsertAsync("holidays", ListKind.Catalog, new TaskList("Holidays"));
+
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal(["Theirs", "Trip"], app.Lists.Entries.Select(entry => entry.List.Name));
+            Assert.Equal(["Holidays"], app.Catalogs.Entries.Select(entry => entry.List.Name));
+            Assert.Equal("Trip", app.Lists.Current?.List.Name);
+            Assert.Empty(infoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void Refresh_WhenTheDatabaseCannotBeRead_SaysSoAndKeepsTheLists()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (MainWindowViewModel viewModel, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+            app.BreakDatabase();
+
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal("Trip", Assert.Single(app.Lists.Entries).List.Name);
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal("Your lists could not be read", bar.Title);
+            Assert.Equal(InfoBarSeverity.Error, bar.Severity);
+        });
+    }
+
+    /// <summary>
+    /// The read answers with the list as it was before the change: it must not undo it on screen, nor make
+    /// the next change look as if somebody else had been there.
+    /// </summary>
+    [Fact]
+    public void AChangeMadeWhileTheListsAreRead_IsKept()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+
+            Task refresh = app.Lists.RefreshAsync();
+            app.Operations.AddCategory(app.Lists.Current!.List, "First");
+            app.Lists.Touch();
+            await refresh;
+
+            app.Operations.AddCategory(app.Lists.Current!.List, "Second");
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+
+            Assert.Equal(
+                ["First", "Second"],
+                (await app.StoredAsync(app.Lists.Current.Id))!.Categories.Select(category => category.Name));
+            Assert.Empty(infoBar.Shown);
         });
     }
 

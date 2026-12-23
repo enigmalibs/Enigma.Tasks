@@ -63,6 +63,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         ExportJsonCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Json));
         ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
         _lists.SaveFailed += OnSaveFailed;
@@ -80,6 +81,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>Gets the command behind Ctrl+Shift+S: write the open list somewhere as Markdown.</summary>
     public AsyncRelayCommand ExportMarkdownCommand { get; }
+
+    /// <summary>Gets the command behind F5: read the lists and the catalogs again.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Gets the navigation service the rail and the content area bind to.
@@ -179,6 +183,19 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (_lists.Current is { } entry)
         {
             await _actions.ExportAsync(entry, format);
+        }
+    }
+
+    private async Task OnRefreshAsync()
+    {
+        try
+        {
+            await _lists.RefreshAsync();
+            await _catalogs.RefreshAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
         }
     }
 

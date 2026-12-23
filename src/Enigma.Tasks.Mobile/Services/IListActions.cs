@@ -74,4 +74,11 @@ public interface IListActions
     /// <param name="cancellationToken">Cancels the import.</param>
     /// <returns>The lists added; empty when the user cancelled or nothing could be read.</returns>
     Task<IReadOnlyList<WorkspaceEntry>> ImportAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes what is pending and reads everything again from the database.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns><see langword="false"/> when it could not be read; what is on screen is then left alone.</returns>
+    Task<bool> RefreshAsync(CancellationToken cancellationToken = default);
 }

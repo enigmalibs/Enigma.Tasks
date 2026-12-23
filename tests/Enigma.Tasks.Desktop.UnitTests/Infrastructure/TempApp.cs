@@ -181,6 +181,15 @@ public sealed class TempApp : IDisposable
     public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Location.DatabasePath));
 
     /// <summary>
+    /// Makes the database impossible to open: a folder takes its place.
+    /// </summary>
+    public void BreakDatabase()
+    {
+        File.Delete(Location.DatabasePath);
+        Directory.CreateDirectory(Location.DatabasePath);
+    }
+
+    /// <summary>
     /// Reads a list back from the database.
     /// </summary>
     /// <param name="id">Which list.</param>

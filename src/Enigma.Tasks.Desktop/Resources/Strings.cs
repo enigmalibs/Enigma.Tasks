@@ -145,6 +145,9 @@ public static class Strings
     /// </remarks>
     public const string ImportFile = "Import a file…";
 
+    /// <summary>Label of the command that reads the lists again from the database.</summary>
+    public const string Refresh = "Refresh";
+
     /// <summary>Title of the import dialog.</summary>
     public const string ImportFileTitle = "Import a file";
 

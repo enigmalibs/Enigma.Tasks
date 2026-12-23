@@ -65,6 +65,7 @@ public sealed class ListsPageViewModel : PageViewModelBase
         NewListFromCatalogCommand = new RelayCommand(() => _picking.StartNewList(ShellPage.Lists));
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _lists.EntriesChanged += (_, _) => Rebuild();
         _lists.CurrentChanged += (_, _) => RefreshCards();
@@ -103,6 +104,9 @@ public sealed class ListsPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that imports pasted text.</summary>
     public AsyncRelayCommand PasteListCommand { get; }
+
+    /// <summary>Gets the command that reads the lists and the catalogs again.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Opens a list and shows it.
@@ -191,6 +195,15 @@ public sealed class ListsPageViewModel : PageViewModelBase
         if (confirmed)
         {
             await _actions.DeleteAsync(card.Entry);
+        }
+    }
+
+    private async Task OnRefreshAsync()
+    {
+        // One database: when the lists cannot be read, the catalogs would only say it a second time.
+        if (await _actions.RefreshAsync())
+        {
+            await _catalogs.RefreshAsync();
         }
     }
 

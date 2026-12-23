@@ -270,6 +270,23 @@ public class ListActions : IListActions
         }
     }
 
+    /// <inheritdoc />
+    public async Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _lists.RefreshAsync(cancellationToken);
+
+            return true;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+
+            return false;
+        }
+    }
+
     /// <summary>
     /// Says that one file, or one pasted text, was added.
     /// </summary>

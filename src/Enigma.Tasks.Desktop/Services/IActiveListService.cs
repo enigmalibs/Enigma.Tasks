@@ -49,6 +49,14 @@ public interface IActiveListService
     Task ReloadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Writes every pending change, then reads the lists again, as somebody else may have left them. What
+    /// did not change stays the same object, and what was open stays open when it is still there.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the writes and the read.</param>
+    /// <returns>A task that completes once the lists are up to date. When it fails, they stay as they were.</returns>
+    Task RefreshAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Opens a list.
     /// </summary>
     /// <param name="entry">The list to open, or <see langword="null"/> to close the current one.</param>

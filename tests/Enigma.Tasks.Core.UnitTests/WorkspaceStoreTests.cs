@@ -238,6 +238,26 @@ public sealed class WorkspaceStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task TryRefreshFrom_KeepsAnEntryOnlyWhenTheListIsAsItWas()
+    {
+        WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);
+
+        Assert.True(entry.TryRefreshFrom(Assert.Single(await ReloadAsync())));
+        Assert.False(entry.TryRefreshFrom(await Store.CreateAsync("Trip", Token)));
+
+        // The same content at another version: somebody changed it and changed it back.
+        IWorkspaceStore elsewhere = _workspace.OpenStore();
+        WorkspaceEntry theirs = (await elsewhere.LoadAsync(Token)).Single(stored => stored.Id == entry.Id);
+        await elsewhere.SaveAsync(theirs, Token);
+        Assert.False(entry.TryRefreshFrom(theirs));
+
+        // A change that was never stored.
+        WorkspaceEntry read = (await ReloadAsync()).Single(stored => stored.Id == entry.Id);
+        theirs.List.Name = "Not stored";
+        Assert.False(theirs.TryRefreshFrom(read));
+    }
+
+    [Fact]
     public async Task ASnapshotAndItsEntry_AreSavedOneAfterTheOther()
     {
         WorkspaceEntry entry = await Store.CreateAsync("Trip", Token);

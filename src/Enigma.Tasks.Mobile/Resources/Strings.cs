@@ -45,6 +45,9 @@ public static class Strings
     /// <summary>The message shown once the lists were read again after a refused save; {0} is why it was refused, as a sentence.</summary>
     public const string ChangedElsewhere = "{0} The lists were read again.";
 
+    /// <summary>The Lists page's button that reads the lists again from the database.</summary>
+    public const string Refresh = "Refresh";
+
     /// <summary>The Lists page's "new list" button.</summary>
     public const string NewList = "New list";
 

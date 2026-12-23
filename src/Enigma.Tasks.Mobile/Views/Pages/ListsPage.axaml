@@ -40,6 +40,13 @@
           </MenuFlyout>
         </Button.Flyout>
       </Button>
+      <Button x:Name="RefreshButton"
+              Classes="icon"
+              Command="{Binding RefreshCommand}"
+              AutomationProperties.Name="{x:Static res:Strings.Refresh}"
+              ToolTip.Tip="{x:Static res:Strings.Refresh}">
+        <ei:Icon Kind="ArrowsClockwise" Size="{StaticResource IconSizeMedium}" />
+      </Button>
       <Button x:Name="CatalogsButton"
               Classes="icon"
               Command="{Binding CatalogsCommand}"

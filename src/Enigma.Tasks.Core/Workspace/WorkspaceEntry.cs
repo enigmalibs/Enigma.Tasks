@@ -1,4 +1,6 @@
+using System;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 
 namespace Enigma.Tasks.Core.Workspace;
@@ -63,6 +65,31 @@ public sealed class WorkspaceEntry
     {
         get => _state.IsDeleted;
         set => _state.IsDeleted = value;
+    }
+
+    /// <summary>
+    /// Brings the entry up to date with what the store just read, when the list itself is as it was.
+    /// </summary>
+    /// <param name="read">What the store read.</param>
+    /// <returns>
+    /// <see langword="true"/> when this entry can go on standing for the list, so that whatever shows it
+    /// has nothing to rebuild; <see langword="false"/> when <paramref name="read"/> has to take its place.
+    /// </returns>
+    public bool TryRefreshFrom(WorkspaceEntry read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+
+        // The content too: a change whose save failed is only here, at an unchanged version.
+        if (!string.Equals(Id, read.Id, StringComparison.Ordinal)
+            || Version != read.Version
+            || !string.Equals(ListJsonSerializer.Serialize(List), ListJsonSerializer.Serialize(read.List), StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        Sharing = read.Sharing;
+
+        return true;
     }
 
     /// <summary>

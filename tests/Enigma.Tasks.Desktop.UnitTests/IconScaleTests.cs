@@ -120,7 +120,7 @@ public sealed class IconScaleTests
         { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
-        { nameof(ListsPageView), [16, 20, 20, 20, 48] },
+        { nameof(ListsPageView), [16, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New catalog label, the import command and the empty-state glyph; then
         // the editor beneath, which is the checklist page.
