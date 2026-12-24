@@ -226,9 +226,10 @@ does, and every icon-only button carries an accessible name.
 The phone application is called **Enigma tasks** and needs Android 7.0 or later. It does what the
 desktop does, laid out for a phone, and follows the phone's dark mode.
 
-- **Lists**, its first page, holds every list with its progress. **+** creates one, the file icon
-  imports, and each list's ⋮ menu renames, duplicates, exports or deletes it.
-- **Catalogs** (the books icon) hold everything you might ever need, such as all you could pack for a
+- **Lists**, its first page, holds every list with its progress. **+** creates one, and each list's ⋮ menu
+  renames, duplicates, exports or deletes it. The ⋮ menu at the top of the page opens the *Catalogs*, imports
+  lists, and opens the *Settings*.
+- **Catalogs** (in that menu) hold everything you might ever need, such as all you could pack for a
   holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
 - **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
   a copy: editing the catalog later never changes it.
@@ -237,7 +238,7 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
   the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
 
-- **Database**, under *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
+- **Database**, under ⋮ → *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
   database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
   three things as the desktop; everything said in *Remote database* above holds here too. The password is
   encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
