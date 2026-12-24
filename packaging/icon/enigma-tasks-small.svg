@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Enigma.Tasks application icon without the tile, filling the frame (final3), simplified for the 16 to 32 px frames: enigma-tasks.svg with heavier marks and fewer details.
+  Drawn on the live area, 16 to 240, with its straight edges on the 16-unit grid.
+  Regenerate the SVGs, the PNG frames and the .ico with: python3 Branding/Apps/export.py final3
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 256 256">
+  <path d="M28 16H68A12 12 0 0 1 80 28V68A12 12 0 0 1 68 80H28A12 12 0 0 1 16 68V28A12 12 0 0 1 28 16ZM27.34 60.66L36.34 69.66A8 8 0 0 0 47.66 69.66L67.66 49.66A8 8 0 0 0 56.34 38.34L42 52.69L38.66 49.34A8 8 0 0 0 27.34 60.66Z" fill="#63C77D" fill-rule="evenodd"/>
+  <rect x="96" y="32" width="144" height="32" rx="8" fill="#6A9BF4"/>
+  <path d="M28 96H68A12 12 0 0 1 80 108V148A12 12 0 0 1 68 160H28A12 12 0 0 1 16 148V108A12 12 0 0 1 28 96ZM27.34 140.66L36.34 149.66A8 8 0 0 0 47.66 149.66L67.66 129.66A8 8 0 0 0 56.34 118.34L42 132.69L38.66 129.34A8 8 0 0 0 27.34 140.66Z" fill="#63C77D" fill-rule="evenodd"/>
+  <rect x="96" y="112" width="112" height="32" rx="8" fill="#6A9BF4"/>
+  <path d="M28 176H68A12 12 0 0 1 80 188V228A12 12 0 0 1 68 240H28A12 12 0 0 1 16 228V188A12 12 0 0 1 28 176ZM36 192H60A4 4 0 0 1 64 196V220A4 4 0 0 1 60 224H36A4 4 0 0 1 32 220V196A4 4 0 0 1 36 192Z" fill="#6A9BF4" fill-rule="evenodd"/>
+  <rect x="96" y="192" width="128" height="32" rx="8" fill="#6A9BF4"/>
+</svg>

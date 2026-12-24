@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Enigma.Tasks application icon without the tile, filling the frame (final3): TK-A2 in Branding/Apps/preview.html, Checklist in the Soft palette.
+  The tile-free drawing scaled by 1.2174 and centred, its longest side spanning 16 to 240 of the 256-unit view box.
+  The master for the 40 px frames and up; the 16 to 32 px frames come from enigma-tasks-small.svg, simplified for their size.
+  Regenerate the SVGs, the PNG frames and the .ico with: python3 Branding/Apps/export.py final3
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <g transform="translate(-27.8261 -27.8261) scale(1.2174)">
+    <path d="M50 36H74A14 14 0 0 1 88 50V74A14 14 0 0 1 74 88H50A14 14 0 0 1 36 74V50A14 14 0 0 1 50 36ZM45.36 68.44L53.46 76.54A5 5 0 0 0 60.54 76.54L78.54 58.54A5 5 0 0 0 71.46 51.46L57 65.93L52.44 61.36A5 5 0 0 0 45.36 68.44Z" fill="#63C77D" fill-rule="evenodd"/>
+    <rect x="104" y="50" width="116" height="24" rx="12" fill="#6A9BF4"/>
+    <path d="M50 102H74A14 14 0 0 1 88 116V140A14 14 0 0 1 74 154H50A14 14 0 0 1 36 140V116A14 14 0 0 1 50 102ZM45.36 134.44L53.46 142.54A5 5 0 0 0 60.54 142.54L78.54 124.54A5 5 0 0 0 71.46 117.46L57 131.93L52.44 127.36A5 5 0 0 0 45.36 134.44Z" fill="#63C77D" fill-rule="evenodd"/>
+    <rect x="104" y="116" width="88" height="24" rx="12" fill="#6A9BF4"/>
+    <path d="M50 168H74A14 14 0 0 1 88 182V206A14 14 0 0 1 74 220H50A14 14 0 0 1 36 206V182A14 14 0 0 1 50 168ZM52 179H72A5 5 0 0 1 77 184V204A5 5 0 0 1 72 209H52A5 5 0 0 1 47 204V184A5 5 0 0 1 52 179Z" fill="#6A9BF4" fill-rule="evenodd"/>
+    <rect x="104" y="182" width="104" height="24" rx="12" fill="#6A9BF4"/>
+  </g>
+</svg>

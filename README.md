@@ -29,7 +29,7 @@ It writes only under your home directory, never uses `sudo`, and run again it up
 | the application | `~/.local/share/enigma-tasks` |
 | the `enigma-tasks` command | `~/.local/bin/enigma-tasks` (a symlink) |
 | the launcher entry | `~/.local/share/applications/enigma-tasks.desktop` |
-| the icon, six sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
+| the icon, eight sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
 
 By default it bundles the .NET runtime, so the application starts whatever the machine has
 installed — about 115 MB. That is deliberate: a desktop launcher starts a program from a bare
@@ -318,7 +318,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 829 tests
+dotnet test --solution Enigma.Tasks.slnx       # 831 tests
 ```
 
 ```
@@ -328,7 +328,7 @@ src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that n
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
 database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
-packaging/linux/          the desktop installer, the desktop entry and the icons
+packaging/                the icon, and the desktop installer with its launcher entry
 scripts/                  the signed release build of the .apk
 docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```

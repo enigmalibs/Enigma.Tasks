@@ -11,7 +11,7 @@ readonly APP_ID='enigma-tasks'
 readonly APP_EXE='Enigma.Tasks.Desktop'
 # What the launcher was called in 1.0.0, whose symlink is just as much ours to remove.
 readonly LEGACY_APP_EXE='Enigma.Tasks.App'
-readonly ICON_SIZES=(16 32 48 64 128 256)
+readonly ICON_SIZES=(16 24 32 48 64 96 128 256)
 
 data_home=${XDG_DATA_HOME:-$HOME/.local/share}
 bin_home=${XDG_BIN_HOME:-$HOME/.local/bin}
@@ -31,7 +31,7 @@ usage() {
 Usage: uninstall.sh [-h|--help]
 
 Removes Lists (Enigma.Tasks) from the XDG directories install.sh wrote to:
-the application, the launcher symlink, the desktop entry and the six icons.
+the application, the launcher symlink, the desktop entry and the eight icons.
 
 Your lists and preferences in ~/.config/Enigma.Tasks are left exactly as they are.
 USAGE

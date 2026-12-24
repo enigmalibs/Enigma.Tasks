@@ -94,7 +94,7 @@ It writes only under `$HOME`:
 | the application | `~/.local/share/enigma-tasks` |
 | the launcher symlink | `~/.local/bin/enigma-tasks` |
 | the desktop entry | `~/.local/share/applications/enigma-tasks.desktop` |
-| the icon, six sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
+| the icon, eight sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
 
 `packaging/linux/uninstall.sh` removes exactly those and leaves the lists in
 `~/.config/Enigma.Tasks` alone.

@@ -1,6 +1,6 @@
 # FEATURE-C694 — New application icon (final3)
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** bugfix/2026-12-24-icons-packaging-release
@@ -44,7 +44,7 @@ count is the number the run prints; delivered files are copied byte for byte.
 ## PHASE01 — Desktop and Linux installer icons
 
 **Branch:** `feature/feature-c694-phase01-desktop-icons`
-**Status:** TODO
+**Status:** DONE
 
 1. Copy `enigma-tasks.ico` to `Assets/app.ico`, the two SVGs to `packaging/icon/`, and the 16, 24, 32, 48, 64,
    96, 128 and 256 px PNGs to `packaging/linux/icons/`.
