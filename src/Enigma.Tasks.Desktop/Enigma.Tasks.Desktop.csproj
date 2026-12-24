@@ -32,6 +32,11 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets/**" />
   </ItemGroup>
+  <!-- The icon as a file too, beside the executable in the build output and the publish folder, for the
+       Windows installer and its shortcuts to point at. -->
+  <ItemGroup>
+    <None Update="Assets/app.ico" CopyToOutputDirectory="PreserveNewest" TargetPath="app.ico" />
+  </ItemGroup>
   <!-- The entry point and the composition root stay internal; the unit-test project drives them. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Enigma.Tasks.Desktop.UnitTests" />

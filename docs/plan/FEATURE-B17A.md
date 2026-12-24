@@ -1,6 +1,6 @@
 # FEATURE-B17A — Packaging scripts for Windows and Linux
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** bugfix/2026-12-24-icons-packaging-release
@@ -46,7 +46,7 @@ count is the number the run prints.
 ## PHASE01 — Publish scripts
 
 **Branch:** `feature/feature-b17a-phase01-publish-scripts`
-**Status:** TODO
+**Status:** DONE
 
 1. `packaging/windows/publish.ps1` and `publish.bat`, `packaging/linux/publish.sh` (mode 100755), after
    Enigma.GitClient's: `dotnet publish <Desktop> -c Release -r <rid> -p:PublishReadyToRun=true`.

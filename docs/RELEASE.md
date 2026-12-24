@@ -78,6 +78,24 @@ for *every* platform in a `runtimes/` tree: 575 MB, of which 356 MB is Windows. 
 identifier the natives are flattened beside the assemblies and the result is 114 MB
 self-contained, or 35 MB against an installed runtime (`--self-contained false`).
 
+The publish scripts do it from any directory, compiled ReadyToRun, against an installed .NET 10 runtime:
+`packaging/windows/publish.ps1` and `publish.bat` for `win-x64`, `packaging/linux/publish.sh` for `linux-x64`.
+
+```powershell
+packaging\windows\publish.ps1
+# Under Windows PowerShell's default execution policy, which refuses local scripts:
+powershell -ExecutionPolicy Bypass -File packaging\windows\publish.ps1
+# Or, from a cmd prompt, with no execution policy involved:
+packaging\windows\publish.bat
+```
+
+```bash
+packaging/linux/publish.sh
+```
+
+The result is in `src/Enigma.Tasks.Desktop/bin/Release/net10.0/<rid>/publish/`, with the application icon beside
+the executable as `app.ico`.
+
 ## 5. Install it
 
 On Linux, the installer does the publish and the installation in one step, and is what puts the

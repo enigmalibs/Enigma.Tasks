@@ -60,6 +60,14 @@ platform, which is 575 MB instead of 114. Without `--self-contained` you get 35 
 .NET 10 runtime (the SDK is pinned in `global.json`) where the application can find it. Windows,
 Linux and macOS.
 
+The publish scripts do it in one command, from any directory: a build that starts faster (ReadyToRun), runs
+on an installed .NET 10 runtime, and has its icon beside the executable, as `app.ico`.
+
+| Platform | Script | Result |
+|---|---|---|
+| Windows | `packaging\windows\publish.ps1`, or `publish.bat` from a cmd prompt | `src\Enigma.Tasks.Desktop\bin\Release\net10.0\win-x64\publish\` |
+| Linux | `packaging/linux/publish.sh` | `src/Enigma.Tasks.Desktop/bin/Release/net10.0/linux-x64/publish/` |
+
 ## Where your lists live
 
 On the desktop, the **Database** section of the *Settings* page says where all your lists and catalogs are: in a file on
@@ -318,7 +326,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 832 tests
+dotnet test --solution Enigma.Tasks.slnx       # 840 tests
 ```
 
 ```
@@ -328,7 +336,7 @@ src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that n
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
 database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
-packaging/                the icon, and the desktop installer with its launcher entry
+packaging/                the icon, the publish scripts, and the Linux installer with its launcher entry
 scripts/                  the signed release build of the .apk
 docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```
