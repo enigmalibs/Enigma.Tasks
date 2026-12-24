@@ -7,7 +7,7 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
 ## New Features
 
 - **The Android application is built here**, as `Enigma.Tasks.Android`. It is the same application to
-  your phone: same name, same icon, same identity, so it updates version 2 in place when signed with
+  your phone: same name, same identity, so it updates version 2 in place when signed with
   the same key.
 - **Lists are kept in a SQLite database**, on the desktop and on the phone, instead of one file per
   list. The first start imports what the previous version had: lists, catalogs, folded categories, and

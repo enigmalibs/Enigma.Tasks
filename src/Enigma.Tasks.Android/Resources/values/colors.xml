@@ -4,4 +4,6 @@
        literal from the Enigma.Avalonia.Mobile package (Directory.Packages.props); when a package
        bump re-values it, change both together - PaletteTests pins the value. -->
   <color name="enigma_background">#F7F8FA</color>
+  <!-- What the launcher icon is drawn on, in light and dark mode alike: the tile of the Enigma icons. -->
+  <color name="icon_background">#1E1F22</color>
 </resources>

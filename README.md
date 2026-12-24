@@ -318,7 +318,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 831 tests
+dotnet test --solution Enigma.Tasks.slnx       # 832 tests
 ```
 
 ```

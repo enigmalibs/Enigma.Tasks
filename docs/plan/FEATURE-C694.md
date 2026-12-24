@@ -1,6 +1,6 @@
 # FEATURE-C694 — New application icon (final3)
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** bugfix/2026-12-24-icons-packaging-release
@@ -63,7 +63,7 @@ count is the number the run prints; delivered files are copied byte for byte.
 ## PHASE02 — Android launcher icon
 
 **Branch:** `feature/feature-c694-phase02-android-icon`
-**Status:** TODO
+**Status:** DONE
 
 1. `Resources/drawable/icon_foreground.png`: the 256 px frame. `Resources/drawable/icon.xml` draws it as it is,
    for Android 7; `icon.png` goes.
