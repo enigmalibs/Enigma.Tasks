@@ -109,7 +109,7 @@ public static class Strings
     /// <summary>The edit-mode toggle's accessible name.</summary>
     public const string EditList = "Edit the list";
 
-    /// <summary>The accessible name of the Checklist page's menu button.</summary>
+    /// <summary>The accessible name of the Lists and Checklist pages' menu button.</summary>
     public const string MoreActions = "More actions";
 
     /// <summary>The menu entry that unticks every item of the list or of a category.</summary>
@@ -175,7 +175,7 @@ public static class Strings
     /// <summary>The title of the system picker that saves an exported list.</summary>
     public const string ExportPickerTitle = "Export the list";
 
-    /// <summary>The button that imports lists.</summary>
+    /// <summary>The menu entry that imports lists.</summary>
     public const string Import = "Import lists";
 
     /// <summary>The empty state's import button.</summary>
@@ -205,7 +205,7 @@ public static class Strings
     /// <summary>The message about several files that could not be imported; {0} is how many.</summary>
     public const string ImportRefusedMany = "{0} files could not be imported — they are not lists this app can read.";
 
-    /// <summary>The Settings page's header, and the accessible name of the button that opens it.</summary>
+    /// <summary>The Settings page's header, and the menu entry that opens it.</summary>
     public const string SettingsHeader = "Settings";
 
     /// <summary>The theme section's title.</summary>
@@ -223,7 +223,7 @@ public static class Strings
     /// <summary>The database section's title.</summary>
     public const string DatabaseSection = "Database";
 
-    /// <summary>The accessible name of the switch between the two databases.</summary>
+    /// <summary>The label of the switch between the two databases, and its accessible name.</summary>
     public const string DatabaseToggle = "Use a remote database";
 
     /// <summary>What the switch says while the lists are on the phone.</summary>

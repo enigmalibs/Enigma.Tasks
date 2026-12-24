@@ -1,3 +1,16 @@
+# Enigma.Tasks v3.0.1 Release Notes
+
+Settings can be reached again on a phone held upright, and the remote database with it. The desktop application is the
+same as in 3.0.0.
+
+## Bug Fixes
+
+- **Settings was missing from the phone's Lists page** unless the phone was held sideways: the bar had one button more
+  than it has room for. On the narrowest phones, *Catalogs* was cut off too. *Catalogs*, *Import lists* and *Settings*
+  are now in the page's **⋮** menu.
+- **The phone's switch between the two databases says what it does**: *Use a remote database*. It only said *On this
+  phone*.
+
 # Enigma.Tasks v3.0.0 Release Notes
 
 The Android application, until now in a repository of its own, joins the desktop one, and both keep

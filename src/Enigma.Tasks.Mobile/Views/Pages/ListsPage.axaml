@@ -9,16 +9,11 @@
              Background="{DynamicResource EnigmaBackgroundBrush}"
              Foreground="{DynamicResource EnigmaForegroundBrush}">
 
-  <!-- The page's actions sit in the navigation bar, at the thumb-reachable end of the title. -->
+  <!-- The page's actions sit in the navigation bar, at the thumb-reachable end of the title. The bar gives
+       them half its width and cuts off the rest: three buttons are all a narrow phone has room for, so
+       another action goes in the menu. -->
   <NavigationPage.TopCommandBar>
     <StackPanel x:Name="CommandBar" Orientation="Horizontal" Margin="0,0,4,0">
-      <Button x:Name="ImportButton"
-              Classes="icon"
-              Command="{Binding ImportCommand}"
-              AutomationProperties.Name="{x:Static res:Strings.Import}"
-              ToolTip.Tip="{x:Static res:Strings.Import}">
-        <ei:Icon Kind="FileArrowDown" Size="{StaticResource IconSizeMedium}" />
-      </Button>
       <!-- "+" asks what the new list starts from: nothing, or the items picked in a catalog. -->
       <Button x:Name="NewListButton"
               Classes="icon"
@@ -47,19 +42,30 @@
               ToolTip.Tip="{x:Static res:Strings.Refresh}">
         <ei:Icon Kind="ArrowsClockwise" Size="{StaticResource IconSizeMedium}" />
       </Button>
-      <Button x:Name="CatalogsButton"
+      <Button x:Name="MoreButton"
               Classes="icon"
-              Command="{Binding CatalogsCommand}"
-              AutomationProperties.Name="{x:Static res:Strings.CatalogsHeader}"
-              ToolTip.Tip="{x:Static res:Strings.CatalogsHeader}">
-        <ei:Icon Kind="Books" Size="{StaticResource IconSizeMedium}" />
-      </Button>
-      <Button x:Name="SettingsButton"
-              Classes="icon"
-              Command="{Binding SettingsCommand}"
-              AutomationProperties.Name="{x:Static res:Strings.SettingsHeader}"
-              ToolTip.Tip="{x:Static res:Strings.SettingsHeader}">
-        <ei:Icon Kind="Gear" Size="{StaticResource IconSizeMedium}" />
+              AutomationProperties.Name="{x:Static res:Strings.MoreActions}"
+              ToolTip.Tip="{x:Static res:Strings.MoreActions}">
+        <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="{x:Static res:Strings.CatalogsHeader}" Command="{Binding CatalogsCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Import}" Command="{Binding ImportCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="FileArrowDown" Size="{StaticResource IconSizeSmall}" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.SettingsHeader}" Command="{Binding SettingsCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="Gear" Size="{StaticResource IconSizeSmall}" />
+              </MenuItem.Icon>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
       </Button>
     </StackPanel>
   </NavigationPage.TopCommandBar>

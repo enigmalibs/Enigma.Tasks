@@ -37,6 +37,7 @@
         <Border Classes="card" IsEnabled="{Binding !Backup.IsBusy}">
           <StackPanel Spacing="8">
             <ToggleSwitch MinHeight="48"
+                          Content="{x:Static res:Strings.DatabaseToggle}"
                           IsChecked="{Binding UseRemote, Mode=TwoWay}"
                           IsEnabled="{Binding !IsSwitching}"
                           OffContent="{x:Static res:Strings.DatabaseLocal}"
