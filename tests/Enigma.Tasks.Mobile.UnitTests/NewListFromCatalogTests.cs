@@ -70,6 +70,33 @@ public sealed class NewListFromCatalogTests
         Assert.Equal([ShellPage.PickItems], Navigation(app).Pushed);
     }
 
+    /// <summary>
+    /// Two people each have a catalog of the same name, and one of them shares it with the other.
+    /// </summary>
+    [Fact]
+    public async Task Chooser_SaysWhoSharedACatalog_AndNothingOfOnesOwn()
+    {
+        (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        WorkspaceEntry hers = (await anna.Get<ICatalogActions>().CreateAsync("Holidays", TestContext.Current.CancellationToken))!;
+        await anna.Get<ICatalogActions>().ShareAsync(hers, "Bob", TestContext.Current.CancellationToken);
+        WorkspaceEntry own = (await bob.Get<ICatalogActions>().CreateAsync("Holidays", TestContext.Current.CancellationToken))!;
+        await bob.Get<IActiveCatalogService>().RefreshAsync(TestContext.Current.CancellationToken);
+
+        ChooseCatalogPageViewModel chooser = bob.Get<ChooseCatalogPageViewModel>();
+
+        Assert.Equal(("Shared by Anna", true), SharedBy(hers));
+        Assert.Equal(("", false), SharedBy(own));
+
+        (string Text, bool HasText) SharedBy(WorkspaceEntry catalog)
+        {
+            CatalogChoiceViewModel card = chooser.Cards.Single(choice => choice.Entry.Id == catalog.Id);
+
+            return (card.SharedByText, card.HasSharedByText);
+        }
+    }
+
     [Fact]
     public async Task Picker_StartsWithNothingPicked_TheNamePrefilled_AndEmptyCategoriesHidden()
     {

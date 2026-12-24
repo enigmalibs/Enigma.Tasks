@@ -226,7 +226,7 @@ public sealed class ListsPageViewModelTests
 
         Task declined = card.StopSharingCommand.ExecuteAsync(null);
         Assert.Equal(
-            ("Stop sharing \"Groceries\"?", "Bob will no longer see it. It stays in your lists.", true),
+            ("Stop sharing \"Groceries\"?", "Bob will no longer see it. It stays with you.", true),
             (dialog.Title, dialog.Message, dialog.IsDestructive));
         dialog.CancelCommand.Execute(null);
         await declined;
@@ -254,7 +254,7 @@ public sealed class ListsPageViewModelTests
 
         Task leaving = Assert.Single(page.Cards).DeleteCommand.ExecuteAsync(null);
         Assert.Equal(
-            ("Leave \"Groceries\"?", "It disappears from your lists and stays with Anna, who shared it."),
+            ("Leave \"Groceries\"?", "You will no longer see it. It stays with Anna, who shared it."),
             (dialog.Title, dialog.Message));
         dialog.ConfirmCommand.Execute(null);
         await leaving;

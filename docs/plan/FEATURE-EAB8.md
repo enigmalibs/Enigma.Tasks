@@ -1,6 +1,6 @@
 # FEATURE-EAB8 — Share a catalog with another person
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-eab8-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-24-feature-eab8
@@ -149,7 +149,7 @@ says that catalogs are not shared.
 
 ## PHASE02 — Phone: share a catalog, stop sharing, leave
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-eab8-phase02-phone-catalog-sharing`
 
 `Enigma.Tasks.Mobile` only: PHASE01 with the phone's services.

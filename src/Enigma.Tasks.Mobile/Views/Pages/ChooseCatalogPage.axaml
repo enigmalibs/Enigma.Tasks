@@ -17,14 +17,20 @@
           <DataTemplate x:DataType="vm:CatalogChoiceViewModel">
             <Border Classes="card" Padding="0" Margin="0,0,0,12">
               <Button Classes="cardbody" Command="{Binding ChooseCommand}">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="title" Text="{Binding Name}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1"
-                             Classes="caption"
-                             Text="{Binding ItemCountText}"
-                             VerticalAlignment="Center"
-                             Margin="12,0,0,0" />
-                </Grid>
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="title" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Classes="caption"
+                               Text="{Binding ItemCountText}"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0" />
+                  </Grid>
+                  <TextBlock Classes="caption"
+                             Text="{Binding SharedByText}"
+                             TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding HasSharedByText}" />
+                </StackPanel>
               </Button>
             </Border>
           </DataTemplate>

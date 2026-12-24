@@ -45,7 +45,7 @@ public static class Strings
     /// <summary>The message shown once the lists were read again after a refused save; {0} is why it was refused, as a sentence.</summary>
     public const string ChangedElsewhere = "{0} The lists were read again.";
 
-    /// <summary>The Lists page's button that reads the lists again from the database.</summary>
+    /// <summary>The button of the Lists and Catalogs pages that reads them again from the database.</summary>
     public const string Refresh = "Refresh";
 
     /// <summary>The Lists page's "new list" button.</summary>
@@ -476,7 +476,9 @@ public static class Strings
 
     /* ------------------------------------------------------- sharing */
 
-    /// <summary>A list card's menu entry that shares the list.</summary>
+    // Lists and catalogs are shared alike, and every sentence here suits both.
+
+    /// <summary>The menu entry of a list's or a catalog's card that shares it.</summary>
     public const string ShareMenu = "Share…";
 
     /// <summary>The button that shares it.</summary>
@@ -488,7 +490,7 @@ public static class Strings
     /// <summary>The menu entry, and the button, that take a list back from everybody.</summary>
     public const string StopSharing = "Stop sharing";
 
-    /// <summary>The menu entry, and the button, that leave somebody else's list.</summary>
+    /// <summary>The menu entry, and the button, that leave somebody else's list or catalog.</summary>
     public const string Leave = "Leave";
 
     /// <summary>The title of the dialog that asks who to share with; {0} is the list.</summary>
@@ -507,8 +509,8 @@ public static class Strings
     /// <summary>The message when the name typed is one's own.</summary>
     public const string ShareSelf = "That is you: type the other person's name.";
 
-    /// <summary>The message when the list is somebody else's.</summary>
-    public const string ShareNotOwner = "Only the person who shared this list can share it further.";
+    /// <summary>The message when the list or the catalog is somebody else's.</summary>
+    public const string ShareNotOwner = "Only the person who shared it can share it further.";
 
     /// <summary>The caption of one's own list that others have too; {0} is who.</summary>
     public const string SharedWithCaption = "Shared with {0}";
@@ -520,20 +522,20 @@ public static class Strings
     public const string StopSharingTitle = "Stop sharing \"{0}\"?";
 
     /// <summary>The explanation of that dialog; {0} is everybody it is shared with.</summary>
-    public const string StopSharingMessage = "{0} will no longer see it. It stays in your lists.";
+    public const string StopSharingMessage = "{0} will no longer see it. It stays with you.";
 
     /// <summary>The message when a list could not be taken back, being somebody else's or gone; {0} is the list.</summary>
-    public const string ListNotYours = "\"{0}\" is not one of your own lists any more.";
+    public const string NotYours = "\"{0}\" is not yours any more.";
 
     /// <summary>The title of the dialog that confirms leaving a list; {0} is the list.</summary>
     public const string LeaveTitle = "Leave \"{0}\"?";
 
     /// <summary>The explanation of that dialog; {0} is who the list belongs to.</summary>
-    public const string LeaveMessage = "It disappears from your lists and stays with {0}, who shared it.";
+    public const string LeaveMessage = "You will no longer see it. It stays with {0}, who shared it.";
 
     /// <summary>The message once a list was left; {0} is the list.</summary>
     public const string ListLeft = "You left \"{0}\".";
 
-    /// <summary>The message when a list could not be left; {0} is why.</summary>
-    public const string LeaveFailed = "The list could not be left: {0}";
+    /// <summary>The message when a list could not be left; {0} is the list, {1} why.</summary>
+    public const string LeaveFailed = "\"{0}\" could not be left: {1}";
 }
