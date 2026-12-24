@@ -139,9 +139,6 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.Same(app.Get<ListsPageViewModel>().NewListCommand, emptyList.Command);
             menu.Hide();
             Assert.Equal("New list", AutomationProperties.GetName(add));
-            Button import = shell.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "ImportButton");
-            Assert.Same(app.Get<ListsPageViewModel>().ImportCommand, import.Command);
-            Assert.Equal("Import lists", AutomationProperties.GetName(import));
 
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();

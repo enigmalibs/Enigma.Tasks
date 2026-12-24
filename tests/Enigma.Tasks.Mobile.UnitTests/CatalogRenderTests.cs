@@ -25,11 +25,11 @@ namespace Enigma.Tasks.Mobile.UnitTests;
 public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
 {
     /// <summary>
-    /// The Lists page's top bar, in the thumb's order: Import · + · Catalogs · Settings, each with a
-    /// name a screen reader can say, and Catalogs bound to the page's command.
+    /// The Lists page's top bar: + · Refresh · ⋮, each with a name a screen reader can say, and the rest in
+    /// the ⋮ menu, each entry bound to the page's command.
     /// </summary>
     [Fact]
-    public void ListsTopBar_ReachesTheCatalogsBetweenNewListAndSettings()
+    public void ListsTopBar_ReachesTheCatalogsTheImportAndTheSettingsFromItsMenu()
     {
         using TempApp app = new();
 
@@ -40,10 +40,21 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             StackPanel bar = shell.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "CommandBar");
             Button[] buttons = [.. bar.Children.OfType<Button>()];
 
-            Assert.Equal(["ImportButton", "NewListButton", "RefreshButton", "CatalogsButton", "SettingsButton"], buttons.Select(button => button.Name));
-            Assert.Equal(["Import lists", "New list", "Refresh", "Catalogs", "Settings"], buttons.Select(AutomationProperties.GetName));
-            Assert.Same(app.Get<ListsPageViewModel>().RefreshCommand, buttons[2].Command);
-            Assert.Same(app.Get<ListsPageViewModel>().CatalogsCommand, buttons[3].Command);
+            Assert.Equal(["NewListButton", "RefreshButton", "MoreButton"], buttons.Select(button => button.Name));
+            Assert.Equal(["New list", "Refresh", "More actions"], buttons.Select(AutomationProperties.GetName));
+            ListsPageViewModel lists = app.Get<ListsPageViewModel>();
+            Assert.Same(lists.RefreshCommand, buttons[1].Command);
+
+            // Opened as a tap opens it: the entries take the button's data context only then.
+            MenuFlyout menu = Assert.IsType<MenuFlyout>(buttons[2].Flyout);
+            menu.ShowAt(buttons[2]);
+            window.UpdateLayout();
+            MenuItem[] entries = [.. menu.Items.OfType<MenuItem>()];
+            Assert.Equal(["Catalogs", "Import lists", "Settings"], entries.Select(entry => entry.Header));
+            Assert.Same(lists.CatalogsCommand, entries[0].Command);
+            Assert.Same(lists.ImportCommand, entries[1].Command);
+            Assert.Same(lists.SettingsCommand, entries[2].Command);
+            menu.Hide();
 
             window.Close();
         });

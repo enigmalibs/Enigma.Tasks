@@ -89,3 +89,4 @@ completion records live in `docs/done/`.
 | - PHASE02        | Vendor the Enigma.Msi worker            | DONE   | (in FEATURE-B17A.md)          |
 | - PHASE03        | The Windows MSI build script            | DONE   | (in FEATURE-B17A.md)          |
 | FEATURE-2274     | Release 3.0.0                           | DONE   | docs/plan/FEATURE-2274.md     |
+| BUG-C71C         | Phone: Settings cut off in portrait     | DONE   | docs/plan/BUG-C71C.md         |
