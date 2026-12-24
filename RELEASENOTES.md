@@ -1,4 +1,4 @@
-# Enigma.Tasks v3.0.0 Release Notes (unreleased)
+# Enigma.Tasks v3.0.0 Release Notes
 
 The Android application, until now in a repository of its own, joins the desktop one, and both keep
 their lists in a database. They share one version number from here on: 3.0.0 follows the desktop's
@@ -7,7 +7,7 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
 ## New Features
 
 - **The Android application is built here**, as `Enigma.Tasks.Android`. It is the same application to
-  your phone: same name, same icon, same identity, so it updates version 2 in place when signed with
+  your phone: same name, same identity, so it updates version 2 in place when signed with
   the same key.
 - **Lists are kept in a SQLite database**, on the desktop and on the phone, instead of one file per
   list. The first start imports what the previous version had: lists, catalogs, folded categories, and
@@ -28,6 +28,11 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   from one to the other.
 - **A script creates the PostgreSQL tables** for lists and catalogs. Run it once, before turning the
   remote database on: `database/postgresql/create-database.sql`.
+- **A new icon**, the same on the desktop and on the phone, where each launcher gives it its own shape.
+- **A Windows installer**: `packaging\windows\buildmsi.ps1` builds an MSI, which installs the application for
+  all users with a "Lists" shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime.
+- **Publish scripts** for Windows and Linux: `packaging/windows/publish.ps1` and `publish.bat`,
+  `packaging/linux/publish.sh`.
 - **The Android application now has the network permission** (`INTERNET`), for that connection only.
   Android grants it at installation, without a question.
 

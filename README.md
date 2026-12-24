@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.0** (unreleased) — the Android application joins the desktop one, and both keep
-> their lists in a database. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.0** — the Android application joins the desktop one, both keep their lists in a
+> database that can be shared, and both have a new icon. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -29,7 +29,7 @@ It writes only under your home directory, never uses `sudo`, and run again it up
 | the application | `~/.local/share/enigma-tasks` |
 | the `enigma-tasks` command | `~/.local/bin/enigma-tasks` (a symlink) |
 | the launcher entry | `~/.local/share/applications/enigma-tasks.desktop` |
-| the icon, six sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
+| the icon, eight sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
 
 By default it bundles the .NET runtime, so the application starts whatever the machine has
 installed — about 115 MB. That is deliberate: a desktop launcher starts a program from a bare
@@ -41,6 +41,25 @@ runtime's location with it.
 ```bash
 packaging/linux/uninstall.sh        # removes all four; your lists are not touched
 ```
+
+## Installing the desktop application on Windows
+
+An MSI installs it for all users, as **Enigma Tasks** in *Installed apps* and `%ProgramFiles%\Enigma Tasks`, with a
+"Lists" shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime. A newer MSI replaces the
+version installed, and uninstalling leaves your lists in `%APPDATA%\Enigma.Tasks`.
+
+One command builds it, `artifacts\Enigma.Tasks.X.Y.Z.msi`, on Windows, with git, the .NET 10 SDK and the WiX CLI
+(`dotnet tool install --global wix`):
+
+```powershell
+packaging\windows\buildmsi.ps1         # or buildmsi.bat, from a cmd prompt
+```
+
+> **It starts with `git clean -dxf`**, which deletes every file git does not track: build output, IDE folders, and any
+> new file you have not added yet. Only keystores (`*.keystore`, `*.jks`) are kept.
+
+Then it publishes, as `publish.ps1` below does, and packages the result with a copy of Enigma.Msi's worker, which is in
+`packaging\windows\Enigma.Msi.Worker\`.
 
 ## Running the desktop application from the source tree
 
@@ -59,6 +78,14 @@ Pass `-r`: without a runtime identifier the publish carries the Skia and HarfBuz
 platform, which is 575 MB instead of 114. Without `--self-contained` you get 35 MB and need the
 .NET 10 runtime (the SDK is pinned in `global.json`) where the application can find it. Windows,
 Linux and macOS.
+
+The publish scripts do it in one command, from any directory: a build that starts faster (ReadyToRun), runs
+on an installed .NET 10 runtime, and has its icon beside the executable, as `app.ico`.
+
+| Platform | Script | Result |
+|---|---|---|
+| Windows | `packaging\windows\publish.ps1`, or `publish.bat` from a cmd prompt | `src\Enigma.Tasks.Desktop\bin\Release\net10.0\win-x64\publish\` |
+| Linux | `packaging/linux/publish.sh` | `src/Enigma.Tasks.Desktop/bin/Release/net10.0/linux-x64/publish/` |
 
 ## Where your lists live
 
@@ -318,7 +345,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 829 tests
+dotnet test --solution Enigma.Tasks.slnx       # 848 tests
 ```
 
 ```
@@ -328,7 +355,7 @@ src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that n
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
 database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
-packaging/linux/          the desktop installer, the desktop entry and the icons
+packaging/                the icon, the publish scripts, the Linux installer, and the script that builds the MSI
 scripts/                  the signed release build of the .apk
 docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```

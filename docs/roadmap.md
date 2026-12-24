@@ -80,3 +80,12 @@ completion records live in `docs/done/`.
 | FEATURE-EAB8     | Share a catalog with another person     | DONE   | docs/plan/FEATURE-EAB8.md     |
 | - PHASE01        | Desktop: share, stop sharing, leave     | DONE   | (in FEATURE-EAB8.md)          |
 | - PHASE02        | Phone: share, stop sharing, leave       | DONE   | (in FEATURE-EAB8.md)          |
+| BUG-46AE         | Backup sources missing from git         | DONE   | docs/plan/BUG-46AE.md         |
+| FEATURE-C694     | New application icon (final3)           | DONE   | docs/plan/FEATURE-C694.md     |
+| - PHASE01        | Desktop and Linux installer icons       | DONE   | (in FEATURE-C694.md)          |
+| - PHASE02        | Android launcher icon                   | DONE   | (in FEATURE-C694.md)          |
+| FEATURE-B17A     | Packaging scripts for Windows and Linux | DONE   | docs/plan/FEATURE-B17A.md     |
+| - PHASE01        | Publish scripts                         | DONE   | (in FEATURE-B17A.md)          |
+| - PHASE02        | Vendor the Enigma.Msi worker            | DONE   | (in FEATURE-B17A.md)          |
+| - PHASE03        | The Windows MSI build script            | DONE   | (in FEATURE-B17A.md)          |
+| FEATURE-2274     | Release 3.0.0                           | DONE   | docs/plan/FEATURE-2274.md     |
