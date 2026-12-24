@@ -7,7 +7,7 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
 /// <summary>
-/// One catalog's card in the chooser: its name and item count; a tap picks from it.
+/// One catalog's card in the chooser: its name, its item count and who shared it; a tap picks from it.
 /// </summary>
 public sealed class CatalogChoiceViewModel : ObservableObject
 {
@@ -43,16 +43,28 @@ public sealed class CatalogChoiceViewModel : ObservableObject
     public string ItemCountText { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>
+    /// Gets who shared the catalog; empty for one's own. Two people may each have a "Holidays".
+    /// </summary>
+    public string SharedByText { get; private set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether the catalog is somebody else's.
+    /// </summary>
+    public bool HasSharedByText { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
     /// Gets the command that picks items from this catalog.
     /// </summary>
     public AsyncRelayCommand ChooseCommand { get; }
 
     /// <summary>
-    /// Re-reads the name and the item count from the catalog.
+    /// Re-reads the name, the item count and who shared it from the catalog.
     /// </summary>
     public void Refresh()
     {
         Name = Entry.List.Name;
         ItemCountText = CatalogCardViewModel.FormatItemCount(Entry.List);
+        SharedByText = Entry.Sharing.IsOwner ? string.Empty : ListCardViewModel.FormatSharing(Entry.Sharing);
+        HasSharedByText = SharedByText.Length > 0;
     }
 }

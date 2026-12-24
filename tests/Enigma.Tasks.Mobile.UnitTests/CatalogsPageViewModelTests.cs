@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -276,6 +277,131 @@ public sealed class CatalogsPageViewModelTests
         Assert.Equal(["Holidays"], await app.StoredNamesAsync(ListKind.List));
         Assert.Equal(new ListProgress(0, 3), ListProgress.Of(list.List));
     }
+
+    [Fact]
+    public async Task Share_AsksForAName_AndBothCardsSaySo()
+    {
+        (TempApp anna, TempApp bob) = await StartSharedAsync();
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        CatalogCardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
+        DialogService dialog = anna.Get<DialogService>();
+        Assert.Equal((true, false, "", false, "Delete"), Sharing(card));
+
+        Task cancelled = card.ShareCommand.ExecuteAsync(null);
+        Assert.Equal(("Share \"Holidays\" with", true), (dialog.Title, dialog.IsPrompt));
+        dialog.CancelCommand.Execute(null);
+        await cancelled;
+        Assert.False(card.HasSharingText);
+        Assert.False(anna.Get<NotificationService>().IsVisible);
+
+        await ShareAsync(anna, card, " bob ");
+        Assert.Equal((true, true, "Shared with Bob", true, "Delete"), Sharing(card));
+        Assert.Equal("\"Holidays\" is now shared with Bob.", anna.Get<NotificationService>().Message);
+
+        CatalogsPageViewModel theirs = bob.Get<CatalogsPageViewModel>();
+        Assert.Empty(theirs.Cards);
+        await theirs.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal((false, false, "Shared by Anna", true, "Leave"), Sharing(Assert.Single(theirs.Cards)));
+        Assert.Empty(await bob.StoredNamesAsync(ListKind.List));
+    }
+
+    [Fact]
+    public async Task Share_WithANameNobodyHas_OrWhenTheServerFails_SaysWhy_AndSharesNothing()
+    {
+        (TempApp anna, TempApp bob) = await StartSharedAsync();
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        CatalogCardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
+
+        await ShareAsync(anna, card, "Ana");
+        Assert.StartsWith("Nobody called \"Ana\" uses this database yet.", anna.Get<NotificationService>().Message, StringComparison.Ordinal);
+        Assert.False(card.HasSharingText);
+
+        anna.RemoteRepository.Failure = "The server could not be reached.";
+        await ShareAsync(anna, card, "Bob");
+        Assert.Equal("The server could not be reached.", anna.Get<NotificationService>().Message);
+        Assert.False(card.HasSharingText);
+    }
+
+    [Fact]
+    public async Task StopSharing_AsksFirst_ThenTakesTheCatalogBack()
+    {
+        (TempApp anna, TempApp bob) = await StartSharedAsync();
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        CatalogCardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
+        DialogService dialog = anna.Get<DialogService>();
+        await ShareAsync(anna, card, "Bob");
+
+        Task declined = card.StopSharingCommand.ExecuteAsync(null);
+        Assert.Equal(
+            ("Stop sharing \"Holidays\"?", "Bob will no longer see it. It stays with you.", true),
+            (dialog.Title, dialog.Message, dialog.IsDestructive));
+        dialog.CancelCommand.Execute(null);
+        await declined;
+        Assert.True(card.CanStopSharing);
+
+        Task confirmed = card.StopSharingCommand.ExecuteAsync(null);
+        dialog.ConfirmCommand.Execute(null);
+        await confirmed;
+
+        Assert.Equal((true, false, "", false, "Delete"), Sharing(card));
+        Assert.Empty(await bob.StoredNamesAsync(ListKind.Catalog));
+        Assert.Equal(["Holidays"], await anna.StoredNamesAsync(ListKind.Catalog));
+    }
+
+    [Fact]
+    public async Task Leave_AsksItsOwnQuestion_AndTheOwnerKeepsTheCatalog()
+    {
+        (TempApp anna, TempApp bob) = await StartSharedAsync();
+        using TempApp annaScope = anna;
+        using TempApp bobScope = bob;
+        await ShareAsync(anna, Assert.Single(anna.Get<CatalogsPageViewModel>().Cards), "Bob");
+        CatalogsPageViewModel page = bob.Get<CatalogsPageViewModel>();
+        await page.RefreshCommand.ExecuteAsync(null);
+        DialogService dialog = bob.Get<DialogService>();
+
+        Task leaving = Assert.Single(page.Cards).DeleteCommand.ExecuteAsync(null);
+        Assert.Equal(
+            ("Leave \"Holidays\"?", "You will no longer see it. It stays with Anna, who shared it.", true),
+            (dialog.Title, dialog.Message, dialog.IsDestructive));
+        dialog.ConfirmCommand.Execute(null);
+        await leaving;
+
+        Assert.Empty(page.Cards);
+        Assert.Equal("You left \"Holidays\".", bob.Get<NotificationService>().Message);
+        Assert.Equal(["Holidays"], await anna.StoredNamesAsync(ListKind.Catalog));
+
+        // The owner's card follows at the next refresh.
+        CatalogsPageViewModel owners = anna.Get<CatalogsPageViewModel>();
+        await owners.RefreshCommand.ExecuteAsync(null);
+        Assert.False(Assert.Single(owners.Cards).HasSharingText);
+    }
+
+    /// <summary>
+    /// Starts the application on two people's phones, over the same remote database, where Anna has one catalog.
+    /// </summary>
+    private static async Task<(TempApp Anna, TempApp Bob)> StartSharedAsync()
+    {
+        (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
+        await anna.Get<ICatalogActions>().CreateAsync("Holidays", TestContext.Current.CancellationToken);
+
+        return (anna, bob);
+    }
+
+    private static Task ShareAsync(TempApp app, CatalogCardViewModel card, string name)
+    {
+        DialogService dialog = app.Get<DialogService>();
+        Task running = card.ShareCommand.ExecuteAsync(null);
+        dialog.InputText = name;
+        dialog.ConfirmCommand.Execute(null);
+
+        return running;
+    }
+
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CatalogCardViewModel card)
+        => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
 
     internal static async Task<CatalogsPageViewModel> LoadAsync(TempApp app, params string[] catalogs)
     {

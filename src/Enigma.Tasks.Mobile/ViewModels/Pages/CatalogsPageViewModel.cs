@@ -47,6 +47,7 @@ public sealed class CatalogsPageViewModel : ObservableObject
 
         NewCatalogCommand = new AsyncRelayCommand(OnNewCatalogAsync);
         ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
+        RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
 
         _catalogs.EntriesChanged += (_, _) => Rebuild();
         _catalogs.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();
@@ -74,6 +75,11 @@ public sealed class CatalogsPageViewModel : ObservableObject
     /// </summary>
     public AsyncRelayCommand ImportCommand { get; }
 
+    /// <summary>
+    /// Gets the command that reads the catalogs again, as somebody else may have left them.
+    /// </summary>
+    public AsyncRelayCommand RefreshCommand { get; }
+
     internal async Task OpenAsync(CatalogCardViewModel card)
     {
         _catalogs.Open(card.Entry);
@@ -98,13 +104,60 @@ public sealed class CatalogsPageViewModel : ObservableObject
 
     internal Task ExportAsync(CatalogCardViewModel card) => _actions.ExportAsync(card.Entry);
 
-    internal async Task DeleteAsync(CatalogCardViewModel card)
+    /// <summary>
+    /// Asks for somebody's name and shares the catalog with them.
+    /// </summary>
+    /// <param name="card">The catalog's card.</param>
+    /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
+    internal async Task ShareAsync(CatalogCardViewModel card)
+    {
+        string? name = await _dialogs.PromptAsync(
+            Format(Strings.ShareWith, card.Name),
+            string.Empty,
+            Strings.Share,
+            Strings.SharePlaceholder);
+
+        if (name is not null)
+        {
+            await _actions.ShareAsync(card.Entry, name);
+            card.Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Asks, then takes a catalog back from everybody it is shared with.
+    /// </summary>
+    /// <param name="card">The catalog's card.</param>
+    /// <returns>A task that completes once nobody else has it, or the question was cancelled.</returns>
+    internal async Task StopSharingAsync(CatalogCardViewModel card)
     {
         bool confirmed = await _dialogs.ConfirmAsync(
-            string.Format(CultureInfo.CurrentCulture, Strings.DeleteCatalogTitle, card.Entry.List.Name),
-            Strings.DeleteCatalogMessage,
-            Strings.Delete,
+            Format(Strings.StopSharingTitle, card.Name),
+            Format(Strings.StopSharingMessage, string.Join(", ", card.Entry.Sharing.Members)),
+            Strings.StopSharing,
             destructive: true);
+
+        if (confirmed)
+        {
+            await _actions.StopSharingAsync(card.Entry);
+            card.Refresh();
+        }
+    }
+
+    internal async Task DeleteAsync(CatalogCardViewModel card)
+    {
+        // The action is the same: the store only takes this person off somebody else's catalog.
+        bool confirmed = card.IsOwner
+            ? await _dialogs.ConfirmAsync(
+                Format(Strings.DeleteCatalogTitle, card.Name),
+                Strings.DeleteCatalogMessage,
+                Strings.Delete,
+                destructive: true)
+            : await _dialogs.ConfirmAsync(
+                Format(Strings.LeaveTitle, card.Name),
+                Format(Strings.LeaveMessage, card.Entry.Sharing.OwnerName),
+                Strings.Leave,
+                destructive: true);
 
         if (confirmed)
         {
@@ -138,4 +191,7 @@ public sealed class CatalogsPageViewModel : ObservableObject
 
         IsEmpty = Cards.Count == 0;
     }
+
+    private static string Format(string format, string argument)
+        => string.Format(CultureInfo.CurrentCulture, format, argument);
 }

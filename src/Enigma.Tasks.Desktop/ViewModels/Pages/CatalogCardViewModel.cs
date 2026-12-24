@@ -30,6 +30,8 @@ public sealed class CatalogCardViewModel : ViewModelBase
         DuplicateCommand = new AsyncRelayCommand(() => page.DuplicateAsync(this));
         ExportJsonCommand = new AsyncRelayCommand(() => page.ExportAsync(this, ListFormat.Json));
         ExportMarkdownCommand = new AsyncRelayCommand(() => page.ExportAsync(this, ListFormat.Markdown));
+        ShareCommand = new AsyncRelayCommand(() => page.ShareAsync(this));
+        StopSharingCommand = new AsyncRelayCommand(() => page.StopSharingAsync(this));
         DeleteCommand = new AsyncRelayCommand(() => page.DeleteAsync(this));
     }
 
@@ -42,6 +44,21 @@ public sealed class CatalogCardViewModel : ViewModelBase
     /// <summary>Gets how many categories and items it holds.</summary>
     public string Composition
         => Messages.Composition(Entry.List.Categories.Count, ListProgress.Of(Entry.List).Total);
+
+    /// <summary>Gets a value indicating whether the catalog is one's own, rather than shared by somebody else.</summary>
+    public bool IsOwner => Entry.Sharing.IsOwner;
+
+    /// <summary>Gets a value indicating whether there is anybody to take the catalog back from.</summary>
+    public bool CanStopSharing => IsOwner && Entry.Sharing.IsShared;
+
+    /// <summary>Gets who else has the catalog, or who shared it; empty for a catalog nobody else has.</summary>
+    public string SharingText => Messages.SharingCaption(Entry.Sharing);
+
+    /// <summary>Gets a value indicating whether <see cref="SharingText"/> says anything.</summary>
+    public bool HasSharingText => SharingText.Length > 0;
+
+    /// <summary>Gets what removing the catalog is called: somebody else's is only left.</summary>
+    public string DeleteLabel => IsOwner ? Strings.Delete : Strings.Leave;
 
     /// <summary>Gets the command that opens the catalog to edit it.</summary>
     public AsyncRelayCommand OpenCommand { get; }
@@ -61,6 +78,27 @@ public sealed class CatalogCardViewModel : ViewModelBase
     /// <summary>Gets the command that writes the catalog out as Markdown.</summary>
     public AsyncRelayCommand ExportMarkdownCommand { get; }
 
-    /// <summary>Gets the command that deletes the catalog, after asking.</summary>
+    /// <summary>Gets the command that shares the catalog with somebody.</summary>
+    public AsyncRelayCommand ShareCommand { get; }
+
+    /// <summary>Gets the command that takes the catalog back from everybody, after asking.</summary>
+    public AsyncRelayCommand StopSharingCommand { get; }
+
+    /// <summary>Gets the command that deletes the catalog, or leaves it when it is somebody else's, after asking.</summary>
     public AsyncRelayCommand DeleteCommand { get; }
+
+    /// <summary>
+    /// Raises the property changes for everything that can change without the card being rebuilt: who has
+    /// the catalog, after it was shared or taken back.
+    /// </summary>
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(Composition));
+        OnPropertyChanged(nameof(IsOwner));
+        OnPropertyChanged(nameof(CanStopSharing));
+        OnPropertyChanged(nameof(SharingText));
+        OnPropertyChanged(nameof(HasSharingText));
+        OnPropertyChanged(nameof(DeleteLabel));
+    }
 }

@@ -98,9 +98,9 @@ public sealed class ListActionsTests
         await bob.Get<IActiveListService>().RefreshAsync(TestContext.Current.CancellationToken);
         WorkspaceEntry theirs = bob.Get<IActiveListService>().Entries.Single();
         Assert.False(await bob.Get<IListActions>().ShareAsync(theirs, "Anna", TestContext.Current.CancellationToken));
-        Assert.Equal("Only the person who shared this list can share it further.", bob.Get<NotificationService>().Message);
+        Assert.Equal("Only the person who shared it can share it further.", bob.Get<NotificationService>().Message);
         Assert.False(await bob.Get<IListActions>().StopSharingAsync(theirs, TestContext.Current.CancellationToken));
-        Assert.Equal("\"Groceries\" is not one of your own lists any more.", bob.Get<NotificationService>().Message);
+        Assert.Equal("\"Groceries\" is not yours any more.", bob.Get<NotificationService>().Message);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class ListActionsTests
 
         WorkspaceEntry theirs = bob.Get<IActiveListService>().Entries.Single();
         Assert.False(await bob.Get<IListActions>().DeleteAsync(theirs, TestContext.Current.CancellationToken));
-        Assert.Equal("The list could not be left: The server could not be reached.", bob.Get<NotificationService>().Message);
+        Assert.Equal("\"Groceries\" could not be left: The server could not be reached.", bob.Get<NotificationService>().Message);
         Assert.Same(theirs, bob.Get<IActiveListService>().Entries.Single());
     }
 

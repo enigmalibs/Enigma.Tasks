@@ -91,10 +91,7 @@ public sealed class ListCardViewModel : ViewModelBase
     /// <summary>
     /// Gets who else has the list, or who shared it; empty for a list nobody else has.
     /// </summary>
-    public string SharingText
-        => !IsOwner ? Messages.SharedByCaption(Entry.Sharing.OwnerName)
-            : CanStopSharing ? Messages.SharedWithCaption(Entry.Sharing.Members)
-            : string.Empty;
+    public string SharingText => Messages.SharingCaption(Entry.Sharing);
 
     /// <summary>
     /// Gets a value indicating whether <see cref="SharingText"/> says anything.

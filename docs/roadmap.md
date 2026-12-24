@@ -77,6 +77,6 @@ completion records live in `docs/done/`.
 | FEATURE-E350     | Share a list with another person        | DONE   | docs/plan/FEATURE-E350.md     |
 | - PHASE01        | Desktop: share, stop sharing, leave     | DONE   | (in FEATURE-E350.md)          |
 | - PHASE02        | Phone: share, stop sharing, leave       | DONE   | (in FEATURE-E350.md)          |
-| FEATURE-EAB8     | Share a catalog with another person     | TODO   | docs/plan/FEATURE-EAB8.md     |
-| - PHASE01        | Desktop: share, stop sharing, leave     | TODO   | (in FEATURE-EAB8.md)          |
-| - PHASE02        | Phone: share, stop sharing, leave       | TODO   | (in FEATURE-EAB8.md)          |
+| FEATURE-EAB8     | Share a catalog with another person     | DONE   | docs/plan/FEATURE-EAB8.md     |
+| - PHASE01        | Desktop: share, stop sharing, leave     | DONE   | (in FEATURE-EAB8.md)          |
+| - PHASE02        | Phone: share, stop sharing, leave       | DONE   | (in FEATURE-EAB8.md)          |

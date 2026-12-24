@@ -161,10 +161,18 @@ public sealed class ListCardViewModel : ObservableObject
         ListSharing sharing = Entry.Sharing;
         IsOwner = sharing.IsOwner;
         CanStopSharing = sharing.IsOwner && sharing.IsShared;
-        SharingText = !IsOwner ? string.Format(CultureInfo.CurrentCulture, Strings.SharedByCaption, sharing.OwnerName)
-            : CanStopSharing ? string.Format(CultureInfo.CurrentCulture, Strings.SharedWithCaption, string.Join(", ", sharing.Members))
-            : string.Empty;
+        SharingText = FormatSharing(sharing);
         HasSharingText = SharingText.Length > 0;
         DeleteLabel = IsOwner ? Strings.Delete : Strings.Leave;
     }
+
+    /// <summary>
+    /// Says who else has a list or a catalog, or who shared it.
+    /// </summary>
+    /// <param name="sharing">Who has it.</param>
+    /// <returns>The caption; empty when it is one's own and nobody else has it.</returns>
+    internal static string FormatSharing(ListSharing sharing)
+        => !sharing.IsOwner ? string.Format(CultureInfo.CurrentCulture, Strings.SharedByCaption, sharing.OwnerName)
+            : sharing.IsShared ? string.Format(CultureInfo.CurrentCulture, Strings.SharedWithCaption, string.Join(", ", sharing.Members))
+            : string.Empty;
 }

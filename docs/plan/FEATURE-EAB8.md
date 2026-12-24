@@ -1,8 +1,9 @@
 # FEATURE-EAB8 — Share a catalog with another person
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-eab8-phaseNN-<slug>` (one per phase)
+**Run:** feature/2026-12-24-feature-eab8
 
 ## Objective
 
@@ -90,7 +91,7 @@ CREATE TABLE list_members (
 
 ## PHASE01 — Desktop: share a catalog, stop sharing, leave
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-eab8-phase01-desktop-catalog-sharing`
 
 1. `database/postgresql/create-database.sql` and `src/Enigma.Tasks.Core/Storage/Sqlite/SqliteDatabase.cs`:
@@ -148,7 +149,7 @@ says that catalogs are not shared.
 
 ## PHASE02 — Phone: share a catalog, stop sharing, leave
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-eab8-phase02-phone-catalog-sharing`
 
 `Enigma.Tasks.Mobile` only: PHASE01 with the phone's services.

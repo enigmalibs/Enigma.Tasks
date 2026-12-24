@@ -133,28 +133,29 @@ same file twice gives every list twice.
 - **To move your lists** to the remote database, or back: export everything, turn the switch, import the file. The
   lists also stay where they were.
 
-The file is clear text. It holds your lists and those shared with you, and neither names nor passwords: what you import
-is yours, shared with nobody.
+The file is clear text. It holds your lists and catalogs, and those shared with you, and neither names nor passwords:
+what you import is yours, shared with nobody.
 
-## Sharing a list
+## Sharing a list or a catalog
 
-Two people, or more, can keep the same list. Everybody uses the same remote database, that is the same connection
-string, each with **their own name** in the *Database* section. The same name on a phone and on a computer is the same
-person.
+Two people, or more, can keep the same list, or the same catalog. Everybody uses the same remote database, that is the
+same connection string, each with **their own name** in the *Database* section. The same name on a phone and on a
+computer is the same person.
 
-- **To share**, choose *Share…* in the list's menu and type the other person's name. Capitals do not matter. They must
-  have opened the application on that database once, with that name. Repeat it for a third person.
-- **Each card says who has the list**: *Shared with Bob* on yours, *Shared by Anna* on one that somebody shared with you.
-- **Everybody can change it**: tick, add, rename. When two changes cross, the later one is refused, the list is read
-  again, and the application says so. *Refresh* (`F5`) shows what the others did.
-- ***Stop sharing*** takes the list back from everybody. On a list that somebody shared with you, *Leave* replaces
-  *Delete*: it disappears from your lists and stays with its owner. An owner who deletes a list deletes it for
-  everybody.
+- **To share**, choose *Share…* in the menu of the list or the catalog and type the other person's name. Capitals do not
+  matter. They must have opened the application on that database once, with that name. Repeat it for a third person.
+- **Each card says who has it**: *Shared with Bob* on yours, *Shared by Anna* on one that somebody shared with you.
+- **Everybody can change it**: tick, add, rename. When two changes cross, the later one is refused, what the others did
+  is read again, and the application says so. *Refresh* (`F5`) shows what the others did.
+- ***Stop sharing*** takes it back from everybody. On what somebody shared with you, *Leave* replaces *Delete*: you no
+  longer see it, and it stays with its owner. An owner who deletes a list or a catalog deletes it for everybody.
+- **A list made from a shared catalog is a copy.** It belongs to whoever made it, is shared with nobody to begin with,
+  and stays when the catalog changes or is no longer shared.
 
-**Names are not passwords.** Whoever has the connection string can read and change every list in the database, with or
+**Names are not passwords.** Whoever has the connection string can read and change everything in the database, with or
 without the application. Share the database only with people you trust.
 
-Catalogs are not shared, and neither are lists kept on one computer: there is nobody else in that file.
+Nothing is shared from the file on this computer: there is nobody else in it.
 
 ## Using it on the desktop
 
@@ -188,7 +189,7 @@ Catalogs are not shared, and neither are lists kept on one computer: there is no
 | `Ctrl+Shift+S` | Export the open list as Markdown |
 | `Ctrl+E` | Edit mode on or off |
 | `Ctrl+Z` | Undo the last deletion |
-| `F5` | Read the lists again from the database |
+| `F5` | Read the lists and the catalogs again from the database |
 
 Everything reachable by pointer is reachable by keyboard: the move buttons do what the drag grip
 does, and every icon-only button carries an accessible name.
@@ -206,8 +207,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   a copy: editing the catalog later never changes it.
 - **Add from a catalog…**, in the open list's ⋮ menu, picks more items for it. What the list already
   holds is shown, and cannot be picked twice.
-- **Refresh** (the arrows on the Lists page) reads the lists again. While the remote database is in use, the
-  phone also does it by itself when the application comes back to the foreground.
+- **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
+  the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
 
 - **Database**, under *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
   database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
@@ -216,7 +217,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   backups, so a phone restored from one asks for it again.
 - **Back up** in the same section: *Export everything* writes every list and catalog to one file, *Import a
   backup* adds one or more such files. It is the desktop's file: see *Backing up, and moving between databases*.
-- **Share a list** of the remote database with *Share…* in its menu, as on the desktop: see *Sharing a list*.
+- **Share a list or a catalog** of the remote database with *Share…* in its menu, as on the desktop: see *Sharing a list
+  or a catalog*.
 
 On the phone, lists and catalogs are in a SQLite database in the application's private storage, so Android asks
 you nothing. The application's one permission, network access, is granted at installation and used only for
@@ -316,7 +318,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 808 tests
+dotnet test --solution Enigma.Tasks.slnx       # 829 tests
 ```
 
 ```

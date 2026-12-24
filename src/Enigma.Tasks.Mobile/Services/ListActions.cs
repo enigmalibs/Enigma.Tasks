@@ -181,7 +181,14 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(isLeaving ? Strings.LeaveFailed : _wording.DeleteFailed, exception.Message);
+            if (isLeaving)
+            {
+                Report(Strings.LeaveFailed, name, exception.Message);
+            }
+            else
+            {
+                Report(_wording.DeleteFailed, exception.Message);
+            }
 
             return false;
         }
@@ -315,7 +322,7 @@ public class ListActions : IListActions
                 return true;
             }
 
-            Report(Strings.ListNotYours, entry.List.Name);
+            Report(Strings.NotYours, entry.List.Name);
         }
         catch (Exception exception) when (IsExpected(exception))
         {

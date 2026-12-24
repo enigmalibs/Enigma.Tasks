@@ -26,13 +26,14 @@
 
 BEGIN;
 
--- Who the lists belong to. The key is the name as it is compared: trimmed and in lower case.
+-- Who the lists and the catalogs belong to. The key is the name as it is compared: trimmed and in lower case.
 CREATE TABLE users (
     id       text NOT NULL PRIMARY KEY,
     name     text NOT NULL,
     name_key text NOT NULL UNIQUE
 );
 
+-- The lists and, by their kind, the catalogs: both are owned and shared the same way.
 CREATE TABLE lists (
     id       text    NOT NULL PRIMARY KEY,
     kind     text    NOT NULL CHECK (kind IN ('list', 'catalog')),
@@ -43,7 +44,7 @@ CREATE TABLE lists (
 
 CREATE INDEX ix_lists_owner ON lists (owner_id);
 
--- Who else sees a list, its owner aside.
+-- Who else sees a list or a catalog, its owner aside.
 CREATE TABLE list_members (
     list_id text NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
     user_id text NOT NULL REFERENCES users (id) ON DELETE CASCADE,

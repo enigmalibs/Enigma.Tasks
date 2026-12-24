@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -27,6 +28,8 @@ public sealed class CatalogCardViewModel : ObservableObject
         OpenCommand = new AsyncRelayCommand(() => page.OpenAsync(this));
         RenameCommand = new AsyncRelayCommand(() => page.RenameAsync(this));
         DuplicateCommand = new AsyncRelayCommand(() => page.DuplicateAsync(this));
+        ShareCommand = new AsyncRelayCommand(() => page.ShareAsync(this));
+        StopSharingCommand = new AsyncRelayCommand(() => page.StopSharingAsync(this));
         ExportCommand = new AsyncRelayCommand(() => page.ExportAsync(this));
         DeleteCommand = new AsyncRelayCommand(() => page.DeleteAsync(this));
 
@@ -59,6 +62,31 @@ public sealed class CatalogCardViewModel : ObservableObject
     public string ItemCountText { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>
+    /// Gets a value indicating whether the catalog is one's own, rather than shared by somebody else.
+    /// </summary>
+    public bool IsOwner { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets a value indicating whether there is anybody to take the catalog back from.
+    /// </summary>
+    public bool CanStopSharing { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets who else has the catalog, or who shared it; empty for a catalog nobody else has.
+    /// </summary>
+    public string SharingText { get; private set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="SharingText"/> says anything.
+    /// </summary>
+    public bool HasSharingText { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets what removing the catalog is called: somebody else's is only left.
+    /// </summary>
+    public string DeleteLabel { get; private set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>
     /// Gets the accessible name of the card's menu button.
     /// </summary>
     public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.CatalogActionsFor, Name);
@@ -79,22 +107,39 @@ public sealed class CatalogCardViewModel : ObservableObject
     public AsyncRelayCommand DuplicateCommand { get; }
 
     /// <summary>
+    /// Gets the command that shares the catalog with somebody.
+    /// </summary>
+    public AsyncRelayCommand ShareCommand { get; }
+
+    /// <summary>
+    /// Gets the command that takes the catalog back from everybody, after asking.
+    /// </summary>
+    public AsyncRelayCommand StopSharingCommand { get; }
+
+    /// <summary>
     /// Gets the command that exports the catalog as a list file.
     /// </summary>
     public AsyncRelayCommand ExportCommand { get; }
 
     /// <summary>
-    /// Gets the command that deletes the catalog, once confirmed.
+    /// Gets the command that deletes the catalog, or leaves it when it is somebody else's, once confirmed.
     /// </summary>
     public AsyncRelayCommand DeleteCommand { get; }
 
     /// <summary>
-    /// Re-reads the name and the item count from the catalog.
+    /// Re-reads the catalog — after it was renamed, edited or shared.
     /// </summary>
     public void Refresh()
     {
         Name = Entry.List.Name;
         ItemCountText = FormatItemCount(Entry.List);
+
+        ListSharing sharing = Entry.Sharing;
+        IsOwner = sharing.IsOwner;
+        CanStopSharing = sharing.IsOwner && sharing.IsShared;
+        SharingText = ListCardViewModel.FormatSharing(sharing);
+        HasSharingText = SharingText.Length > 0;
+        DeleteLabel = IsOwner ? Strings.Delete : Strings.Leave;
     }
 
     /// <summary>

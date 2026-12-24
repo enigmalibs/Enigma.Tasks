@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -6,6 +7,9 @@ using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Sql;
+using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
 using Xunit;
@@ -79,5 +83,66 @@ public sealed class CatalogStoreTests : IDisposable
 
         Assert.Equal(new ListProgress(0, 3), ListProgress.Of(catalog.List));
         Assert.Equal(new ListProgress(1, 3), ListProgress.Of(list.List));
+    }
+
+    [Fact]
+    public async Task ASharedCatalog_IsAmongTheOtherPersonsCatalogs_AndBothChangeIt()
+    {
+        (ICatalogStore anna, ICatalogStore bob, WorkspaceEntry catalog) = await ShareAsync();
+
+        WorkspaceEntry theirs = Assert.Single(await bob.LoadAsync(Token));
+        Assert.Equal((false, "Anna"), (theirs.Sharing.IsOwner, theirs.Sharing.OwnerName));
+        Assert.Equal(["Bob"], catalog.Sharing.Members);
+        Assert.Empty(await new WorkspaceStore(RepositoryOf("Bob"), _workspace.Operations, Reader).LoadAsync(Token));
+
+        Assert.True(await bob.RenameAsync(theirs, "Summer", Token));
+
+        Assert.Equal("Summer", Assert.Single(await anna.LoadAsync(Token)).List.Name);
+    }
+
+    [Fact]
+    public async Task ASharedCatalog_DeletedByTheOtherPerson_IsOnlyLeft()
+    {
+        (ICatalogStore anna, ICatalogStore bob, _) = await ShareAsync();
+
+        Assert.True(await bob.DeleteAsync(Assert.Single(await bob.LoadAsync(Token)), Token));
+
+        Assert.Empty(await bob.LoadAsync(Token));
+        Assert.False(Assert.Single(await anna.LoadAsync(Token)).Sharing.IsShared);
+    }
+
+    [Fact]
+    public async Task AListMadeFromASharedCatalog_StaysWhenTheSharingStops()
+    {
+        (ICatalogStore anna, ICatalogStore bob, WorkspaceEntry catalog) = await ShareAsync();
+        WorkspaceStore bobsLists = new(RepositoryOf("Bob"), _workspace.Operations, Reader);
+        TaskList theirs = Assert.Single(await bob.LoadAsync(Token)).List;
+        HashSet<string> everything = [.. theirs.Categories.SelectMany(category => category.Items).Select(item => item.Id)];
+        await bobsLists.AddAsync(new CatalogOperations(_workspace.Operations).CreateFromCatalog(theirs, everything, "Rome"), Token);
+
+        Assert.True(await anna.StopSharingAsync(catalog, Token));
+
+        Assert.Empty(await bob.LoadAsync(Token));
+        WorkspaceEntry list = Assert.Single(await bobsLists.LoadAsync(Token));
+        Assert.Equal(("Rome", true, 3), (list.List.Name, list.Sharing.IsOwner, ListProgress.Of(list.List).Total));
+        Assert.Empty(await new WorkspaceStore(RepositoryOf("Anna"), _workspace.Operations, Reader).LoadAsync(Token));
+    }
+
+    private ListTextReader Reader => new(_workspace.Json, new MarkdownListSerializer(_workspace.Operations));
+
+    private SqlListRepository RepositoryOf(string userName) => new(new SqliteDatabase(_workspace.Location.DatabasePath, userName));
+
+    /// <summary>
+    /// Has Anna share her only catalog with Bob, who has opened the application before.
+    /// </summary>
+    private async Task<(ICatalogStore Anna, ICatalogStore Bob, WorkspaceEntry Catalog)> ShareAsync()
+    {
+        CatalogStore anna = new(RepositoryOf("Anna"), _workspace.Operations, Reader);
+        CatalogStore bob = new(RepositoryOf("Bob"), _workspace.Operations, Reader);
+        Assert.Empty(await bob.LoadAsync(Token));
+        WorkspaceEntry catalog = await anna.AddAsync(TestLists.Sample(_workspace.Ids), Token);
+        Assert.Equal(ShareOutcome.Shared, (await anna.ShareAsync(catalog, "Bob", Token)).Outcome);
+
+        return (anna, bob, catalog);
     }
 }

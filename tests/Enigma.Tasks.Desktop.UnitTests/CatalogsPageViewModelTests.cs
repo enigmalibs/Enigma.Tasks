@@ -1,15 +1,20 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Xunit;
@@ -233,6 +238,223 @@ public sealed class CatalogsPageViewModelTests
         });
     }
 
+    /* ------------------------------------------------------------------- sharing */
+
+    [Fact]
+    public void Share_GivesTheCatalogToTheOtherPerson_AndBothCardsSaySo()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
+            List<string?> changed = [];
+            card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            await ShareAsync(anna, card, " bob ");
+
+            Assert.Equal("Share \"Holidays\" with — type their name", anna.Dialogs.Last?.Title);
+            Assert.Equal((true, true, "Shared with Bob", true, "Delete…"), Sharing(card));
+            Assert.Contains(nameof(CatalogCardViewModel.HasSharingText), changed);
+            Assert.Contains(nameof(CatalogCardViewModel.CanStopSharing), changed);
+            AssertReported(anna, InfoBarSeverity.Success, "\"Holidays\" is now shared with Bob.");
+
+            Assert.Empty(bob.Page.Cards);
+            await bob.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal((false, false, "Shared by Anna", true, "Leave"), Sharing(Assert.Single(bob.Page.Cards)));
+            Assert.Empty(await bob.App.Store.LoadAsync());
+        });
+    }
+
+    [Fact]
+    public void Share_WithANameNobodyHas_SaysWhy_AndSharesNothing()
+    {
+        RunShared(async (anna, _) =>
+        {
+            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+
+            await ShareAsync(anna, card, "Ana");
+
+            Assert.StartsWith("Nobody called \"Ana\" uses this database yet.", Assert.Single(anna.InfoBar.Shown).Message, StringComparison.Ordinal);
+            Assert.False(card.HasSharingText);
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void Share_DismissedOrBlank_DoesNothing(string? typed)
+    {
+        RunShared(async (anna, _) =>
+        {
+            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+
+            await ShareAsync(anna, card, typed);
+
+            Assert.Empty(anna.InfoBar.Shown);
+            Assert.False(card.HasSharingText);
+        });
+    }
+
+    [Fact]
+    public void Share_WhenTheServerFails_SaysSo()
+    {
+        RunShared(async (anna, _) =>
+        {
+            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            anna.App.RemoteRepository.Failure = "The server could not be reached.";
+
+            await ShareAsync(anna, card, "Bob");
+
+            AssertReported(anna, InfoBarSeverity.Error, "The server could not be reached.");
+            Assert.False(card.HasSharingText);
+        });
+    }
+
+    [Fact]
+    public void StopSharing_AsksFirst_ThenTakesTheCatalogBack()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            await ShareAsync(anna, card, "Bob");
+
+            anna.Dialogs.Respond = _ => DialogResult.None;
+            await card.StopSharingCommand.ExecuteAsync(null);
+            Assert.Equal("Shared with Bob", card.SharingText);
+            Assert.Equal("Stop sharing \"Holidays\"?", anna.Dialogs.Last?.Title);
+            Assert.Equal(
+                "Bob will no longer see it. It stays with you.",
+                DialogContent.Find<TextBlock>(anna.Dialogs.Last)?.Text);
+
+            anna.Dialogs.Respond = _ => DialogResult.Primary;
+            await card.StopSharingCommand.ExecuteAsync(null);
+            Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
+            Assert.Empty(await bob.App.CatalogStore.LoadAsync());
+            Assert.Single(await anna.App.CatalogStore.LoadAsync());
+        });
+    }
+
+    [Fact]
+    public void Leave_AsksItsOwnQuestion_AndTheOwnerKeepsTheCatalog()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
+            await bob.Page.RefreshCommand.ExecuteAsync(null);
+            bob.Dialogs.Respond = _ => DialogResult.Primary;
+
+            await Assert.Single(bob.Page.Cards).DeleteCommand.ExecuteAsync(null);
+
+            Assert.Equal("Leave \"Holidays\"?", bob.Dialogs.Last?.Title);
+            Assert.Equal(
+                "You will no longer see it. It stays with Anna, who shared it.",
+                DialogContent.Find<TextBlock>(bob.Dialogs.Last)?.Text);
+            Assert.Equal("Leave", bob.Dialogs.Last?.PrimaryButtonText);
+            AssertReported(bob, InfoBarSeverity.Success, "You left \"Holidays\".");
+            Assert.Empty(bob.Page.Cards);
+
+            // The owner's card follows at the next refresh.
+            await anna.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal((true, false, "", false, "Delete…"), Sharing(Assert.Single(anna.Page.Cards)));
+        });
+    }
+
+    /// <summary>
+    /// Somebody has the catalog open while its owner takes it back.
+    /// </summary>
+    [Fact]
+    public void ACatalogTakenBackWhileItIsOpen_ClosesAtTheNextRefresh()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
+            await bob.Page.RefreshCommand.ExecuteAsync(null);
+            await Assert.Single(bob.Page.Cards).OpenCommand.ExecuteAsync(null);
+            Assert.True(bob.Page.IsOpen);
+
+            anna.Dialogs.Respond = _ => DialogResult.Primary;
+            await Assert.Single(anna.Page.Cards).StopSharingCommand.ExecuteAsync(null);
+            await bob.App.Catalogs.RefreshAsync();
+
+            Assert.True(bob.Page.IsBrowsing);
+            Assert.Empty(bob.Page.Cards);
+        });
+    }
+
+    [Fact]
+    public void ASharedCatalog_SaysSoOnItsCard_AndItsMenuFollowsWhoseItIs()
+    {
+        RunShared(async (anna, bob) =>
+        {
+            Assert.Equal((null, "Rename… | Duplicate | Share… | Export as JSON… | Export as Markdown… | Delete…"), Read(anna.Page));
+
+            await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
+            await bob.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal(("Shared with Bob", "Rename… | Duplicate | Share… | Stop sharing | Export as JSON… | Export as Markdown… | Delete…"), Read(anna.Page));
+            Assert.Equal(("Shared by Anna", "Rename… | Duplicate | Export as JSON… | Export as Markdown… | Leave"), Read(bob.Page));
+        });
+    }
+
+    /// <summary>
+    /// Shows somebody's only catalog, and reads what its card says about sharing and what its menu offers.
+    /// </summary>
+    private static (string? Caption, string Menu) Read(CatalogsPageViewModel page)
+    {
+        Window window = new() { Width = 640, Height = 480, Content = new CatalogsPageView { DataContext = page } };
+        window.Show();
+
+        try
+        {
+            window.UpdateLayout();
+            Button refresh = Button(Strings.Refresh);
+            Assert.True(refresh.IsEffectivelyVisible);
+            Assert.Same(page.RefreshCommand, refresh.Command);
+            TextBlock? caption = window.GetVisualDescendants()
+                .OfType<TextBlock>()
+                .SingleOrDefault(text => text.IsEffectivelyVisible && text.Text?.StartsWith("Shared", StringComparison.Ordinal) == true);
+
+            // Its entries are only bound to the card once the menu is open.
+            Button more = Button(Strings.CatalogActions);
+            MenuFlyout menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            menu.ShowAt(more);
+            Dispatcher.UIThread.RunJobs();
+            string offered = string.Join(" | ", menu.Items.OfType<MenuItem>().Where(item => item.IsVisible).Select(item => item.Header));
+            menu.Hide();
+
+            return (caption?.Text, offered);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Button Button(string name) => window.GetVisualDescendants()
+            .OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == name);
+    }
+
+    private static System.Threading.Tasks.Task ShareAsync(PageContext context, CatalogCardViewModel card, string? name)
+    {
+        context.Dialogs.Respond = dialog =>
+        {
+            DialogContent.Find<TextBox>(dialog)!.Text = name;
+
+            return name is null ? DialogResult.None : DialogResult.Primary;
+        };
+
+        return card.ShareCommand.ExecuteAsync(null);
+    }
+
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CatalogCardViewModel card)
+        => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
+
+    private static void AssertReported(PageContext context, InfoBarSeverity severity, string message)
+    {
+        InfoBar shown = Assert.Single(context.InfoBar.Shown);
+        Assert.Equal((severity, message), (shown.Severity, shown.Message));
+    }
+
     private static async System.Threading.Tasks.Task<CatalogCardViewModel> ImportJudithAsync(PageContext context)
     {
         context.Picker.OpenPath = TestLists.JudithJsonPath;
@@ -240,6 +462,22 @@ public sealed class CatalogsPageViewModelTests
 
         return context.Page.Cards.Single(card => card.Name == "Liste Judith");
     }
+
+    /// <summary>
+    /// Runs with two people on the same remote database. Both have opened the application on it, and Anna
+    /// has one catalog.
+    /// </summary>
+    private void RunShared(Func<PageContext, PageContext, System.Threading.Tasks.Task> body)
+        => _avalonia.RunAsync(async () =>
+        {
+            using PageContext anna = new(new TempApp(name: "Anna"));
+            using PageContext bob = new(anna.App.OpenServerAs("Bob"));
+            Assert.Null(await bob.App.Switcher.UseAsync(DatabaseKind.Remote));
+            Assert.Null(await anna.App.Switcher.UseAsync(DatabaseKind.Remote));
+            await anna.App.CatalogStore.CreateAsync("Holidays");
+            await anna.App.Catalogs.RefreshAsync();
+            await body(anna, bob);
+        });
 
     private void Run(Func<PageContext, System.Threading.Tasks.Task> body)
         => _avalonia.RunAsync(async () =>
@@ -253,8 +491,9 @@ public sealed class CatalogsPageViewModelTests
     /// </summary>
     private sealed class PageContext : IDisposable
     {
-        public PageContext()
+        public PageContext(TempApp? app = null)
         {
+            App = app ?? new TempApp();
             ICatalogActions actions = App.BuildCatalogActions(Picker, InfoBar);
             CatalogEditor editor = new(App.Catalogs, App.Operations, App.CatalogRules, InfoBar);
             Page = new CatalogsPageViewModel(
@@ -265,7 +504,7 @@ public sealed class CatalogsPageViewModelTests
                 new PickSession(Shell));
         }
 
-        public TempApp App { get; } = new();
+        public TempApp App { get; }
 
         public ScriptedFilePicker Picker { get; } = new();
 
