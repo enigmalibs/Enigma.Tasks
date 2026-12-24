@@ -13,6 +13,7 @@ using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Xunit;
@@ -264,6 +265,52 @@ public sealed class PickItemsPageViewModelTests
         });
     }
 
+    /// <summary>
+    /// Two people each have a catalog of the same name, and one of them shares it with the other.
+    /// </summary>
+    [Fact]
+    public void TheSelector_SaysWhoSharedACatalog_AndNothingOfOnesOwn()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp anna = new(name: "Anna");
+            using PageContext bob = new(anna.OpenServerAs("Bob"));
+            Assert.Null(await bob.App.Switcher.UseAsync(DatabaseKind.Remote));
+            Assert.Null(await anna.Switcher.UseAsync(DatabaseKind.Remote));
+            WorkspaceEntry hers = await anna.CatalogStore.ImportTextAsync(Holidays);
+            await anna.CatalogStore.ShareAsync(hers, "Bob");
+            WorkspaceEntry own = await bob.AddCatalogAsync(Holidays);
+            await bob.App.Catalogs.RefreshAsync();
+            WorkspaceEntry shared = bob.App.Catalogs.Entries.Single(entry => entry.Id == hers.Id);
+
+            Assert.Equal([], CaptionsWhenPickingFrom(own));
+            Assert.Equal(["Shared by Anna"], CaptionsWhenPickingFrom(shared));
+
+            string?[] CaptionsWhenPickingFrom(WorkspaceEntry catalog)
+            {
+                bob.Session.StartNewList(ShellPage.Lists, catalog);
+                Window window = new() { Content = new PickItemsPageView { DataContext = bob.Page }, Width = 900, Height = 700 };
+                window.Show();
+
+                try
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    ComboBox selector = window.GetVisualDescendants().OfType<ComboBox>().Single();
+                    Assert.Same(catalog, selector.SelectedItem);
+                    TextBlock[] texts = [.. selector.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible)];
+                    Assert.Contains(texts, text => text.Text == "Holidays" && text.Bounds.Width > 0);
+
+                    return [.. texts.Where(text => text.Text?.StartsWith("Shared", StringComparison.Ordinal) == true).Select(text => text.Text)];
+                }
+                finally
+                {
+                    window.Close();
+                }
+            }
+        });
+    }
+
     private static void ClickOn(Window window, Control control)
     {
         Point centre = control.TranslatePoint(new(12, control.Bounds.Height / 2), window)!.Value;
@@ -284,8 +331,9 @@ public sealed class PickItemsPageViewModelTests
     /// </summary>
     private sealed class PageContext : IDisposable
     {
-        public PageContext()
+        public PageContext(TempApp? app = null)
         {
+            App = app ?? new TempApp();
             Session = new PickSession(Shell);
             Editor = App.BuildEditor(InfoBar);
             Page = new PickItemsPageViewModel(
@@ -297,7 +345,7 @@ public sealed class PickItemsPageViewModelTests
                 Editor);
         }
 
-        public TempApp App { get; } = new();
+        public TempApp App { get; }
 
         public RecordingShellNavigation Shell { get; } = new();
 

@@ -457,24 +457,27 @@ public static class Strings
     public const string BackupHint =
         "One JSON file holds every list and catalog of the database in use. Importing adds them to the database in use and replaces nothing — it is also how lists move between this computer and the remote database.";
 
-    /// <summary>The title of what sharing a list reports.</summary>
+    /// <summary>The title of what sharing a list or a catalog reports.</summary>
     public const string ShareTitle = "Sharing";
 
-    /// <summary>The menu entry that shares a list.</summary>
+    /// <summary>The menu entry that shares a list or a catalog.</summary>
     public const string ShareMenu = "Share…";
 
     /// <summary>The button that shares it.</summary>
     public const string Share = "Share";
 
-    /// <summary>The menu entry, and the button, that take a list back from everybody.</summary>
+    /// <summary>The menu entry, and the button, that take a list or a catalog back from everybody.</summary>
     public const string StopSharing = "Stop sharing";
 
-    /// <summary>The menu entry, and the button, that leave somebody else's list.</summary>
+    /// <summary>The menu entry, and the button, that leave somebody else's list or catalog.</summary>
     public const string Leave = "Leave";
 
     /// <summary>The answer when the name typed is one's own.</summary>
     public const string ShareSelf = "That is you: type the other person's name.";
 
-    /// <summary>The answer when the list is somebody else's.</summary>
-    public const string ShareNotOwner = "Only the person who shared this list can share it further.";
+    /// <summary>The answer when the list or the catalog is somebody else's.</summary>
+    public const string ShareNotOwner = "Only the person who shared it can share it further.";
+
+    /// <summary>The caption of somebody else's list or catalog; {0} is who shared it.</summary>
+    public const string SharedByFormat = "Shared by {0}";
 }

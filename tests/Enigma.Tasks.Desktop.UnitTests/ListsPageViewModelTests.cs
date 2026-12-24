@@ -480,7 +480,7 @@ public sealed class ListsPageViewModelTests
             Assert.Equal("Shared with Bob", card.SharingText);
             Assert.Equal("Stop sharing \"Groceries\"?", anna.Dialogs.Last?.Title);
             Assert.Equal(
-                "Bob will no longer see it. It stays in your lists.",
+                "Bob will no longer see it. It stays with you.",
                 DialogContent.Find<TextBlock>(anna.Dialogs.Last)?.Text);
 
             anna.Dialogs.Respond = _ => DialogResult.Primary;
@@ -505,7 +505,7 @@ public sealed class ListsPageViewModelTests
 
             Assert.Equal("Leave \"Groceries\"?", bob.Dialogs.Last?.Title);
             Assert.Equal(
-                "It disappears from your lists and stays with Anna, who shared it.",
+                "You will no longer see it. It stays with Anna, who shared it.",
                 DialogContent.Find<TextBlock>(bob.Dialogs.Last)?.Text);
             Assert.Equal("Leave", bob.Dialogs.Last?.PrimaryButtonText);
             AssertReported(bob, InfoBarSeverity.Success, "You left \"Groceries\".");

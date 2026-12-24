@@ -40,13 +40,14 @@ public sealed class SqliteDatabase : IListDatabase
     /// </summary>
     private const string Schema =
         """
-        -- Who the lists belong to. The key is the name as it is compared: trimmed and in lower case.
+        -- Who the lists and the catalogs belong to. The key is the name as it is compared: trimmed and in lower case.
         CREATE TABLE users (
             id       TEXT NOT NULL PRIMARY KEY,
             name     TEXT NOT NULL,
             name_key TEXT NOT NULL UNIQUE
         );
 
+        -- The lists and, by their kind, the catalogs: both are owned and shared the same way.
         CREATE TABLE lists (
             id       TEXT    NOT NULL PRIMARY KEY,
             kind     TEXT    NOT NULL CHECK (kind IN ('list', 'catalog')),
@@ -57,7 +58,7 @@ public sealed class SqliteDatabase : IListDatabase
 
         CREATE INDEX ix_lists_owner ON lists (owner_id);
 
-        -- Who else sees a list, its owner aside.
+        -- Who else sees a list or a catalog, its owner aside.
         CREATE TABLE list_members (
             list_id TEXT NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
             user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,

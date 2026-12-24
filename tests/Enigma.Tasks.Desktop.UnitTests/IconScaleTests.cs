@@ -122,9 +122,9 @@ public sealed class IconScaleTests
         // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
         { nameof(ListsPageView), [16, 20, 20, 20, 20, 48] },
 
-        // The "+" beside the New catalog label, the import command and the empty-state glyph; then
+        // The "+" beside the New catalog label, the refresh and import commands and the empty-state glyph; then
         // the editor beneath, which is the checklist page.
-        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
+        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
 
         // The two that sit beside a label, for the backup; the settings cards' own icons are geometry.
         { nameof(SettingsPageView), [16, 16] },

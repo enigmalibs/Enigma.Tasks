@@ -51,6 +51,7 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
 
         NewCatalogCommand = new AsyncRelayCommand(() => _actions.CreateAsync(Strings.NewCatalogName));
         ImportFileCommand = new AsyncRelayCommand(() => _actions.ImportFromFileAsync());
+        RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
 
         _catalogs.EntriesChanged += (_, _) => Rebuild();
 
@@ -83,6 +84,9 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that imports a list file as a catalog.</summary>
     public AsyncRelayCommand ImportFileCommand { get; }
+
+    /// <summary>Gets the command that reads the catalogs again, as somebody else may have left them.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Opens a catalog in the editor.
@@ -150,7 +154,49 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Asks for confirmation and deletes a catalog.
+    /// Asks for somebody's name and shares a catalog with them.
+    /// </summary>
+    /// <param name="card">The catalog's card.</param>
+    /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
+    public async Task ShareAsync(CatalogCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        string? name = await Dialogs.PromptAsync(_dialogs, Messages.ShareWith(card.Name), null, Strings.Share);
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        await _actions.ShareAsync(card.Entry, name.Trim());
+        card.Refresh();
+    }
+
+    /// <summary>
+    /// Asks, then takes a catalog back from everybody it is shared with.
+    /// </summary>
+    /// <param name="card">The catalog's card.</param>
+    /// <returns>A task that completes once nobody else has it, or the question was dismissed.</returns>
+    public async Task StopSharingAsync(CatalogCardViewModel card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            _dialogs,
+            Messages.StopSharingTitle(card.Name),
+            Messages.StopSharingMessage(card.Entry.Sharing.Members),
+            Strings.StopSharing);
+
+        if (confirmed)
+        {
+            await _actions.StopSharingAsync(card.Entry);
+            card.Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Asks for confirmation and deletes a catalog, or leaves it when it is somebody else's.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
     /// <returns>A task that completes once the catalog is gone, or the dialog dismissed.</returns>
@@ -158,11 +204,18 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        bool confirmed = await Dialogs.ConfirmAsync(
-            _dialogs,
-            Strings.ConfirmDeleteCatalogTitle,
-            Messages.ConfirmDeleteCatalog(card.Entry.List.Name, ListProgress.Of(card.Entry.List).Total),
-            Strings.ConfirmDelete);
+        // The action is the same: the store only takes this person off somebody else's catalog.
+        bool confirmed = card.IsOwner
+            ? await Dialogs.ConfirmAsync(
+                _dialogs,
+                Strings.ConfirmDeleteCatalogTitle,
+                Messages.ConfirmDeleteCatalog(card.Entry.List.Name, ListProgress.Of(card.Entry.List).Total),
+                Strings.ConfirmDelete)
+            : await Dialogs.ConfirmAsync(
+                _dialogs,
+                Messages.LeaveTitle(card.Name),
+                Messages.LeaveMessage(card.Entry.Sharing.OwnerName),
+                Strings.Leave);
 
         if (confirmed)
         {

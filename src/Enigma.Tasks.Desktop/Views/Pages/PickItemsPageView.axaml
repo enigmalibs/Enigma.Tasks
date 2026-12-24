@@ -47,7 +47,15 @@
                       AutomationProperties.Name="{x:Static res:Strings.CatalogLabel}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="core:WorkspaceEntry">
-                  <TextBlock Text="{Binding List.Name}" TextTrimming="CharacterEllipsis" />
+                  <!-- Two people may each have a "Holidays": somebody else's says whose it is. -->
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="{Binding List.Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1"
+                               Classes="caption"
+                               Text="{Binding Sharing.OwnerName, StringFormat={x:Static res:Strings.SharedByFormat}}"
+                               IsVisible="{Binding !Sharing.IsOwner}"
+                               VerticalAlignment="Center" />
+                  </Grid>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>

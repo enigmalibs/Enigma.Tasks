@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
 
@@ -267,7 +268,7 @@ public static class Messages
             $"{lists} {(lists == 1 ? "list" : "lists")} and {catalogs} {(catalogs == 1 ? "catalog" : "catalogs")}");
 
     /// <summary>
-    /// Asks who to share a list with.
+    /// Asks who to share a list or a catalog with. This sentence and those below suit both.
     /// </summary>
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
@@ -316,7 +317,17 @@ public static class Messages
     /// <param name="owner">Who it belongs to.</param>
     /// <returns>The text.</returns>
     public static string SharedByCaption(string owner)
-        => string.Create(CultureInfo.CurrentCulture, $"Shared by {owner}");
+        => string.Format(CultureInfo.CurrentCulture, Strings.SharedByFormat, owner);
+
+    /// <summary>
+    /// Says on a card who else has a list or a catalog, or who shared it.
+    /// </summary>
+    /// <param name="sharing">Who has it.</param>
+    /// <returns>The text; empty when it is one's own and nobody else has it.</returns>
+    public static string SharingCaption(ListSharing sharing)
+        => !sharing.IsOwner ? SharedByCaption(sharing.OwnerName)
+            : sharing.IsShared ? SharedWithCaption(sharing.Members)
+            : string.Empty;
 
     /// <summary>
     /// Asks before a list is taken back.
@@ -332,7 +343,7 @@ public static class Messages
     /// <param name="members">Who it is shared with.</param>
     /// <returns>The text.</returns>
     public static string StopSharingMessage(IReadOnlyList<string> members)
-        => string.Create(CultureInfo.CurrentCulture, $"{string.Join(", ", members)} will no longer see it. It stays in your lists.");
+        => string.Create(CultureInfo.CurrentCulture, $"{string.Join(", ", members)} will no longer see it. It stays with you.");
 
     /// <summary>
     /// Says that a list could not be taken back, being somebody else's or gone.
@@ -340,7 +351,7 @@ public static class Messages
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
     public static string NotYours(string list)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is not one of your own lists any more.");
+        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is not yours any more.");
 
     /// <summary>
     /// Asks before a list is left.
@@ -356,7 +367,7 @@ public static class Messages
     /// <param name="owner">Who it belongs to.</param>
     /// <returns>The text.</returns>
     public static string LeaveMessage(string owner)
-        => string.Create(CultureInfo.CurrentCulture, $"It disappears from your lists and stays with {owner}, who shared it.");
+        => string.Create(CultureInfo.CurrentCulture, $"You will no longer see it. It stays with {owner}, who shared it.");
 
     /// <summary>
     /// Says that a list was left.

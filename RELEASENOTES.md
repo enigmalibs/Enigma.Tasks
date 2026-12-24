@@ -22,7 +22,7 @@ their lists in a database. They share one version number from here on: 3.0.0 fol
   password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
 - **A list can be shared**, on the desktop and on the phone, with other people who use the same remote
   database. Each has a name of their own there, sees their lists and those shared with them, and can
-  change both.
+  change both. On the desktop, a catalog can be shared the same way.
 - **Everything can be exported to one JSON file, and imported again**, from the *Database* section of the
   settings, on the desktop and on the phone. It backs up whichever database is in use, and moves lists
   from one to the other.

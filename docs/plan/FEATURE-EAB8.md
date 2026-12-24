@@ -1,6 +1,6 @@
 # FEATURE-EAB8 — Share a catalog with another person
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-eab8-phaseNN-<slug>` (one per phase)
 **Run:** feature/2026-12-24-feature-eab8
@@ -91,7 +91,7 @@ CREATE TABLE list_members (
 
 ## PHASE01 — Desktop: share a catalog, stop sharing, leave
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-eab8-phase01-desktop-catalog-sharing`
 
 1. `database/postgresql/create-database.sql` and `src/Enigma.Tasks.Core/Storage/Sqlite/SqliteDatabase.cs`:
