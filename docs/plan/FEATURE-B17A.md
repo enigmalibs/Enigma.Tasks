@@ -62,7 +62,7 @@ Linux application starts; `publish.bat` is CRLF.
 ## PHASE02 — Vendor the Enigma.Msi worker
 
 **Branch:** `feature/feature-b17a-phase02-vendor-msi-worker`
-**Status:** TODO
+**Status:** DONE
 
 1. Copy Enigma.GitClient's `packaging/windows/Enigma.Msi.Worker/`; its `README.md` names this application.
 2. `.gitignore`: `packaging/windows/Enigma.Msi.Worker/.wixsharp/`.

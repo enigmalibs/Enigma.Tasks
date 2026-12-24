@@ -86,6 +86,6 @@ completion records live in `docs/done/`.
 | - PHASE02        | Android launcher icon                   | DONE        | (in FEATURE-C694.md)          |
 | FEATURE-B17A     | Packaging scripts for Windows and Linux | IN PROGRESS | docs/plan/FEATURE-B17A.md     |
 | - PHASE01        | Publish scripts                         | DONE        | (in FEATURE-B17A.md)          |
-| - PHASE02        | Vendor the Enigma.Msi worker            | TODO        | (in FEATURE-B17A.md)          |
+| - PHASE02        | Vendor the Enigma.Msi worker            | DONE        | (in FEATURE-B17A.md)          |
 | - PHASE03        | The Windows MSI build script            | TODO        | (in FEATURE-B17A.md)          |
 | FEATURE-2274     | Release 3.0.0                           | TODO        | docs/plan/FEATURE-2274.md     |
