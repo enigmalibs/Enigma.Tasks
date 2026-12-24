@@ -1,10 +1,20 @@
 <Solution>
+  <Folder Name="/database/">
+    <File Path="database/postgresql/create-database.sql" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Enigma.Tasks.Core/Enigma.Tasks.Core.csproj" />
-    <Project Path="src/Enigma.Tasks.App/Enigma.Tasks.App.csproj" />
+    <Project Path="src/Enigma.Tasks.Desktop/Enigma.Tasks.Desktop.csproj" />
+    <Project Path="src/Enigma.Tasks.Mobile/Enigma.Tasks.Mobile.csproj" />
+    <!-- Needs the .NET android workload and an Android SDK, so the solution build skips it and stays
+         green without them. Build it explicitly — see README.md. -->
+    <Project Path="src/Enigma.Tasks.Android/Enigma.Tasks.Android.csproj">
+      <Build Project="false" />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Enigma.Tasks.Core.UnitTests/Enigma.Tasks.Core.UnitTests.csproj" />
-    <Project Path="tests/Enigma.Tasks.App.UnitTests/Enigma.Tasks.App.UnitTests.csproj" />
+    <Project Path="tests/Enigma.Tasks.Desktop.UnitTests/Enigma.Tasks.Desktop.UnitTests.csproj" />
+    <Project Path="tests/Enigma.Tasks.Mobile.UnitTests/Enigma.Tasks.Mobile.UnitTests.csproj" />
   </Folder>
 </Solution>

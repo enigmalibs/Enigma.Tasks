@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Workspace;
@@ -9,37 +9,32 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Core.Settings;
 
 /// <summary>
-/// Keeps the settings in a small JSON file beside the lists.
+/// Keeps the settings in a small JSON file.
 /// </summary>
 /// <remarks>
-/// Written the same way a list is — to a temporary file that then replaces the real one — so a
+/// Written to a temporary file that then replaces the real one, so a
 /// crash mid-write cannot leave the application without readable settings. A settings file that
 /// cannot be read is not deleted either: the defaults are used, the caller is told, and the file
 /// is only overwritten when something actually changes.
 /// </remarks>
 public sealed class SettingsService : ISettingsService
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() },
-    };
-
-    private readonly SettingsLocation _location;
+    private readonly DataLocation _location;
+    private readonly AppSettings _defaults;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="location">Where the settings file is, and the default workspace folder.</param>
-    public SettingsService(SettingsLocation location)
+    /// <param name="location">Where the settings file is.</param>
+    /// <param name="defaults">What applies until the user says otherwise, if this application differs.</param>
+    public SettingsService(DataLocation location, AppSettings? defaults = null)
     {
         ArgumentNullException.ThrowIfNull(location);
 
         _location = location;
-        Current = new AppSettings { WorkspacePath = location.DefaultWorkspacePath };
+        _defaults = defaults ?? new AppSettings();
+        Current = _defaults;
     }
 
     /// <inheritdoc />
@@ -64,16 +59,12 @@ public sealed class SettingsService : ISettingsService
             string json = await File.ReadAllTextAsync(_location.SettingsPath, cancellationToken)
                 .ConfigureAwait(false);
 
-            AppSettings? settings = JsonSerializer.Deserialize<AppSettings>(json, Options);
-
-            if (settings is null)
+            if (JsonNode.Parse(json) is not JsonObject file)
             {
                 return "The saved preferences are empty; the default values are used.";
             }
 
-            Current = string.IsNullOrWhiteSpace(settings.WorkspacePath)
-                ? settings with { WorkspacePath = _location.DefaultWorkspacePath }
-                : settings;
+            Current = Read(file);
 
             return null;
         }
@@ -82,6 +73,30 @@ public sealed class SettingsService : ISettingsService
             return "The saved preferences could not be read back (" + exception.Message +
                 "); the default values are used.";
         }
+    }
+
+    /// <summary>
+    /// Reads the settings a file holds, over the defaults.
+    /// </summary>
+    /// <param name="file">The file's content.</param>
+    /// <returns>Settings with every member set.</returns>
+    /// <remarks>
+    /// The source-generated serializer assigns every <c>init</c> property, so one the file does not
+    /// mention would arrive as its type's default rather than as this application's.
+    /// </remarks>
+    private AppSettings Read(JsonObject file)
+    {
+        JsonObject merged = JsonSerializer.SerializeToNode(_defaults, SettingsJsonContext.Default.AppSettings)!.AsObject();
+
+        foreach ((string name, JsonNode? value) in file)
+        {
+            if (value is not null)
+            {
+                merged[name] = value.DeepClone();
+            }
+        }
+
+        return merged.Deserialize(SettingsJsonContext.Default.AppSettings)!;
     }
 
     /// <inheritdoc />
@@ -107,7 +122,7 @@ public sealed class SettingsService : ISettingsService
             Current = updated;
 
             await AtomicFile
-                .WriteAsync(_location.SettingsPath, JsonSerializer.Serialize(updated, Options), cancellationToken)
+                .WriteAsync(_location.SettingsPath, JsonSerializer.Serialize(updated, SettingsJsonContext.Default.AppSettings), cancellationToken)
                 .ConfigureAwait(false);
         }
         finally

@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Enigma.Tasks.Mobile.Resources;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Mobile.Services;
+
+/// <summary>
+/// Default <see cref="IListActions"/>, over the workspace store.
+/// </summary>
+/// <remarks>
+/// Not sealed so <see cref="CatalogActions"/> can run the very same actions over the catalogs, with
+/// its own wording.
+/// </remarks>
+public class ListActions : IListActions
+{
+    private readonly IWorkspaceStore _store;
+    private readonly IActiveListService _lists;
+    private readonly INotificationService _notifications;
+    private readonly IFilePicker _picker;
+    private readonly ListActionWording _wording;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="store">The stored lists.</param>
+    /// <param name="lists">What the application knows about them.</param>
+    /// <param name="notifications">Where outcomes are reported.</param>
+    /// <param name="picker">The system picker an export or an import goes through.</param>
+    public ListActions(
+        IWorkspaceStore store,
+        IActiveListService lists,
+        INotificationService notifications,
+        IFilePicker picker)
+        : this(store, lists, notifications, picker, ListActionWording.Lists)
+    {
+    }
+
+    /// <summary>
+    /// Initialises a new instance that reports with the given wording.
+    /// </summary>
+    /// <param name="store">The stored lists.</param>
+    /// <param name="lists">What the application knows about them.</param>
+    /// <param name="notifications">Where outcomes are reported.</param>
+    /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="wording">The messages that name what the files are.</param>
+    protected ListActions(
+        IWorkspaceStore store,
+        IActiveListService lists,
+        INotificationService notifications,
+        IFilePicker picker,
+        ListActionWording wording)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(wording);
+
+        _store = store;
+        _lists = lists;
+        _notifications = notifications;
+        _picker = picker;
+        _wording = wording;
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> CreateAsync(string? name, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            WorkspaceEntry entry = await _store.CreateAsync(name, cancellationToken);
+            _lists.Track(entry);
+
+            return entry;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(_wording.CreateFailed, exception.Message);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> AddAsync(TaskList list, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+
+        try
+        {
+            WorkspaceEntry entry = await _store.AddAsync(list, cancellationToken);
+            _lists.Track(entry);
+
+            return entry;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(_wording.CreateFailed, exception.Message);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry?> DuplicateAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            WorkspaceEntry copy = await _store.DuplicateAsync(entry, cancellationToken);
+            _lists.Track(copy);
+            Report(Strings.ListDuplicated, copy.List.Name);
+
+            return copy;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(_wording.DuplicateFailed, exception.Message);
+
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> RenameAsync(WorkspaceEntry entry, string name, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            // Anything still waiting is written first, so the rename is the last write.
+            await _lists.FlushAsync(cancellationToken);
+
+            if (!await _store.RenameAsync(entry, name, cancellationToken))
+            {
+                return false;
+            }
+
+            _lists.Resort();
+
+            return true;
+        }
+        catch (ListChangedElsewhereException exception)
+        {
+            _notifications.Show(await _lists.ReloadAfterAsync(exception, cancellationToken));
+
+            return false;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(_wording.RenameFailed, exception.Message);
+
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        string name = entry.List.Name;
+
+        // Somebody else's list is only left: it stays with them.
+        bool isLeaving = !entry.Sharing.IsOwner;
+
+        try
+        {
+            // A save still waiting for this list has nothing left to write once it is gone.
+            await _lists.FlushAsync(cancellationToken);
+            await _store.DeleteAsync(entry, cancellationToken);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            if (isLeaving)
+            {
+                Report(Strings.LeaveFailed, name, exception.Message);
+            }
+            else
+            {
+                Report(_wording.DeleteFailed, exception.Message);
+            }
+
+            return false;
+        }
+
+        _lists.Forget(entry);
+        Report(isLeaving ? Strings.ListLeft : Strings.ListDeleted, name);
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ExportAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            using IPickedFile? file = await _picker.PickSaveTargetAsync(
+                ListFileName.Suggest(entry.List.Name),
+                cancellationToken);
+
+            if (file is null)
+            {
+                return false;
+            }
+
+            await using (Stream destination = await file.OpenWriteAsync())
+            {
+                await _store.ExportAsync(entry.List, destination, ListFormat.Json, cancellationToken);
+            }
+
+            Report(Strings.Exported, entry.List.Name, file.Name);
+
+            return true;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(_wording.ExportFailed, exception.Message);
+
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<WorkspaceEntry>> ImportAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<IPickedFile> files;
+
+        try
+        {
+            files = await _picker.PickFilesToOpenAsync(cancellationToken);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(Strings.ImportRefused, Strings.ImportPickerTitle, exception.Message);
+
+            return [];
+        }
+
+        List<WorkspaceEntry> imported = [];
+        List<(string File, string Reason)> refused = [];
+
+        foreach (IPickedFile file in files)
+        {
+            using (file)
+            {
+                try
+                {
+                    await using Stream source = await file.OpenReadAsync();
+                    WorkspaceEntry entry = await _store.ImportAsync(source, cancellationToken);
+
+                    _lists.Track(entry);
+                    imported.Add(entry);
+                }
+                catch (Exception exception) when (exception is ListValidationException || IsExpected(exception))
+                {
+                    refused.Add((file.Name, exception.Message));
+                }
+            }
+        }
+
+        ReportImport(imported, refused);
+
+        return imported;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ShareAsync(
+        WorkspaceEntry entry,
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(userName);
+
+        string list = entry.List.Name;
+        ShareResult result;
+
+        try
+        {
+            result = await _store.ShareAsync(entry, userName, cancellationToken);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            _notifications.Show(exception.Message);
+
+            return false;
+        }
+
+        _notifications.Show(result.Outcome switch
+        {
+            ShareOutcome.Shared => Format(Strings.SharedWith, list, string.Join(", ", entry.Sharing.Members)),
+            ShareOutcome.AlreadyShared => Format(Strings.AlreadyShared, list, userName),
+            ShareOutcome.UnknownUser => Format(Strings.ShareUnknown, userName),
+            ShareOutcome.Self => Strings.ShareSelf,
+            _ => Strings.ShareNotOwner,
+        });
+
+        return result.Sharing is not null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        try
+        {
+            if (await _store.StopSharingAsync(entry, cancellationToken))
+            {
+                return true;
+            }
+
+            Report(Strings.NotYours, entry.List.Name);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            _notifications.Show(exception.Message);
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _lists.RefreshAsync(cancellationToken);
+
+            return true;
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+            Report(Strings.LoadFailed, exception.Message);
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Says, in one message, what came in and what did not.
+    /// </summary>
+    private void ReportImport(List<WorkspaceEntry> imported, List<(string File, string Reason)> refused)
+    {
+        List<string> lines = [];
+
+        if (imported.Count == 1)
+        {
+            lines.Add(Format(_wording.ImportedOne, imported[0].List.Name));
+        }
+        else if (imported.Count > 1)
+        {
+            lines.Add(Format(_wording.ImportedMany, imported.Count.ToString(CultureInfo.CurrentCulture)));
+        }
+
+        if (refused.Count == 1)
+        {
+            lines.Add(Format(Strings.ImportRefused, refused[0].File, refused[0].Reason));
+        }
+        else if (refused.Count > 1)
+        {
+            lines.Add(Format(Strings.ImportRefusedMany, refused.Count.ToString(CultureInfo.CurrentCulture)));
+        }
+
+        if (lines.Count > 0)
+        {
+            _notifications.Show(string.Join(Environment.NewLine, lines));
+        }
+    }
+
+    private static bool IsExpected(Exception exception)
+        => exception is IOException or UnauthorizedAccessException;
+
+    private void Report(string format, params string[] arguments)
+        => _notifications.Show(Format(format, arguments));
+
+    private static string Format(string format, params string[] arguments)
+        => string.Format(CultureInfo.CurrentCulture, format, arguments);
+}

@@ -1,3 +1,65 @@
+# Enigma.Tasks v3.0.0 Release Notes
+
+The Android application, until now in a repository of its own, joins the desktop one, and both keep
+their lists in a database. They share one version number from here on: 3.0.0 follows the desktop's
+1.0.0 and the Android application's 2.0.0.
+
+## New Features
+
+- **The Android application is built here**, as `Enigma.Tasks.Android`. It is the same application to
+  your phone: same name, same identity, so it updates version 2 in place when signed with
+  the same key.
+- **Lists are kept in a SQLite database**, on the desktop and on the phone, instead of one file per
+  list. The first start imports what the previous version had: lists, catalogs, folded categories, and
+  the list that was open. The old files are left exactly as they were, and are not read again. A file
+  that cannot be read is reported and skipped.
+- **The desktop has the phone's catalogs**: a *Catalogs* page to keep everything you might need, a new
+  list made from the items you pick in one, *Save as catalog* on a list, and *Add from a catalog…* on
+  the open list.
+- **The phone also imports Markdown lists**, as the desktop does.
+- **Lists can be kept in a remote PostgreSQL database**, such as Neon, that several devices and people
+  reach: turn it on in the *Database* section of *Settings*, on the desktop and on the phone. The
+  password is kept by Windows, the Linux keyring or the Android Keystore, never in the settings file.
+- **A list or a catalog can be shared**, on the desktop and on the phone, with other people who use the
+  same remote database. Each has a name of their own there, sees what is theirs and what is shared with
+  them, and can change both.
+- **Everything can be exported to one JSON file, and imported again**, from the *Database* section of the
+  settings, on the desktop and on the phone. It backs up whichever database is in use, and moves lists
+  from one to the other.
+- **A script creates the PostgreSQL tables** for lists and catalogs. Run it once, before turning the
+  remote database on: `database/postgresql/create-database.sql`.
+- **A new icon**, the same on the desktop and on the phone, where each launcher gives it its own shape.
+- **A Windows installer**: `packaging\windows\buildmsi.ps1` builds an MSI, which installs the application for
+  all users with a "Lists" shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime.
+- **Publish scripts** for Windows and Linux: `packaging/windows/publish.ps1` and `publish.bat`,
+  `packaging/linux/publish.sh`.
+- **The Android application now has the network permission** (`INTERNET`), for that connection only.
+  Android grants it at installation, without a question.
+
+## Breaking Changes
+
+- **The desktop's lists folder is gone**, and with it *Change folder* and the file names on the
+  lists page. A folder on a synced drive no longer shares lists between machines: export and
+  import them.
+- The desktop project and its executable are named `Enigma.Tasks.Desktop` instead of
+  `Enigma.Tasks.App`. The installer, the `enigma-tasks` command and the launcher entry keep their
+  names; run the installer again to upgrade.
+
+## Dependencies
+
+- `Microsoft.Data.Sqlite` 10.0.16 and `Enigma.Avalonia.Mobile` 1.3.0 added.
+- `Npgsql` 10.0.4 and `System.Security.Cryptography.ProtectedData` 10.0.16 (desktop) added.
+- The Avalonia packages: 12.1.1 → **12.1.6**, as one set, with `Avalonia.Android`.
+- `Microsoft.Extensions.Hosting` **10.0.15**; `xunit.v3` **4.0.3** and
+  `Microsoft.Testing.Extensions.CodeCoverage` **18.12.0** (tests).
+
+## Compatibility
+
+- The JSON and Markdown formats are unchanged: exported lists still open in the *Listes* web app, and
+  in earlier versions.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+- The Android application's earlier releases are described in the Enigma.MobileTasks repository.
+
 # Enigma.Tasks v1.0.0 Release Notes
 
 The first release of **Enigma.Tasks** — a desktop application for the lists that get reused:

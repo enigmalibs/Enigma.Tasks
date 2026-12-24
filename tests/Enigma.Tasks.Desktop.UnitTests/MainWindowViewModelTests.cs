@@ -1,0 +1,369 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels;
+using Xunit;
+
+namespace Enigma.Tasks.Desktop.UnitTests;
+
+/// <summary>
+/// What the shell does when it opens: read the lists, land on the right page, and say so
+/// when a file could not be read.
+/// </summary>
+/// <remarks>
+/// Headless because the recording InfoBar builds a real control to be configured, which is the
+/// only way the test sees exactly what the user would have been shown.
+/// </remarks>
+[Collection(HeadlessCollection.Name)]
+public sealed class MainWindowViewModelTests
+{
+    private readonly HeadlessAvaloniaFixture _avalonia;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="avalonia">The shared headless platform.</param>
+    public MainWindowViewModelTests(HeadlessAvaloniaFixture avalonia) => _avalonia = avalonia;
+
+    [Fact]
+    public void InitializeAsync_WithNoList_OpensOnTheLibrary()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingShellNavigation shell = new();
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+
+            await viewModel.InitializeAsync();
+
+            Assert.True(shell.Started);
+            Assert.Equal(ShellPage.Lists, shell.Current);
+            Assert.Empty(infoBar.Shown);
+            Assert.Equal("Lists", viewModel.WindowTitle);
+        });
+    }
+
+    [Fact]
+    public void InitializeAsync_WithAList_OpensOnItAndPutsItInTheTitle()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            await app.Store.CreateAsync("Liste Judith");
+
+            RecordingShellNavigation shell = new();
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+
+            await viewModel.InitializeAsync();
+
+            Assert.Equal(ShellPage.Checklist, shell.Current);
+            Assert.Equal("Liste Judith — Lists", viewModel.WindowTitle);
+        });
+    }
+
+    [Fact]
+    public void InitializeAsync_ReportsAFileItCouldNotRead()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            await app.Store.CreateAsync("Bonne");
+            app.WriteRaw("cassee.json", "{ nope");
+
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(
+                new RecordingShellNavigation(),
+                app.Lists,
+                infoBar,
+                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+
+            await viewModel.InitializeAsync();
+
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal(InfoBarSeverity.Warning, bar.Severity);
+            Assert.Equal("Unreadable files", bar.Title);
+            Assert.Contains("cassee.json", bar.Message, System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ImportDroppedAsync_AddsEveryDroppedListAndShowsTheLastOne()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingInfoBarService infoBar = new();
+            RecordingShellNavigation shell = new();
+            MainWindowViewModel viewModel = new(
+                shell,
+                app.Lists,
+                infoBar,
+                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+
+            int added = await viewModel.ImportDroppedAsync(
+                [TestLists.JudithJsonPath, TestLists.JudithMarkdownPath]);
+
+            Assert.Equal(2, added);
+            Assert.Equal(2, app.Lists.Entries.Count);
+            Assert.Equal(ShellPage.Checklist, shell.Current);
+
+            // Two files, one sentence.
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal(InfoBarSeverity.Success, bar.Severity);
+            Assert.Contains("2 lists", bar.Message, System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void TheKeyboardShortcuts_DoWhatTheySay()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingInfoBarService infoBar = new();
+            ScriptedFilePicker picker = new();
+            RecordingShellNavigation shell = new();
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(picker, infoBar), app.Initializer, app.Catalogs);
+
+            // Ctrl+N
+            await viewModel.NewListCommand.ExecuteAsync(null);
+            Assert.Single(app.Lists.Entries);
+            Assert.Equal(ShellPage.Checklist, shell.Current);
+
+            // Ctrl+O
+            picker.OpenPath = TestLists.JudithJsonPath;
+            await viewModel.ImportFileCommand.ExecuteAsync(null);
+            Assert.Equal(2, app.Lists.Entries.Count);
+
+            // Ctrl+S, on the list that import left open
+            string destination = System.IO.Path.Combine(app.Root, "..", "export.json");
+            picker.SavePath = destination;
+            await viewModel.ExportJsonCommand.ExecuteAsync(null);
+            Assert.Equal(
+                TestLists.ReadJudithJson().TrimEnd('\n'),
+                await System.IO.File.ReadAllTextAsync(destination));
+
+            // Ctrl+Shift+S
+            string markdown = System.IO.Path.Combine(app.Root, "..", "export.md");
+            picker.SavePath = markdown;
+            await viewModel.ExportMarkdownCommand.ExecuteAsync(null);
+            Assert.StartsWith(
+                "# Liste Judith",
+                await System.IO.File.ReadAllTextAsync(markdown),
+                System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void ImportDroppedAsync_OfSomethingThatIsNotAList_ReportsItAndAddsNothing()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(
+                new RecordingShellNavigation(),
+                app.Lists,
+                infoBar,
+                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+
+            string stray = app.WriteRaw("pas-une-liste.txt", "bonjour");
+
+            Assert.Equal(0, await viewModel.ImportDroppedAsync([stray]));
+            Assert.Empty(app.Lists.Entries);
+            Assert.Equal(InfoBarSeverity.Error, Assert.Single(infoBar.Shown).Severity);
+        });
+    }
+
+    /// <summary>
+    /// Trying the same save again could only be refused again, so the lists are read again instead.
+    /// </summary>
+    [Fact]
+    public void AListChangedElsewhere_IsReadAgainAndStaysOpen_WithOneWarning()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip", "Another");
+            WorkspaceEntry stale = app.Lists.Entries.Single(entry => entry.List.Name == "Trip");
+            await app.Lists.OpenAsync(stale);
+            await ChangeElsewhereAsync(app, stale.Id, "Their trip");
+
+            app.Operations.AddCategory(stale.List, "Mine");
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+            await WaitUntil(() => infoBar.Shown.Count > 0);
+
+            WorkspaceEntry open = app.Lists.Current!;
+            Assert.NotSame(stale, open);
+            Assert.Equal(stale.Id, open.Id);
+            Assert.Equal("Their trip", open.List.Name);
+            Assert.Empty(open.List.Categories);
+
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal(InfoBarSeverity.Warning, bar.Severity);
+            Assert.Equal("Changed elsewhere", bar.Title);
+            Assert.Equal(
+                "Someone else changed \"Trip\" in the meantime, so your last change was not saved. The lists were read again.",
+                bar.Message);
+
+            // The one that was read again can be saved.
+            app.Operations.AddCategory(open.List, "Mine");
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+            Assert.Equal("Mine", Assert.Single((await app.StoredAsync(open.Id))!.Categories).Name);
+        });
+    }
+
+    [Fact]
+    public void RenamingAListChangedElsewhere_ReadsItAgain()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+            WorkspaceEntry stale = app.Lists.Current!;
+            await ChangeElsewhereAsync(app, stale.Id, "Their trip");
+
+            Assert.False(await app.BuildActions(new ScriptedFilePicker(), infoBar).RenameAsync(stale, "My trip"));
+
+            Assert.Equal("Their trip", app.Lists.Current?.List.Name);
+            Assert.Equal("Changed elsewhere", Assert.Single(infoBar.Shown).Title);
+        });
+    }
+
+    /// <summary>
+    /// A database that went away in between cannot be read again, and the message does not say it was.
+    /// </summary>
+    [Fact]
+    public void AListChangedElsewhere_WhenTheListsCannotBeReadAgain_SaysOnlyWhatIsTrue()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            await StartWithAsync(app, "Trip");
+            WorkspaceEntry open = app.Lists.Current!;
+            app.BreakDatabase();
+
+            string message = await app.Lists.ReloadAfterAsync(new ListChangedElsewhereException("It changed.", isGone: false));
+
+            Assert.Equal("It changed.", message);
+            Assert.Same(open, app.Lists.Current);
+        });
+    }
+
+    [Fact]
+    public void Refresh_BringsWhatSomebodyElseAdded_ToTheListsAndTheCatalogs()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (MainWindowViewModel viewModel, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+            IListRepository elsewhere = app.OpenElsewhere();
+            await elsewhere.InsertAsync("theirs", ListKind.List, new TaskList("Theirs"));
+            await elsewhere.InsertAsync("holidays", ListKind.Catalog, new TaskList("Holidays"));
+
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal(["Theirs", "Trip"], app.Lists.Entries.Select(entry => entry.List.Name));
+            Assert.Equal(["Holidays"], app.Catalogs.Entries.Select(entry => entry.List.Name));
+            Assert.Equal("Trip", app.Lists.Current?.List.Name);
+            Assert.Empty(infoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void Refresh_WhenTheDatabaseCannotBeRead_SaysSoAndKeepsTheLists()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (MainWindowViewModel viewModel, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+            app.BreakDatabase();
+
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Equal("Trip", Assert.Single(app.Lists.Entries).List.Name);
+            InfoBar bar = Assert.Single(infoBar.Shown);
+            Assert.Equal("Your lists could not be read", bar.Title);
+            Assert.Equal(InfoBarSeverity.Error, bar.Severity);
+        });
+    }
+
+    /// <summary>
+    /// The read answers with the list as it was before the change: it must not undo it on screen, nor make
+    /// the next change look as if somebody else had been there.
+    /// </summary>
+    [Fact]
+    public void AChangeMadeWhileTheListsAreRead_IsKept()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip");
+
+            Task refresh = app.Lists.RefreshAsync();
+            app.Operations.AddCategory(app.Lists.Current!.List, "First");
+            app.Lists.Touch();
+            await refresh;
+
+            app.Operations.AddCategory(app.Lists.Current!.List, "Second");
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+
+            Assert.Equal(
+                ["First", "Second"],
+                (await app.StoredAsync(app.Lists.Current.Id))!.Categories.Select(category => category.Name));
+            Assert.Empty(infoBar.Shown);
+        });
+    }
+
+    private static async Task<(MainWindowViewModel ViewModel, RecordingInfoBarService InfoBar)> StartWithAsync(
+        TempApp app,
+        params string[] names)
+    {
+        foreach (string name in names)
+        {
+            await app.Store.CreateAsync(name);
+        }
+
+        RecordingInfoBarService infoBar = new();
+        MainWindowViewModel viewModel = new(
+            new RecordingShellNavigation(),
+            app.Lists,
+            infoBar,
+            app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+        await viewModel.InitializeAsync();
+
+        return (viewModel, infoBar);
+    }
+
+    private static async Task ChangeElsewhereAsync(TempApp app, string id, string name)
+    {
+        IListRepository elsewhere = app.OpenElsewhere();
+        StoredList stored = (await elsewhere.GetAllAsync(ListKind.List)).Single(list => list.Id == id);
+        stored.List.Name = name;
+
+        Assert.Equal(UpdateResult.Saved, await elsewhere.UpdateAsync(id, stored.List, stored.Version));
+    }
+
+    private static async Task WaitUntil(Func<bool> condition)
+    {
+        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
+            await Task.Delay(5);
+        }
+    }
+}

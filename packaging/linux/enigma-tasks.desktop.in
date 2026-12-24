@@ -10,4 +10,4 @@ Terminal=false
 Categories=Utility;
 Keywords=list;lists;checklist;todo;packing;shopping;tasks;
 StartupNotify=true
-StartupWMClass=Enigma.Tasks.App
+StartupWMClass=Enigma.Tasks.Desktop

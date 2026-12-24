@@ -1,0 +1,90 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
+             x:Class="Enigma.Tasks.Mobile.Views.Pages.PickItemsPage"
+             x:DataType="vm:PickItemsPageViewModel"
+             Header="{Binding Title}"
+             Background="{DynamicResource EnigmaBackgroundBrush}"
+             Foreground="{DynamicResource EnigmaForegroundBrush}">
+
+  <!-- The catalog's cards with a checkbox on every row and a select-all on every heading; the
+       confirm button stays at the bottom, within the thumb's reach however long the catalog. -->
+  <Grid RowDefinitions="*,Auto">
+    <ScrollViewer>
+      <StackPanel Margin="16,8,16,16" Spacing="12">
+
+        <TextBlock Classes="caption" Text="{Binding Subtitle}" Margin="4,0" />
+
+        <TextBox x:Name="NameBox"
+                 IsVisible="{Binding ShowsName}"
+                 Text="{Binding Name, Mode=TwoWay}"
+                 PlaceholderText="{x:Static res:Strings.ListNamePlaceholder}"
+                 AutomationProperties.Name="{x:Static res:Strings.ListNamePlaceholder}" />
+
+        <ItemsControl ItemsSource="{Binding Categories}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PickCategoryViewModel">
+              <Border Classes="card" Padding="0" Margin="0,0,0,12">
+                <StackPanel Margin="0,4,8,8">
+
+                  <!-- The heading is the select-all: none, some (in between) or all. -->
+                  <Grid ColumnDefinitions="*,Auto">
+                    <CheckBox Classes="row"
+                              IsChecked="{Binding AllSelected, Mode=OneWay}"
+                              IsEnabled="{Binding HasSelectable}"
+                              Command="{Binding ToggleAllCommand}"
+                              AutomationProperties.Name="{Binding SelectAllLabel}">
+                      <TextBlock Classes="title" Text="{Binding Name}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <TextBlock Grid.Column="1"
+                               Classes="caption"
+                               Text="{Binding CountText}"
+                               VerticalAlignment="Center"
+                               Margin="8,0" />
+                  </Grid>
+
+                  <ItemsControl ItemsSource="{Binding Items}" Margin="8,0,0,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PickItemViewModel">
+                        <!-- The whole row toggles the item, label included. No "label" class: a
+                             picked item is chosen, not done, so it is not struck through. An item
+                             the list already holds stays ticked, greyed and captioned. -->
+                        <CheckBox Classes="row"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsSelectable}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                            <TextBlock Classes="caption"
+                                       Text="{x:Static res:Strings.InTheList}"
+                                       IsVisible="{Binding IsPresent}" />
+                          </StackPanel>
+                        </CheckBox>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <Border Grid.Row="1"
+            Background="{DynamicResource EnigmaSurfaceBrush}"
+            BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="16,8">
+      <Button x:Name="ConfirmButton"
+              Classes="accent"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Command="{Binding ConfirmCommand}"
+              Content="{Binding ConfirmText}" />
+    </Border>
+  </Grid>
+
+</ContentPage>

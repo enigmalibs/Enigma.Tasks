@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Desktop.ViewModels;
+
+/// <summary>
+/// The window: the rail, the page, and the title that says which list is open.
+/// </summary>
+public sealed class MainWindowViewModel : ViewModelBase
+{
+    private readonly IShellNavigation _shell;
+    private readonly IActiveListService _lists;
+    private readonly IInfoBarService _infoBar;
+    private readonly IListActions _actions;
+    private readonly IWorkspaceInitializer _initializer;
+    private readonly IActiveCatalogService _catalogs;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="shell">The navigation rail.</param>
+    /// <param name="lists">The lists the application knows about.</param>
+    /// <param name="infoBar">Where a problem is reported.</param>
+    /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
+    /// <param name="initializer">Gets the database ready before the lists are read.</param>
+    /// <param name="catalogs">The catalogs, read and watched like the lists.</param>
+    public MainWindowViewModel(
+        IShellNavigation shell,
+        IActiveListService lists,
+        IInfoBarService infoBar,
+        IListActions actions,
+        IWorkspaceInitializer initializer,
+        IActiveCatalogService catalogs)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(initializer);
+        ArgumentNullException.ThrowIfNull(catalogs);
+
+        _shell = shell;
+        _lists = lists;
+        _infoBar = infoBar;
+        _actions = actions;
+        _initializer = initializer;
+        _catalogs = catalogs;
+
+        NewListCommand = new AsyncRelayCommand(OnNewListAsync);
+        ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
+        ExportJsonCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Json));
+        ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
+
+        _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
+        _lists.SaveFailed += OnSaveFailed;
+        _catalogs.SaveFailed += OnSaveFailed;
+    }
+
+    /// <summary>Gets the command behind Ctrl+N: a new list, opened.</summary>
+    public AsyncRelayCommand NewListCommand { get; }
+
+    /// <summary>Gets the command behind Ctrl+O: read a list from a file.</summary>
+    public AsyncRelayCommand ImportFileCommand { get; }
+
+    /// <summary>Gets the command behind Ctrl+S: write the open list somewhere as JSON.</summary>
+    public AsyncRelayCommand ExportJsonCommand { get; }
+
+    /// <summary>Gets the command behind Ctrl+Shift+S: write the open list somewhere as Markdown.</summary>
+    public AsyncRelayCommand ExportMarkdownCommand { get; }
+
+    /// <summary>Gets the command behind F5: read the lists and the catalogs again.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
+
+    /// <summary>
+    /// Gets the navigation service the rail and the content area bind to.
+    /// </summary>
+    public INavigationService Navigation => _shell.Service;
+
+    /// <summary>
+    /// Gets the window title: the open list, then the application's name.
+    /// </summary>
+    public string WindowTitle => _lists.Current is { } entry
+        ? string.Create(CultureInfo.CurrentCulture, $"{entry.List.Name} — {Strings.AppName}")
+        : Strings.AppName;
+
+    /// <summary>
+    /// Reads the lists, reports whatever could not be imported, and shows the first page.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>A task that completes once the shell is on screen and usable.</returns>
+    /// <remarks>
+    /// Run once, when the window opens. It is deliberately not constructor work: reading a
+    /// database is I/O, and a container that does I/O while resolving is a container that can
+    /// fail in a place with nowhere to show the failure.
+    /// </remarks>
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<WorkspaceProblem> problems;
+
+        try
+        {
+            problems = await _initializer.InitializeAsync(cancellationToken);
+            await _lists.ReloadAsync(cancellationToken);
+            await _catalogs.ReloadAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _shell.Start(ShellPage.Lists);
+
+            return;
+        }
+
+        // Open on the list if there is one, and on the library when there is not: an empty
+        // checklist page would be a dead end on first run.
+        _shell.Start(_lists.Current is null ? ShellPage.Lists : ShellPage.Checklist);
+
+        if (problems.Count > 0)
+        {
+            await ReportAsync(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
+        }
+    }
+
+    /// <summary>
+    /// Adds the files dropped on the window to the lists, and shows the last one.
+    /// </summary>
+    /// <param name="paths">The dropped files.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>How many lists were added.</returns>
+    public async Task<int> ImportDroppedAsync(
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken = default)
+    {
+        int added = await _actions.ImportPathsAsync(paths, cancellationToken);
+
+        if (added > 0)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+
+        return added;
+    }
+
+    private async Task OnNewListAsync()
+    {
+        if (await _actions.CreateAsync(Strings.NewListName) is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    private async Task OnImportFileAsync()
+    {
+        if (await _actions.ImportFromFileAsync() is not null)
+        {
+            _shell.GoTo(ShellPage.Checklist);
+        }
+    }
+
+    /// <summary>
+    /// Writes the open list out. The lists themselves are saved automatically, so Ctrl+S is free
+    /// to mean what a user actually wants from it here: a copy of this list, somewhere they
+    /// choose.
+    /// </summary>
+    /// <param name="format">Which format to write.</param>
+    /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
+    private async Task ExportAsync(ListFormat format)
+    {
+        if (_lists.Current is { } entry)
+        {
+            await _actions.ExportAsync(entry, format);
+        }
+    }
+
+    private async Task OnRefreshAsync()
+    {
+        try
+        {
+            await _lists.RefreshAsync();
+            await _catalogs.RefreshAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+        }
+    }
+
+    private static string Describe(IReadOnlyList<WorkspaceProblem> problems)
+    {
+        WorkspaceProblem first = problems[0];
+        string head = Messages.FileProblem(System.IO.Path.GetFileName(first.Path), first.Message);
+
+        return problems.Count == 1
+            ? head
+            : Messages.MoreFiles(head, problems.Count - 1);
+    }
+
+    private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
+    {
+        // The scheduler writes on a thread of its own; the InfoBar is a control, and the lists feed others.
+        Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+    }
+
+    private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
+    {
+        if (e.Exception is ListChangedElsewhereException refusal && sender is IActiveListService source)
+        {
+            string message = await source.ReloadAfterAsync(refusal);
+            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+
+            return;
+        }
+
+        await ReportAsync(
+            Strings.SaveFailedTitle,
+            Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
+            InfoBarSeverity.Error);
+    }
+
+    private async Task ReportAsync(string title, string message, InfoBarSeverity severity)
+        => await _infoBar.ShowAsync(bar =>
+        {
+            bar.Title = title;
+            bar.Message = message;
+            bar.Severity = severity;
+        });
+}

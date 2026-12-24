@@ -1,0 +1,73 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
+             x:Class="Enigma.Tasks.Mobile.Views.Pages.RemoteDatabasePage"
+             x:DataType="vm:RemoteDatabasePageViewModel"
+             Header="{x:Static res:Strings.RemoteHeader}"
+             Background="{DynamicResource EnigmaBackgroundBrush}"
+             Foreground="{DynamicResource EnigmaForegroundBrush}">
+
+  <ScrollViewer>
+    <StackPanel Margin="16,12,16,32" Spacing="12">
+
+      <Border Classes="card">
+        <StackPanel Spacing="16">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteName}" />
+            <TextBox Classes="field"
+                     Text="{Binding ProfileName, Mode=TwoWay}"
+                     AutomationProperties.Name="{x:Static res:Strings.RemoteName}" />
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteNameHint}" TextWrapping="Wrap" />
+          </StackPanel>
+          <!-- Not masked: a password pasted with the string moves to the box below. -->
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnection}" />
+            <TextBox Classes="field"
+                     Text="{Binding ConnectionText, Mode=TwoWay}"
+                     TextWrapping="Wrap"
+                     AcceptsReturn="False"
+                     PlaceholderText="{x:Static res:Strings.RemoteConnectionExample}"
+                     TextInputOptions.ContentType="Url"
+                     TextInputOptions.AutoCapitalization="False"
+                     AutomationProperties.Name="{x:Static res:Strings.RemoteConnection}" />
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteConnectionHint}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.RemotePassword}" />
+            <TextBox Classes="field"
+                     Text="{Binding Password, Mode=TwoWay}"
+                     PasswordChar="•"
+                     PlaceholderText="{Binding PasswordPlaceholder}"
+                     TextInputOptions.ContentType="Password"
+                     TextInputOptions.IsSensitive="True"
+                     AutomationProperties.Name="{x:Static res:Strings.RemotePassword}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="caption" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="4,0" />
+
+      <Button Classes="outline"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Command="{Binding TestCommand}"
+              Content="{x:Static res:Strings.RemoteTest}"
+              AutomationProperties.Name="{x:Static res:Strings.RemoteTest}" />
+      <Button Classes="accent"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Command="{Binding SaveCommand}"
+              Content="{x:Static res:Strings.RemoteSave}"
+              AutomationProperties.Name="{x:Static res:Strings.RemoteSave}" />
+      <Button Classes="flat"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Command="{Binding RemoveCommand}"
+              Content="{x:Static res:Strings.RemoveRemote}"
+              AutomationProperties.Name="{x:Static res:Strings.RemoveRemote}" />
+
+    </StackPanel>
+  </ScrollViewer>
+
+</ContentPage>

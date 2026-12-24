@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.Resources;
+using Enigma.Tasks.Mobile.Services;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Mobile.ViewModels;
+
+/// <summary>
+/// Backs the shell around the navigation stack: the dialog overlay, the snackbar, and the one-time
+/// start-up work that has somewhere to report a problem only once the shell is on screen.
+/// </summary>
+public sealed class ShellViewModel : ObservableObject
+{
+    private readonly IWorkspaceInitializer _initializer;
+    private readonly IActiveListService _lists;
+    private readonly IActiveCatalogService _catalogs;
+    private readonly INavigationService _navigation;
+    private Task? _initialization;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="initializer">Gets the database ready before anything is read from it.</param>
+    /// <param name="lists">The lists the application knows about.</param>
+    /// <param name="catalogs">The catalogs the application knows about.</param>
+    /// <param name="dialog">The dialog overlay's state.</param>
+    /// <param name="notifications">The snackbar's state.</param>
+    /// <param name="navigation">Leaves the page of a list that is gone.</param>
+    public ShellViewModel(
+        IWorkspaceInitializer initializer,
+        IActiveListService lists,
+        IActiveCatalogService catalogs,
+        DialogService dialog,
+        NotificationService notifications,
+        INavigationService navigation)
+    {
+        ArgumentNullException.ThrowIfNull(initializer);
+        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(navigation);
+
+        _initializer = initializer;
+        _lists = lists;
+        _catalogs = catalogs;
+        Dialog = dialog;
+        Notifications = notifications;
+        _navigation = navigation;
+    }
+
+    /// <summary>
+    /// Gets the dialog overlay's state.
+    /// </summary>
+    public DialogService Dialog { get; }
+
+    /// <summary>
+    /// Gets the snackbar's state.
+    /// </summary>
+    public NotificationService Notifications { get; }
+
+    /// <summary>
+    /// Brings in what an earlier version left, reads the lists for the first time, and reports whatever went wrong on the way. Runs once per
+    /// process, however many times the activity — and so the shell — is re-created: every later call
+    /// returns the first call's task, so whoever awaits it waits for the lists to be there.
+    /// </summary>
+    /// <param name="settingsWarning">What reading the settings reported, if anything.</param>
+    /// <returns>A task that completes once the lists are loaded.</returns>
+    public Task InitializeAsync(string? settingsWarning = null)
+        => _initialization ??= InitializeCoreAsync(settingsWarning);
+
+    /// <summary>
+    /// Reads the lists and the catalogs again, as somebody else may have left them while the application
+    /// was in the background. Does nothing until they have been read a first time.
+    /// </summary>
+    /// <returns>A task that completes once they are up to date, or the failure is shown.</returns>
+    public async Task RefreshAsync()
+    {
+        if (_initialization is not { IsCompleted: true })
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (IActiveListService source in new[] { _lists, _catalogs })
+            {
+                bool wasOpen = source.Current is not null;
+                await source.RefreshAsync();
+                await LeaveWhatIsGoneAsync(source, wasOpen);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+        }
+    }
+
+    private async Task InitializeCoreAsync(string? settingsWarning)
+    {
+        _lists.SaveFailed += OnSaveFailed;
+        _catalogs.SaveFailed += OnSaveFailed;
+
+        if (settingsWarning is not null)
+        {
+            Notifications.Show(settingsWarning);
+        }
+
+        try
+        {
+            // One report for both kinds: the snackbar shows one message at a time, and an earlier
+            // version's catalog file is a list file.
+            IReadOnlyList<WorkspaceProblem> problems = await _initializer.InitializeAsync();
+            await _lists.ReloadAsync();
+            await _catalogs.ReloadAsync();
+            Report(problems);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+        }
+    }
+
+    private void Report(IReadOnlyList<WorkspaceProblem> problems)
+    {
+        switch (problems.Count)
+        {
+            case 0:
+                return;
+
+            case 1:
+                Notifications.Show(Format(Strings.OneFileUnreadable, Path.GetFileName(problems[0].Path), problems[0].Message));
+                return;
+
+            default:
+                Notifications.Show(Format(Strings.SomeFilesUnreadable, problems.Count));
+                return;
+        }
+    }
+
+    /// <summary>
+    /// Reports a save that did not happen. The scheduler raises this on the thread the write ran on,
+    /// so it is marshalled; <c>Post</c> rather than <c>Invoke</c>, because the flush on the way to the
+    /// background can be waiting on that very thread.
+    /// </summary>
+    private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
+        => Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+
+    private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
+    {
+        if (e.Exception is not ListChangedElsewhereException refusal || sender is not IActiveListService source)
+        {
+            Notifications.Show(Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Message));
+
+            return;
+        }
+
+        bool wasOpen = source.Current is not null;
+        Notifications.Show(await source.ReloadAfterAsync(refusal));
+        await LeaveWhatIsGoneAsync(source, wasOpen);
+    }
+
+    /// <summary>
+    /// Goes back to the Lists page when what was open before a read is not there any more: its page has
+    /// nothing left to show.
+    /// </summary>
+    private Task LeaveWhatIsGoneAsync(IActiveListService source, bool wasOpen)
+        => wasOpen && source.Current is null ? _navigation.ResetToAsync(ShellPage.Lists) : Task.CompletedTask;
+
+    private static string Format(string format, params object[] arguments)
+        => string.Format(CultureInfo.CurrentCulture, format, arguments);
+}

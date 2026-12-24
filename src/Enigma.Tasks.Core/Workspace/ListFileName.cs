@@ -1,6 +1,4 @@
-using System;
 using System.Globalization;
-using System.IO;
 using System.Text;
 
 namespace Enigma.Tasks.Core.Workspace;
@@ -78,41 +76,4 @@ public static class ListFileName
 
         return builder.Length == 0 ? Fallback : builder.ToString();
     }
-
-    /// <summary>
-    /// Finds a file name that is free in a folder, adding <c>-2</c>, <c>-3</c>… until it is.
-    /// </summary>
-    /// <param name="folder">The folder the file goes in.</param>
-    /// <param name="listName">The list's name.</param>
-    /// <param name="extension">The extension to append, dot included.</param>
-    /// <param name="ignore">
-    /// A path that does not count as taken — the file being renamed, so that changing a list's
-    /// capitalisation does not push it to <c>-2</c>.
-    /// </param>
-    /// <returns>The full path to use.</returns>
-    public static string Unique(string folder, string? listName, string extension = JsonExtension, string? ignore = null)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(folder);
-
-        string slug = Slug(listName);
-        string candidate = Path.Combine(folder, slug + extension);
-        int suffix = 1;
-
-        while (IsTaken(candidate, ignore))
-        {
-            suffix++;
-            candidate = Path.Combine(
-                folder,
-                string.Create(CultureInfo.InvariantCulture, $"{slug}-{suffix}{extension}"));
-        }
-
-        return candidate;
-    }
-
-    private static bool IsTaken(string candidate, string? ignore)
-        => File.Exists(candidate) &&
-           !(ignore is not null && string.Equals(
-               Path.GetFullPath(candidate),
-               Path.GetFullPath(ignore),
-               StringComparison.OrdinalIgnoreCase));
 }

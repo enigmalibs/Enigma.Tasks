@@ -1,0 +1,87 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
+             x:Class="Enigma.Tasks.Mobile.Views.Pages.SettingsPage"
+             x:DataType="vm:SettingsPageViewModel"
+             Header="{x:Static res:Strings.SettingsHeader}"
+             Background="{DynamicResource EnigmaBackgroundBrush}"
+             Foreground="{DynamicResource EnigmaForegroundBrush}">
+
+  <ScrollViewer>
+    <StackPanel Margin="16,12,16,32" Spacing="20">
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="title" Text="{x:Static res:Strings.ThemeSection}" Margin="4,0" />
+        <Border Classes="card" Padding="8">
+          <StackPanel>
+            <RadioButton Classes="setting"
+                         GroupName="theme"
+                         Content="{x:Static res:Strings.ThemeSystem}"
+                         IsChecked="{Binding IsSystemTheme, Mode=TwoWay}" />
+            <RadioButton Classes="setting"
+                         GroupName="theme"
+                         Content="{x:Static res:Strings.ThemeLight}"
+                         IsChecked="{Binding IsLightTheme, Mode=TwoWay}" />
+            <RadioButton Classes="setting"
+                         GroupName="theme"
+                         Content="{x:Static res:Strings.ThemeDark}"
+                         IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="title" Text="{x:Static res:Strings.DatabaseSection}" Margin="4,0" />
+        <!-- An import adds lists one by one to the database in use: it must stay the same one meanwhile. -->
+        <Border Classes="card" IsEnabled="{Binding !Backup.IsBusy}">
+          <StackPanel Spacing="8">
+            <ToggleSwitch MinHeight="48"
+                          IsChecked="{Binding UseRemote, Mode=TwoWay}"
+                          IsEnabled="{Binding !IsSwitching}"
+                          OffContent="{x:Static res:Strings.DatabaseLocal}"
+                          OnContent="{x:Static res:Strings.DatabaseRemote}"
+                          AutomationProperties.Name="{x:Static res:Strings.DatabaseToggle}" />
+            <TextBlock Classes="caption"
+                       Text="{x:Static res:Strings.DatabaseLocalHint}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding !UseRemote}" />
+            <StackPanel Spacing="8" IsVisible="{Binding UseRemote}">
+              <TextBlock Text="{Binding RemoteSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
+              <Button Classes="outline"
+                      HorizontalAlignment="Stretch"
+                      Command="{Binding RemoteDatabaseCommand}"
+                      Content="{x:Static res:Strings.RemoteOpen}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" IsEnabled="{Binding !IsSwitching}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.BackupHint}" TextWrapping="Wrap" />
+            <Button Classes="outline"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding Backup.ExportCommand}"
+                    Content="{x:Static res:Strings.BackupExport}" />
+            <Button Classes="outline"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding Backup.ImportCommand}"
+                    Content="{x:Static res:Strings.BackupImport}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="title" Text="{x:Static res:Strings.AboutSection}" Margin="4,0" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding VersionText}" />
+            <TextBlock Classes="caption" Text="{x:Static res:Strings.AboutHint}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+    </StackPanel>
+  </ScrollViewer>
+
+</ContentPage>

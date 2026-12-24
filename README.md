@@ -1,21 +1,19 @@
 # Enigma.Tasks
 
-A desktop application for the lists that get reused: packing lists, shopping lists, anything
-with categories you tick off and then reset for the next time.
+A desktop application and an Android application for the lists that get reused: packing lists,
+shopping lists, anything with categories you tick off and then reset for the next time.
 
-It is the desktop counterpart of the [Listes](../Lists) web app, and it reads and writes **the
-same files**, byte for byte. A list written here opens there; a list exported there opens here
-and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
+They are the counterparts of the [Listes](../Lists) web app, and they read and write **the same
+files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 1.0** — the first release: the application, and a Linux installer that puts it
-> in your application launcher. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.0** — the Android application joins the desktop one, both keep their lists in a
+> database that can be shared, and both have a new icon. See [RELEASENOTES.md](RELEASENOTES.md).
 
-What the desktop gives you that a browser cannot: the system's own open and save dialogs, a
-folder of plain files you can back up or sync, files you can drop on the window, and a list that
-is saved as you tick it.
+What the desktop gives you that a browser cannot: the system's own open and save dialogs,
+files you can drop on the window, and lists that are saved as you tick them.
 
-## Installing it on Linux
+## Installing the desktop application on Linux
 
 One command, and "Lists" is in your application launcher with its icon — KDE Plasma, GNOME, or
 anything else that reads the XDG directories:
@@ -31,7 +29,7 @@ It writes only under your home directory, never uses `sudo`, and run again it up
 | the application | `~/.local/share/enigma-tasks` |
 | the `enigma-tasks` command | `~/.local/bin/enigma-tasks` (a symlink) |
 | the launcher entry | `~/.local/share/applications/enigma-tasks.desktop` |
-| the icon, six sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
+| the icon, eight sizes | `~/.local/share/icons/hicolor/<N>x<N>/apps/enigma-tasks.png` |
 
 By default it bundles the .NET runtime, so the application starts whatever the machine has
 installed — about 115 MB. That is deliberate: a desktop launcher starts a program from a bare
@@ -44,17 +42,36 @@ runtime's location with it.
 packaging/linux/uninstall.sh        # removes all four; your lists are not touched
 ```
 
-## Running it from the source tree
+## Installing the desktop application on Windows
+
+An MSI installs it for all users, as **Enigma Tasks** in *Installed apps* and `%ProgramFiles%\Enigma Tasks`, with a
+"Lists" shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime. A newer MSI replaces the
+version installed, and uninstalling leaves your lists in `%APPDATA%\Enigma.Tasks`.
+
+One command builds it, `artifacts\Enigma.Tasks.X.Y.Z.msi`, on Windows, with git, the .NET 10 SDK and the WiX CLI
+(`dotnet tool install --global wix`):
+
+```powershell
+packaging\windows\buildmsi.ps1         # or buildmsi.bat, from a cmd prompt
+```
+
+> **It starts with `git clean -dxf`**, which deletes every file git does not track: build output, IDE folders, and any
+> new file you have not added yet. Only keystores (`*.keystore`, `*.jks`) are kept.
+
+Then it publishes, as `publish.ps1` below does, and packages the result with a copy of Enigma.Msi's worker, which is in
+`packaging\windows\Enigma.Msi.Worker\`.
+
+## Running the desktop application from the source tree
 
 ```bash
-dotnet run --project src/Enigma.Tasks.App
+dotnet run --project src/Enigma.Tasks.Desktop
 ```
 
 Or build a copy you can keep:
 
 ```bash
-dotnet publish src/Enigma.Tasks.App -c Release -r linux-x64 --self-contained true -o out
-./out/Enigma.Tasks.App          # out\Enigma.Tasks.App.exe on Windows, with -r win-x64
+dotnet publish src/Enigma.Tasks.Desktop -c Release -r linux-x64 --self-contained true -o out
+./out/Enigma.Tasks.Desktop          # out\Enigma.Tasks.Desktop.exe on Windows, with -r win-x64
 ```
 
 Pass `-r`: without a runtime identifier the publish carries the Skia and HarfBuzz natives for every
@@ -62,24 +79,112 @@ platform, which is 575 MB instead of 114. Without `--self-contained` you get 35 
 .NET 10 runtime (the SDK is pinned in `global.json`) where the application can find it. Windows,
 Linux and macOS.
 
+The publish scripts do it in one command, from any directory: a build that starts faster (ReadyToRun), runs
+on an installed .NET 10 runtime, and has its icon beside the executable, as `app.ico`.
+
+| Platform | Script | Result |
+|---|---|---|
+| Windows | `packaging\windows\publish.ps1`, or `publish.bat` from a cmd prompt | `src\Enigma.Tasks.Desktop\bin\Release\net10.0\win-x64\publish\` |
+| Linux | `packaging/linux/publish.sh` | `src/Enigma.Tasks.Desktop/bin/Release/net10.0/linux-x64/publish/` |
+
 ## Where your lists live
 
-Every list is one `.json` file in the workspace folder:
+On the desktop, the **Database** section of the *Settings* page says where all your lists and catalogs are: in a file on
+this computer, or in a PostgreSQL database that several devices and people can reach. *Use a remote database* goes from
+one to the other at once, and back. What you had just typed is saved where you typed it, and nothing is copied: see
+*Backing up, and moving between databases* below. For the phone, see *On Android*.
 
-| Platform | Default folder |
+### On this computer
+
+The file is always at the same place, which the page shows. It is a SQLite database, created when it is not there:
+
+| Platform | Database |
 |---|---|
-| Linux | `~/.config/Enigma.Tasks/lists` |
-| Windows | `%APPDATA%\Enigma.Tasks\lists` |
+| Linux | `~/.config/Enigma.Tasks/tasks.db` |
+| Windows | `%APPDATA%\Enigma.Tasks\tasks.db` |
 
-The **Settings** page shows the folder, opens it in your file manager, and lets you point the
-application at another one — a synced drive, for instance, which is all it takes to have the same
-lists on two machines. Preferences live beside it in `settings.json`.
+To back everything up, use *Export everything…* (see below), or copy that file while the application is closed. Do not
+put it on a synced drive: two machines writing to it would damage it. Preferences are beside it, in `settings.json`.
 
-There is no database and no container file: the folder *is* the export. A list is written
-atomically (a temporary file that replaces the old one), and a file the application cannot read
-is reported and **left exactly where it is** — never overwritten.
+**Coming from 1.0**, which kept one `.json` file per list: the first start imports every list from the
+folder you were using, reopens the one that was open, and leaves the files exactly as they were. They
+are not read or updated after that, so they are yours to keep or delete. A file that is not a list is
+reported and skipped.
 
-## Using it
+### Remote database
+
+A PostgreSQL server such as [Neon](https://neon.com), Supabase or your own keeps your lists for all your devices.
+
+**Prepare the database once**: run
+[database/postgresql/create-database.sql](database/postgresql/create-database.sql) in an empty database, in your
+provider's SQL editor or with `psql`. It creates the tables. Its header shows how to make the user and the database on a
+server of your own, and the statement that drops the tables of an earlier version of the script: those have to be made
+again.
+
+Then turn *Use a remote database* on, and fill in three things:
+
+- **Your name.** Everybody who uses the database has the same connection string and a different name, which is what
+  tells their lists apart. Use the same name on your phone and your computer to find the same lists. It is not a
+  protection: whoever has the password can use any name.
+- **The connection string.** Paste the one your provider shows, such as
+  `postgresql://user:password@host/database?sslmode=require`: it is rewritten as
+  `Host=host;Port=5432;Database=database;Username=user;Password=%password%`, and the password moves to its own box. Or
+  type it that way yourself, leaving `%password%` as it is. Additional parameters go in the same string, in
+  [Npgsql's syntax](https://www.npgsql.org/doc/connection-string-parameters.html), such as `;Timeout=15` at the end. All
+  but `SSL Password`: it would be saved in clear.
+- **The password.**
+
+*Test connection* tries them out and saves nothing; *Save* keeps them and reads the lists.
+
+- **When the server cannot be reached**, the lists are empty and a message says why. The file on this computer is not
+  touched: turn the switch off to work with it.
+- **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
+  pasted string only says `sslmode=require`. For a server without a trusted certificate, add `;SSL Mode=Require`
+  yourself to the rewritten string. The password is then only given to a server that uses SCRAM,
+  PostgreSQL's default since version 14, which never sends it as it is. For an older server, also set
+  `Require Auth`, such as `Require Auth=MD5`.
+- **The password is never in `settings.json`.** Windows encrypts it for your account (DPAPI). On Linux it
+  goes to the desktop's keyring (GNOME Keyring, KWallet) through the `secret-tool` command: install
+  `libsecret`, or `libsecret-tools` on Debian and Ubuntu. Without it, and on macOS, the password is kept
+  until you close the application and asked for again next time.
+- A saved password is only used for the host, port and user name it was entered for. Change one of them, or
+  set a weaker `SSL Mode`, and it is asked for again.
+
+### Backing up, and moving between databases
+
+*Export everything…*, in the same section, writes every list and catalog you see to one JSON file, whichever database is
+in use. *Import a backup…* adds the content of such a file to the database in use. It replaces nothing: importing the
+same file twice gives every list twice.
+
+- **To back up**, export now and then, and keep the file somewhere else. That goes for the remote database too.
+- **To move your lists** to the remote database, or back: export everything, turn the switch, import the file. The
+  lists also stay where they were.
+
+The file is clear text. It holds your lists and catalogs, and those shared with you, and neither names nor passwords:
+what you import is yours, shared with nobody.
+
+## Sharing a list or a catalog
+
+Two people, or more, can keep the same list, or the same catalog. Everybody uses the same remote database, that is the
+same connection string, each with **their own name** in the *Database* section. The same name on a phone and on a
+computer is the same person.
+
+- **To share**, choose *Share…* in the menu of the list or the catalog and type the other person's name. Capitals do not
+  matter. They must have opened the application on that database once, with that name. Repeat it for a third person.
+- **Each card says who has it**: *Shared with Bob* on yours, *Shared by Anna* on one that somebody shared with you.
+- **Everybody can change it**: tick, add, rename. When two changes cross, the later one is refused, what the others did
+  is read again, and the application says so. *Refresh* (`F5`) shows what the others did.
+- ***Stop sharing*** takes it back from everybody. On what somebody shared with you, *Leave* replaces *Delete*: you no
+  longer see it, and it stays with its owner. An owner who deletes a list or a catalog deletes it for everybody.
+- **A list made from a shared catalog is a copy.** It belongs to whoever made it, is shared with nobody to begin with,
+  and stays when the catalog changes or is no longer shared.
+
+**Names are not passwords.** Whoever has the connection string can read and change everything in the database, with or
+without the application. Share the database only with people you trust.
+
+Nothing is shared from the file on this computer: there is nobody else in it.
+
+## Using it on the desktop
 
 - **Tick things off.** Click a row, anywhere on it. The header counts the whole list, each card
   counts its own, and a finished category is marked.
@@ -90,9 +195,16 @@ is reported and **left exactly where it is** — never overwritten.
   around. The everyday view stays a clean checklist.
 - **Undo** the last deletion with `Ctrl+Z`. Deleting a category that still holds items asks
   first.
-- **Lists** (the second page) holds every list in the folder: create, open, rename, duplicate,
+- **Lists** (the second page) holds every list: create, open, rename, duplicate,
   delete, import and export.
+- **Catalogs** (the third page) hold everything you might ever need, such as all you could pack for a
+  holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
+- **New list from a catalog**: *New list…* on a catalog, or the books icon on the Lists page, then
+  pick what you need this time. The list is a copy: editing the catalog later never changes it.
+- **Add from a catalog…** (the books icon on the open list) picks more items for it. What the list
+  already holds is shown, and cannot be picked twice.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
+- **Refresh** (`F5`, or the arrows on the Lists page) reads the lists again from the database.
 
 ### Keyboard
 
@@ -104,9 +216,64 @@ is reported and **left exactly where it is** — never overwritten.
 | `Ctrl+Shift+S` | Export the open list as Markdown |
 | `Ctrl+E` | Edit mode on or off |
 | `Ctrl+Z` | Undo the last deletion |
+| `F5` | Read the lists and the catalogs again from the database |
 
 Everything reachable by pointer is reachable by keyboard: the move buttons do what the drag grip
 does, and every icon-only button carries an accessible name.
+
+## On Android
+
+The phone application is called **Enigma tasks** and needs Android 7.0 or later. It does what the
+desktop does, laid out for a phone, and follows the phone's dark mode.
+
+- **Lists**, its first page, holds every list with its progress. **+** creates one, the file icon
+  imports, and each list's ⋮ menu renames, duplicates, exports or deletes it.
+- **Catalogs** (the books icon) hold everything you might ever need, such as all you could pack for a
+  holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
+- **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
+  a copy: editing the catalog later never changes it.
+- **Add from a catalog…**, in the open list's ⋮ menu, picks more items for it. What the list already
+  holds is shown, and cannot be picked twice.
+- **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
+  the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
+
+- **Database**, under *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
+  database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
+  three things as the desktop; everything said in *Remote database* above holds here too. The password is
+  encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
+  backups, so a phone restored from one asks for it again.
+- **Back up** in the same section: *Export everything* writes every list and catalog to one file, *Import a
+  backup* adds one or more such files. It is the desktop's file: see *Backing up, and moving between databases*.
+- **Share a list or a catalog** of the remote database with *Share…* in its menu, as on the desktop: see *Sharing a list
+  or a catalog*.
+
+On the phone, lists and catalogs are in a SQLite database in the application's private storage, so Android asks
+you nothing. The application's one permission, network access, is granted at installation and used only for
+the remote database. To move one between the phone and the desktop, export it on one and import it on the other;
+a catalog travels as a list file with nothing ticked. **Uninstalling the application deletes its
+lists**, those of the remote database excepted: *Export everything* first.
+
+An update over version 2 or earlier, which kept one file per list, brings its lists and catalogs into
+the database the first time it starts.
+
+### Building it
+
+You need the Android workload, an Android SDK with platform 36, and a JDK 17 or 21:
+
+```bash
+dotnet workload install android
+export ANDROID_HOME=~/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+
+dotnet build src/Enigma.Tasks.Android -t:Run        # on a connected phone or a running emulator
+dotnet build src/Enigma.Tasks.Android -c Release    # an .apk to install yourself
+adb install -r src/Enigma.Tasks.Android/bin/Release/net10.0-android/io.github.enigmalibs.mobiletasks-Signed.apk
+```
+
+That Release `.apk` is signed with this machine's debug key, which is fine for your own phone. Android
+only updates an application with a package signed by the same key, so a release is signed with yours:
+`scripts/publish-android.sh`, or `scripts\publish-android.bat` on Windows, builds it, and
+[docs/RELEASE-ANDROID.md](docs/RELEASE-ANDROID.md) has the rest. A Debug `.apk` installed by hand does
+not start: use `-t:Run`.
 
 ## The file format
 
@@ -157,23 +324,47 @@ endings, and prose around the list; items before the first heading land in *Unca
 produced by *Export as Markdown*. Markdown carries no identifiers, which is why JSON is what a
 list is saved as.
 
+### Backup — every list in one file
+
+```json
+{
+  "format": "enigma-tasks-backup",
+  "version": 1,
+  "lists": [
+    { "schemaVersion": 1, "name": "Groceries", "categories": [ { "id": "c1", "name": "Fruit", "items": [ { "id": "i1", "text": "Apples", "done": true } ] } ] }
+  ],
+  "catalogs": []
+}
+```
+
+What *Export everything…* writes, indented throughout. Each entry of `lists` and `catalogs` is a list file, read with
+the rules above. One bad entry and nothing is imported: the message says which one. A file of more than 16 MB, or with
+a `version` greater than 1, is refused.
+
 ## Working on it
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 221 tests
+dotnet test --solution Enigma.Tasks.slnx       # 848 tests
 ```
 
 ```
-src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the workspace
-src/Enigma.Tasks.App      the Avalonia application: services, ViewModels, views, theme
-tests/                    xUnit v3 suites for both, including headless Avalonia render tests
-packaging/linux/          the installer, the desktop entry and the icons
-docs/                     the roadmap, the plans, a record per completed piece of work, RELEASE.md
+src/Enigma.Tasks.Core     the model: categories, items, validation, JSON, Markdown, the database
+src/Enigma.Tasks.Desktop  the desktop application: services, ViewModels, views, theme
+src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that needs no Android tools
+src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
+database/                 the script that creates the tables on a PostgreSQL server
+tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
+packaging/                the icon, the publish scripts, the Linux installer, and the script that builds the MSI
+scripts/                  the signed release build of the .apk
+docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```
+
+The solution build skips `Enigma.Tasks.Android`, so it and the tests run on any machine. Build that
+project yourself after touching it.
 
 The model layer knows nothing about the UI, and the UI layer decides nothing about what a move or
 a toggle means. That is what lets the compatibility guarantee be a test rather than a hope.
 
-Built with [Avalonia](https://avaloniaui.net), `Enigma.Avalonia.Desktop` and
-`Enigma.Icons.Avalonia`. MIT licensed — see `LICENSE.md`.
+Built with [Avalonia](https://avaloniaui.net), `Enigma.Avalonia.Desktop`,
+`Enigma.Avalonia.Mobile` and `Enigma.Icons.Avalonia`. MIT licensed — see `LICENSE.md`.

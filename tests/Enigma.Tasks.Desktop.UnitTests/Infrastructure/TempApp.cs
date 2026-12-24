@@ -1,0 +1,273 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Core.Backup;
+using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Storage.Sql;
+using Enigma.Tasks.Core.Storage.Sqlite;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
+using Enigma.Tasks.Core.Workspace;
+
+namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+
+/// <summary>
+/// The application's services over a temporary installation, so a test never touches the real
+/// settings file or the real database.
+/// </summary>
+public sealed class TempApp : IDisposable
+{
+    private readonly string _installation;
+    private readonly string _serverPath;
+
+    /// <summary>
+    /// Initialises a new instance and creates the folders.
+    /// </summary>
+    /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
+    /// <param name="name">Whose lists are read from the remote database.</param>
+    /// <param name="serverPath">What stands in for the remote database; a file of its own by default.</param>
+    public TempApp(TimeSpan? saveDelay = null, string name = "Jo", string? serverPath = null)
+    {
+        _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
+        Root = Path.Combine(_installation, "lists");
+        Directory.CreateDirectory(Root);
+
+        IListIdGenerator ids = new ListIdGenerator();
+        Operations = new ListOperations(ids);
+        ListJsonSerializer json = new(ids);
+        Json = json;
+
+        Location = new DataLocation(
+            Path.Combine(_installation, "settings.json"),
+            Path.Combine(_installation, "tasks.db"),
+            Root);
+
+        SqliteDatabase database = new(Location.DatabasePath);
+        Repository = new SqlListRepository(database);
+        Settings = new SettingsService(Location);
+        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
+        _serverPath = serverPath ?? Path.Combine(_installation, "server.db");
+        Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
+        RemoteRepository = new BreakableListRepository(Server);
+        ActiveListRepository active = new(Settings, Repository, RemoteRepository);
+        Store = new WorkspaceStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
+        Lists = new ActiveListService(Store, Scheduler, Settings);
+        CatalogStore = new CatalogStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
+        Catalogs = new ActiveCatalogService(CatalogStore, Settings);
+        Remote = new RemoteDatabaseService(Settings, Secrets, Tester);
+        Switcher = new DatabaseSwitcher(Settings, Lists, Catalogs);
+    }
+
+    /// <summary>
+    /// Gets the folder version 1 kept its list files in; also somewhere to export to.
+    /// </summary>
+    public string Root { get; }
+
+    /// <summary>
+    /// Gets the model operations.
+    /// </summary>
+    public ListOperations Operations { get; }
+
+    /// <summary>
+    /// Gets the JSON serializer, for a test that wants to read a written file back.
+    /// </summary>
+    public ListJsonSerializer Json { get; }
+
+    /// <summary>
+    /// Gets the settings service.
+    /// </summary>
+    public ISettingsService Settings { get; }
+
+    /// <summary>
+    /// Gets where everything is.
+    /// </summary>
+    public DataLocation Location { get; }
+
+    /// <summary>
+    /// Gets the local database, for a test that wants to know what was really stored.
+    /// </summary>
+    public IListRepository Repository { get; }
+
+    /// <summary>
+    /// Gets what the remote database holds: a second file stands in for it.
+    /// </summary>
+    public IListRepository Server { get; }
+
+    /// <summary>
+    /// Gets how the application reaches <see cref="Server"/>, for a test that wants that to fail.
+    /// </summary>
+    public BreakableListRepository RemoteRepository { get; }
+
+    /// <summary>
+    /// Gets what the application runs first.
+    /// </summary>
+    public IWorkspaceInitializer Initializer { get; }
+
+    /// <summary>
+    /// Gets the workspace store.
+    /// </summary>
+    public IWorkspaceStore Store { get; }
+
+    /// <summary>
+    /// Gets the save scheduler.
+    /// </summary>
+    public SaveScheduler Scheduler { get; }
+
+    /// <summary>
+    /// Gets the service the pages observe.
+    /// </summary>
+    public IActiveListService Lists { get; }
+
+    /// <summary>
+    /// Gets the rules that go between lists and catalogs.
+    /// </summary>
+    public CatalogOperations CatalogRules => new(Operations);
+
+    /// <summary>
+    /// Gets the catalog store.
+    /// </summary>
+    public ICatalogStore CatalogStore { get; }
+
+    /// <summary>
+    /// Gets the service the catalog pages observe.
+    /// </summary>
+    public IActiveCatalogService Catalogs { get; }
+
+    /// <summary>
+    /// Gets where the remote database's password is kept: in memory, never in the real keyring.
+    /// </summary>
+    public RecordingSecretStore Secrets { get; } = new();
+
+    /// <summary>
+    /// Gets what answers a connection test.
+    /// </summary>
+    public ScriptedConnectionTester Tester { get; } = new();
+
+    /// <summary>
+    /// Gets the remote connection.
+    /// </summary>
+    public IRemoteDatabaseService Remote { get; }
+
+    /// <summary>
+    /// Gets what moves the application from one database to the other.
+    /// </summary>
+    public IDatabaseSwitcher Switcher { get; }
+
+    /// <summary>
+    /// Installs the application on somebody else's computer, over the same remote database.
+    /// </summary>
+    /// <param name="name">Their name.</param>
+    /// <returns>Their application, to dispose of before this one.</returns>
+    public TempApp OpenServerAs(string name) => new(name: name, serverPath: _serverPath);
+
+    /// <summary>
+    /// Builds the database card over this installation.
+    /// </summary>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <param name="dialogs">What the user answers.</param>
+    /// <returns>The card.</returns>
+    public DatabaseViewModel BuildDatabaseCard(IInfoBarService infoBar, IContentDialogService dialogs)
+        => new(Remote, Switcher, infoBar, dialogs);
+
+    /// <summary>
+    /// Builds the backup commands over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The commands.</returns>
+    public BackupViewModel BuildBackup(IFilePicker picker, IInfoBarService infoBar)
+        => new(new BackupService(Store, CatalogStore, Json), picker, Switcher, infoBar);
+
+    /// <summary>
+    /// Builds the action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The actions.</returns>
+    public IListActions BuildActions(IFilePicker picker, IInfoBarService infoBar)
+        => new ListActions(Store, Lists, picker, infoBar);
+
+    /// <summary>
+    /// Builds the catalogs' action layer over this installation.
+    /// </summary>
+    /// <param name="picker">What the file dialogs answer.</param>
+    /// <param name="infoBar">Where the outcome is recorded.</param>
+    /// <returns>The actions.</returns>
+    public ICatalogActions BuildCatalogActions(IFilePicker picker, IInfoBarService infoBar)
+        => new CatalogActions(CatalogStore, Catalogs, picker, infoBar, CatalogRules);
+
+    /// <summary>
+    /// Builds the structural editor over this installation.
+    /// </summary>
+    /// <param name="infoBar">Where a deletion is announced.</param>
+    /// <returns>The editor.</returns>
+    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, CatalogRules, infoBar);
+
+    /// <summary>
+    /// Opens the same database a second time, as another computer would a shared one.
+    /// </summary>
+    /// <returns>A repository the application knows nothing about.</returns>
+    public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Location.DatabasePath));
+
+    /// <summary>
+    /// Makes the database impossible to open: a folder takes its place.
+    /// </summary>
+    public void BreakDatabase()
+    {
+        File.Delete(Location.DatabasePath);
+        Directory.CreateDirectory(Location.DatabasePath);
+    }
+
+    /// <summary>
+    /// Reads a list back from the database.
+    /// </summary>
+    /// <param name="id">Which list.</param>
+    /// <param name="kind">Whether it is a list or a catalog.</param>
+    /// <returns>What is stored, or <see langword="null"/> when it is not there.</returns>
+    public async Task<TaskList?> StoredAsync(string id, ListKind kind = ListKind.List)
+        => (await Repository.GetAllAsync(kind)).SingleOrDefault(stored => stored.Id == id)?.List;
+
+    /// <summary>
+    /// Writes a file into version 1's folder.
+    /// </summary>
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="content">Its content.</param>
+    /// <returns>The full path.</returns>
+    public string WriteRaw(string fileName, string content)
+    {
+        string path = Path.Combine(Root, fileName);
+        File.WriteAllText(path, content);
+
+        return path;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Scheduler.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        ((IDisposable)Catalogs).Dispose();
+
+        try
+        {
+            if (Directory.Exists(_installation))
+            {
+                Directory.Delete(_installation, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // A temporary directory that survives a test run is the operating system's problem.
+        }
+    }
+}

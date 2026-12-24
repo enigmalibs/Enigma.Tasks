@@ -1,0 +1,309 @@
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Enigma.Tasks.Mobile.DependencyInjection;
+using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.Resources;
+using Enigma.Tasks.Mobile.Services;
+using Enigma.Tasks.Mobile.ViewModels;
+using Enigma.Tasks.Mobile.Views;
+using Enigma.Tasks.Core.Settings;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace Enigma.Tasks.Mobile;
+
+/// <summary>
+/// The Avalonia <see cref="Application"/>, and the composition root.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The generic host is built and <b>started</b>, never run: the platform's activity lifetime runs the
+/// application, and the host only supplies services. It comes from
+/// <see cref="Host.CreateEmptyApplicationBuilder"/>, because <c>Host.CreateApplicationBuilder</c>'s
+/// defaults are desktop and server assumptions with no place on a phone — <c>appsettings.json</c>
+/// files watched on the content root, and a console lifetime.
+/// </para>
+/// <para>
+/// The host is never stopped either: Android ends an application by ending its process, with no
+/// exit event to hang anything on. What must not be lost — a list ticked a moment ago — is flushed
+/// when the application goes to the background instead.
+/// </para>
+/// </remarks>
+public partial class App : Application
+{
+    private IHost? _host;
+    private string? _settingsWarning;
+
+    /// <summary>
+    /// Gets or sets what the platform's head adds to the container, after the application's own
+    /// registrations so that its win. Set before Avalonia starts.
+    /// </summary>
+    /// <remarks>
+    /// Static because Avalonia constructs this class itself: there is no constructor to hand anything to,
+    /// and a value set before the builder runs cannot arrive too late. It is only a hand-over;
+    /// <see cref="BuildHost"/> reads it once and passes it on as a parameter.
+    /// </remarks>
+    public static Action<IServiceCollection>? PlatformServices { get; set; }
+
+    /// <inheritdoc />
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    /// <inheritdoc />
+    public override void OnFrameworkInitializationCompleted()
+    {
+        switch (ApplicationLifetime)
+        {
+            // Android: the factory runs once per activity, and an activity can be re-created during a
+            // session, so each call builds a fresh visual tree around the same singleton ViewModels.
+            case IActivityApplicationLifetime activity:
+            {
+                IServiceProvider services = Start();
+                activity.MainViewFactory = () => CreateShell(services);
+                break;
+            }
+
+            // The single-view fallback, as Avalonia's own template keeps it — the shape iOS uses.
+            case ISingleViewApplicationLifetime singleView:
+            {
+                IServiceProvider services = Start();
+                singleView.MainView = CreateShell(services);
+                break;
+            }
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Builds the application host. Exposed so the tests can assert the container resolves
+    /// everything the shell needs.
+    /// </summary>
+    /// <returns>The built, unstarted host.</returns>
+    internal static IHost BuildHost()
+    {
+        HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+
+        ConfigureServices(builder.Services, PlatformServices);
+
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// Registers everything the application needs.
+    /// </summary>
+    /// <param name="services">The collection to register into.</param>
+    /// <param name="platform">What the platform's head adds, last so that its registrations win.</param>
+    internal static void ConfigureServices(IServiceCollection services, Action<IServiceCollection>? platform = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddTasksCore();
+        services.AddTasksMobile();
+        platform?.Invoke(services);
+    }
+
+    /// <summary>
+    /// Builds one activity's shell: the view, its ViewModel, and a fresh navigation stack.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="settingsWarning">What reading the settings reported, shown once the lists load.</param>
+    /// <returns>The shell, ready to be hosted.</returns>
+    internal static ShellView CreateShell(IServiceProvider services, string? settingsWarning = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        ShellViewModel viewModel = services.GetRequiredService<ShellViewModel>();
+        ShellView shell = services.GetRequiredService<ShellView>();
+
+        shell.DataContext = viewModel;
+        shell.NavigationHost.Page = services.GetRequiredService<INavigationService>().CreateRoot();
+
+        // The system file picker belongs to the activity's top level, which exists only once the
+        // shell is on screen — and a re-created activity brings a new one.
+        StorageFilePicker picker = services.GetRequiredService<StorageFilePicker>();
+        shell.AttachedToVisualTree += (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(shell) is { } topLevel)
+            {
+                picker.Attach(topLevel.StorageProvider);
+            }
+        };
+
+        // Reading the database is I/O, so it starts once there is a shell to report a problem in. It is
+        // a no-op for every shell after the first.
+        _ = viewModel.InitializeAsync(settingsWarning);
+
+        return shell;
+    }
+
+    /// <summary>
+    /// Paints the application in the preferred theme, now, whenever the preference changes, and —
+    /// while the preference is System — whenever the phone switches between light and dark mode.
+    /// </summary>
+    /// <param name="settings">What the application remembers.</param>
+    /// <remarks>
+    /// <see cref="ISettingsService.Changed"/> is raised on whichever thread finished writing the file,
+    /// and the theme may only be set on the UI thread, so the handlers marshal — with <c>Post</c>, so a
+    /// UI thread blocked on a flush can never deadlock against them.
+    /// </remarks>
+    internal static void ObserveTheme(ISettingsService settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        ApplyTheme(settings.Current.Theme);
+        settings.Changed += (_, e) => Dispatcher.UIThread.Post(() => ApplyTheme(e.Settings.Theme));
+
+        if (Current?.PlatformSettings is { } platform)
+        {
+            platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                if (settings.Current.Theme == ThemePreference.System)
+                {
+                    ApplyTheme(ThemePreference.System);
+                }
+            });
+        }
+    }
+
+    /// <summary>
+    /// Puts the chosen theme on the application. The caller is on the UI thread.
+    /// </summary>
+    /// <param name="preference">What the user chose.</param>
+    /// <remarks>
+    /// <para>
+    /// System is <c>ThemeVariant.Default</c>, Avalonia's "follow the platform": that is what lets the
+    /// application re-theme the moment the phone switches to dark mode, which Android reports to the
+    /// activity rather than through an event this code could observe.
+    /// </para>
+    /// <para>
+    /// The Enigma palette defines exactly a Light and a Dark dictionary, and a platform that cannot
+    /// resolve Default leaves the application with no actual variant at all — every Enigma brush then
+    /// resolves to nothing and the screen paints blank (the headless test platform does this after Dark
+    /// → Default). Only then is the platform's variant requested explicitly instead.
+    /// </para>
+    /// </remarks>
+    internal static void ApplyTheme(ThemePreference preference)
+    {
+        if (Current is not { } application)
+        {
+            return;
+        }
+
+        application.RequestedThemeVariant = preference switch
+        {
+            ThemePreference.Dark => ThemeVariant.Dark,
+            ThemePreference.Light => ThemeVariant.Light,
+            _ => ThemeVariant.Default,
+        };
+
+        if (preference == ThemePreference.System &&
+            application.ActualThemeVariant != ThemeVariant.Light &&
+            application.ActualThemeVariant != ThemeVariant.Dark)
+        {
+            application.RequestedThemeVariant = SystemVariant(application);
+        }
+    }
+
+    /// <summary>
+    /// Says which of the two variants the phone is in.
+    /// </summary>
+    /// <param name="application">The application whose platform is asked.</param>
+    /// <returns>Dark when the platform says so, Light otherwise.</returns>
+    internal static ThemeVariant SystemVariant(Application application)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+
+        return application.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark
+            ? ThemeVariant.Dark
+            : ThemeVariant.Light;
+    }
+
+    private IServiceProvider Start()
+    {
+        IHost host = BuildHost();
+        host.Start();
+        _host = host;
+
+        IServiceProvider services = host.Services;
+
+        // Before the first view: the theme is a preference, and a screen that paints dark and then
+        // flips to light is a worse first impression than one that starts right. The file is a few
+        // hundred bytes, and the service never resumes on this thread, so blocking cannot deadlock.
+        ISettingsService settings = services.GetRequiredService<ISettingsService>();
+        _settingsWarning = settings.LoadAsync().GetAwaiter().GetResult();
+        ObserveTheme(settings);
+
+        if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
+        {
+            activatable.Activated += OnActivated;
+            activatable.Deactivated += OnDeactivated;
+        }
+
+        return services;
+    }
+
+    private ShellView CreateShell(IServiceProvider services)
+    {
+        string? warning = _settingsWarning;
+        _settingsWarning = null;
+
+        return CreateShell(services, warning);
+    }
+
+    /// <summary>
+    /// Reads the lists again as the application comes back from the background, when they are in the
+    /// remote database: somebody else may have changed them in the meantime.
+    /// </summary>
+    private async void OnActivated(object? sender, ActivatedEventArgs e)
+    {
+        if (e.Kind != ActivationKind.Background || _host?.Services is not { } services)
+        {
+            return;
+        }
+
+        try
+        {
+            if (services.GetRequiredService<ISettingsService>().Current.Database == DatabaseKind.Remote)
+            {
+                await services.GetRequiredService<ShellViewModel>().RefreshAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            // An exception that leaves an async void handler ends the application, and what is on
+            // screen is still there to work with.
+            services.GetRequiredService<INotificationService>().Show(
+                string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Message));
+        }
+    }
+
+    /// <summary>
+    /// Writes whatever is pending as the application goes to the background, where Android may end
+    /// the process without another word.
+    /// </summary>
+    private async void OnDeactivated(object? sender, ActivatedEventArgs e)
+    {
+        if (e.Kind == ActivationKind.Background && _host?.Services is { } services)
+        {
+            if (services.GetService<IActiveListService>() is { } lists)
+            {
+                await FlushAsync(lists);
+            }
+
+            if (services.GetService<IActiveCatalogService>() is { } catalogs)
+            {
+                await FlushAsync(catalogs);
+            }
+        }
+    }
+
+    private static Task FlushAsync(IActiveListService lists) => lists.FlushAsync();
+}

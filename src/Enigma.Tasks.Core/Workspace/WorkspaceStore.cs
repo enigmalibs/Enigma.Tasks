@@ -1,92 +1,99 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 
 namespace Enigma.Tasks.Core.Workspace;
 
 /// <summary>
-/// The default <see cref="IWorkspaceStore"/>: a folder of <c>.json</c> list files.
+/// The default <see cref="IWorkspaceStore"/>, over an <see cref="IListRepository"/>.
 /// </summary>
-public sealed class WorkspaceStore : IWorkspaceStore
+/// <remarks>
+/// Not sealed so <see cref="CatalogStore"/> can reuse every operation over the other kind of list.
+/// </remarks>
+public class WorkspaceStore : IWorkspaceStore
 {
-    private readonly ISettingsService _settings;
+    /// <summary>
+    /// The largest file an import reads. A list of a few hundred items is a few tens of kilobytes; the
+    /// bound is there so a video picked by mistake is refused instead of being read into memory whole.
+    /// </summary>
+    public const int MaxImportBytes = 4 * 1024 * 1024;
+
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>
+    /// One write at a time: a rename and a scheduled save of the same list must not both start from the
+    /// same version.
+    /// </summary>
+    private readonly SemaphoreSlim _writes = new(1, 1);
+
+    private readonly IListRepository _repository;
     private readonly ListOperations _operations;
-    private readonly ListJsonSerializer _json;
     private readonly ListTextReader _reader;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="settings">Says which folder the lists live in.</param>
+    /// <param name="repository">Where the lists are kept.</param>
     /// <param name="operations">Creates and copies lists.</param>
-    /// <param name="json">Reads and writes the list format.</param>
     /// <param name="reader">Reads an imported file in whichever format it is in.</param>
-    public WorkspaceStore(
-        ISettingsService settings,
-        ListOperations operations,
-        ListJsonSerializer json,
-        ListTextReader reader)
+    public WorkspaceStore(IListRepository repository, ListOperations operations, ListTextReader reader)
     {
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(operations);
-        ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(reader);
 
-        _settings = settings;
+        _repository = repository;
         _operations = operations;
-        _json = json;
         _reader = reader;
     }
 
-    /// <inheritdoc />
-    public string RootPath => _settings.Current.WorkspacePath;
+    /// <summary>
+    /// Gets which kind of list this store holds.
+    /// </summary>
+    protected virtual ListKind Kind => ListKind.List;
 
     /// <inheritdoc />
-    public async Task<WorkspaceLoadResult> LoadAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<WorkspaceEntry>> LoadAsync(CancellationToken cancellationToken = default)
     {
-        string root = EnsureRoot();
+        IReadOnlyList<StoredList> stored = await _repository
+            .GetAllAsync(Kind, cancellationToken)
+            .ConfigureAwait(false);
 
-        List<WorkspaceEntry> entries = [];
-        List<WorkspaceProblem> problems = [];
-
-        foreach (string path in Directory
-            .EnumerateFiles(root, "*" + ListFileName.JsonExtension, SearchOption.TopDirectoryOnly)
-            .OrderBy(path => path, StringComparer.Ordinal))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            try
+        return [.. stored
+            .OrderBy(list => list.List.Name, StringComparer.InvariantCultureIgnoreCase)
+            .ThenBy(list => list.Id, StringComparer.Ordinal)
+            .Select(list => new WorkspaceEntry(list.Id, list.List)
             {
-                string text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-                entries.Add(new WorkspaceEntry(path, _json.Deserialize(text)));
-            }
-            catch (Exception exception) when (exception is ListValidationException or IOException or UnauthorizedAccessException)
-            {
-                // Left exactly where it is: it is the user's file, and the next save must not
-                // land on top of something this application merely failed to understand.
-                problems.Add(new WorkspaceProblem(path, exception.Message));
-            }
-        }
-
-        return new WorkspaceLoadResult(
-            [.. entries.OrderBy(entry => entry.List.Name, StringComparer.InvariantCultureIgnoreCase)
-                .ThenBy(entry => entry.FileName, StringComparer.OrdinalIgnoreCase)],
-            problems);
+                Version = list.Version,
+                Sharing = list.Sharing,
+            })];
     }
 
     /// <inheritdoc />
-    public async Task<WorkspaceEntry> CreateAsync(string? name = null, CancellationToken cancellationToken = default)
-    {
-        TaskList list = _operations.CreateList(name);
+    public Task<WorkspaceEntry> CreateAsync(string? name = null, CancellationToken cancellationToken = default)
+        => AddAsync(_operations.CreateList(name), cancellationToken);
 
-        return await AddAsync(list, cancellationToken).ConfigureAwait(false);
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+
+        Admit(list);
+
+        WorkspaceEntry entry = new(Guid.CreateVersion7().ToString(), list);
+
+        await _repository.InsertAsync(entry.Id, Kind, list, cancellationToken).ConfigureAwait(false);
+
+        return entry;
     }
 
     /// <inheritdoc />
@@ -94,10 +101,39 @@ public sealed class WorkspaceStore : IWorkspaceStore
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        EnsureRoot();
+        // Before waiting: the list belongs to the caller's thread, which goes on changing it.
+        TaskList list = entry.List.Snapshot();
 
-        await AtomicFile.WriteAsync(entry.Path, ListJsonSerializer.Serialize(entry.List), cancellationToken)
-            .ConfigureAwait(false);
+        await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            if (entry.IsDeleted)
+            {
+                return;
+            }
+
+            switch (await _repository.UpdateAsync(entry.Id, list, entry.Version, cancellationToken).ConfigureAwait(false))
+            {
+                case UpdateResult.Saved:
+                    entry.Version++;
+                    break;
+
+                case UpdateResult.Changed:
+                    throw new ListChangedElsewhereException(
+                        $"Someone else changed \"{list.Name}\" in the meantime, so your last change was not saved.",
+                        isGone: false);
+
+                default:
+                    throw new ListChangedElsewhereException(
+                        $"\"{list.Name}\" is not there any more: it was deleted, or is no longer shared with you.",
+                        isGone: true);
+            }
+        }
+        finally
+        {
+            _writes.Release();
+        }
     }
 
     /// <inheritdoc />
@@ -105,7 +141,20 @@ public sealed class WorkspaceStore : IWorkspaceStore
     {
         ArgumentException.ThrowIfNullOrEmpty(sourcePath);
 
-        string text = await File.ReadAllTextAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        FileStream source = File.OpenRead(sourcePath);
+
+        await using (source.ConfigureAwait(false))
+        {
+            return await ImportAsync(source, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkspaceEntry> ImportAsync(Stream source, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        string text = await ReadBoundedAsync(source, cancellationToken).ConfigureAwait(false);
 
         return await ImportTextAsync(text, cancellationToken).ConfigureAwait(false);
     }
@@ -124,26 +173,34 @@ public sealed class WorkspaceStore : IWorkspaceStore
         ArgumentNullException.ThrowIfNull(list);
         ArgumentException.ThrowIfNullOrEmpty(destinationPath);
 
-        string content = format == ListFormat.Markdown
-            ? MarkdownListSerializer.Write(list)
-            : ListJsonSerializer.Serialize(list);
-
-        await AtomicFile.WriteAsync(destinationPath, content, cancellationToken).ConfigureAwait(false);
+        await AtomicFile.WriteAsync(destinationPath, Write(list, format), cancellationToken).ConfigureAwait(false);
 
         return destinationPath;
     }
 
     /// <inheritdoc />
-    public async Task<WorkspaceEntry> DuplicateAsync(
-        WorkspaceEntry entry,
+    public async Task ExportAsync(
+        TaskList list,
+        Stream destination,
+        ListFormat format,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        await destination.WriteAsync(Utf8NoBom.GetBytes(Write(list, format)), cancellationToken).ConfigureAwait(false);
+        await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<WorkspaceEntry> DuplicateAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
         TaskList copy = _operations.Clone(entry.List, withNewIds: true);
         copy.Name = entry.List.Name + " (copy)";
 
-        return await AddAsync(copy, cancellationToken).ConfigureAwait(false);
+        return AddAsync(copy, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -159,64 +216,90 @@ public sealed class WorkspaceStore : IWorkspaceStore
             return false;
         }
 
-        string root = EnsureRoot();
-        string wanted = ListFileName.Unique(root, entry.List.Name, ListFileName.JsonExtension, entry.Path);
-
-        await AtomicFile.WriteAsync(wanted, ListJsonSerializer.Serialize(entry.List), cancellationToken)
-            .ConfigureAwait(false);
-
-        // The new file is in place before the old one goes, so a failure in between leaves two
-        // readable lists rather than none.
-        if (!PathsMatch(wanted, entry.Path) && File.Exists(entry.Path))
-        {
-            File.Delete(entry.Path);
-        }
-
-        entry.Path = wanted;
+        await SaveAsync(entry, cancellationToken).ConfigureAwait(false);
 
         return true;
     }
 
     /// <inheritdoc />
-    public Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        cancellationToken.ThrowIfCancellationRequested();
 
-        if (!File.Exists(entry.Path))
+        // In turn with the saves: one that starts now would find the list gone and blame somebody else.
+        await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
         {
-            return Task.FromResult(false);
+            bool deleted = await _repository.DeleteAsync(entry.Id, cancellationToken).ConfigureAwait(false);
+            entry.IsDeleted = true;
+
+            return deleted;
+        }
+        finally
+        {
+            _writes.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ShareResult> ShareAsync(
+        WorkspaceEntry entry,
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        ShareResult result = await _repository.ShareAsync(entry.Id, userName, cancellationToken).ConfigureAwait(false);
+
+        if (result.Sharing is { } sharing)
+        {
+            entry.Sharing = sharing;
         }
 
-        File.Delete(entry.Path);
-
-        return Task.FromResult(true);
+        return result;
     }
 
-    private async Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<bool> StopSharingAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
-        string root = EnsureRoot();
-        WorkspaceEntry entry = new(ListFileName.Unique(root, list.Name), list);
+        ArgumentNullException.ThrowIfNull(entry);
 
-        await SaveAsync(entry, cancellationToken).ConfigureAwait(false);
-
-        return entry;
-    }
-
-    private string EnsureRoot()
-    {
-        string root = RootPath;
-
-        if (string.IsNullOrWhiteSpace(root))
+        if (!await _repository.StopSharingAsync(entry.Id, cancellationToken).ConfigureAwait(false))
         {
-            throw new InvalidOperationException("No list folder is configured.");
+            return false;
         }
 
-        Directory.CreateDirectory(root);
+        entry.Sharing = entry.Sharing with { Members = [] };
 
-        return root;
+        return true;
     }
 
-    private static bool PathsMatch(string left, string right)
-        => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Prepares a list on its way in — created, added, imported or duplicated — before it is first
+    /// stored. The lists keep one exactly as it comes.
+    /// </summary>
+    /// <param name="list">The incoming list, changed in place.</param>
+    protected virtual void Admit(TaskList list)
+    {
+    }
+
+    private static string Write(TaskList list, ListFormat format)
+        => format == ListFormat.Markdown ? MarkdownListSerializer.Write(list) : ListJsonSerializer.Serialize(list);
+
+    /// <summary>
+    /// Reads a stream as text, refusing it once it passes <see cref="MaxImportBytes"/>.
+    /// </summary>
+    /// <param name="source">The stream to read.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="ListValidationException">The stream is larger than the bound.</exception>
+    private static async Task<string> ReadBoundedAsync(Stream source, CancellationToken cancellationToken)
+        => await BoundedText.ReadAsync(source, MaxImportBytes, cancellationToken).ConfigureAwait(false)
+            ?? throw new ListValidationException(new ListValidationError(
+                "file-too-large",
+                string.Empty,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
 }
