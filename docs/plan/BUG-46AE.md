@@ -1,6 +1,6 @@
 # BUG-46AE — Backup sources missing from git
 
-**Status:** TODO
+**Status:** DONE
 **Type:** BUG
 **Branch:** `bugfix/bug-46ae-track-backup-sources`
 **Run:** bugfix/2026-12-24-icons-packaging-release

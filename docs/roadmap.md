@@ -80,7 +80,7 @@ completion records live in `docs/done/`.
 | FEATURE-EAB8     | Share a catalog with another person     | DONE   | docs/plan/FEATURE-EAB8.md     |
 | - PHASE01        | Desktop: share, stop sharing, leave     | DONE   | (in FEATURE-EAB8.md)          |
 | - PHASE02        | Phone: share, stop sharing, leave       | DONE   | (in FEATURE-EAB8.md)          |
-| BUG-46AE         | Backup sources missing from git         | TODO   | docs/plan/BUG-46AE.md         |
+| BUG-46AE         | Backup sources missing from git         | DONE   | docs/plan/BUG-46AE.md         |
 | FEATURE-C694     | New application icon (final3)           | TODO   | docs/plan/FEATURE-C694.md     |
 | - PHASE01        | Desktop and Linux installer icons       | TODO   | (in FEATURE-C694.md)          |
 | - PHASE02        | Android launcher icon                   | TODO   | (in FEATURE-C694.md)          |
