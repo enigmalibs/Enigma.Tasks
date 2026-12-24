@@ -9,8 +9,9 @@ namespace Enigma.Tasks.Desktop.UnitTests;
 /// <summary>
 /// The application's assembly name is written in places the compiler cannot reach: the Linux installer and
 /// uninstaller, which look for the launcher it becomes, the publish scripts, which name its project, the
-/// launcher entry, which matches the window class Avalonia takes from it, and the Windows manifest. Nothing
-/// but this test ties them to the assembly the build really produces.
+/// Windows installer, whose shortcuts start its executable, the launcher entry, which matches the window
+/// class Avalonia takes from it, and the Windows manifest. Nothing but this test ties them to the assembly
+/// the build really produces.
 /// </summary>
 public sealed class AssemblyNameConsistencyTests
 {
@@ -34,6 +35,13 @@ public sealed class AssemblyNameConsistencyTests
         Assert.Contains($"../../src/{AssemblyName}", text, StringComparison.Ordinal);
         Assert.Contains($"-c Release -r {runtime} -p:PublishReadyToRun=true", text, StringComparison.Ordinal);
         Assert.True(Directory.Exists(Path.Combine(RepositoryRoot.Path, "src", AssemblyName)));
+    }
+
+    [Fact]
+    public void TheWindowsInstaller_PackagesAndStartsTheExecutableOfTheAssembly()
+    {
+        // The publish folder the MSI packages and the executable its shortcuts start both take this line.
+        Assert.Contains($"$Assembly = '{AssemblyName}'", File.ReadAllLines(Packaging("windows", "buildmsi.ps1")));
     }
 
     [Fact]

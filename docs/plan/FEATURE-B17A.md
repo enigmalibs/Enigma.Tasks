@@ -1,6 +1,6 @@
 # FEATURE-B17A — Packaging scripts for Windows and Linux
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** bugfix/2026-12-24-icons-packaging-release
@@ -73,7 +73,7 @@ ignored; `.wixsharp/` is.
 ## PHASE03 — The Windows MSI build script
 
 **Branch:** `feature/feature-b17a-phase03-buildmsi-script`
-**Status:** TODO
+**Status:** DONE
 
 1. `packaging/windows/buildmsi.ps1` and `buildmsi.bat`, after Enigma.GitClient's, with a `$ShortcutName`.
 2. Tests: `WindowsInstallerIdentityTests` (the upgrade code, ASCII, the batch twin, the worker beside it), the

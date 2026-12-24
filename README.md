@@ -42,6 +42,25 @@ runtime's location with it.
 packaging/linux/uninstall.sh        # removes all four; your lists are not touched
 ```
 
+## Installing the desktop application on Windows
+
+An MSI installs it for all users, as **Enigma Tasks** in *Installed apps* and `%ProgramFiles%\Enigma Tasks`, with a
+"Lists" shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime. A newer MSI replaces the
+version installed, and uninstalling leaves your lists in `%APPDATA%\Enigma.Tasks`.
+
+One command builds it, `artifacts\Enigma.Tasks.X.Y.Z.msi`, on Windows, with git, the .NET 10 SDK and the WiX CLI
+(`dotnet tool install --global wix`):
+
+```powershell
+packaging\windows\buildmsi.ps1         # or buildmsi.bat, from a cmd prompt
+```
+
+> **It starts with `git clean -dxf`**, which deletes every file git does not track: build output, IDE folders, and any
+> new file you have not added yet. Only keystores (`*.keystore`, `*.jks`) are kept.
+
+Then it publishes, as `publish.ps1` below does, and packages the result with a copy of Enigma.Msi's worker, which is in
+`packaging\windows\Enigma.Msi.Worker\`.
+
 ## Running the desktop application from the source tree
 
 ```bash
@@ -326,7 +345,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 840 tests
+dotnet test --solution Enigma.Tasks.slnx       # 848 tests
 ```
 
 ```
@@ -336,7 +355,7 @@ src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that n
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
 database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
-packaging/                the icon, the publish scripts, and the Linux installer with its launcher entry
+packaging/                the icon, the publish scripts, the Linux installer, and the script that builds the MSI
 scripts/                  the signed release build of the .apk
 docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```

@@ -117,7 +117,27 @@ It writes only under `$HOME`:
 `packaging/linux/uninstall.sh` removes exactly those and leaves the lists in
 `~/.config/Enigma.Tasks` alone.
 
-Windows and macOS have no installer: publish as in step 4 and run the result.
+On Windows, build the MSI and install it:
+
+```powershell
+packaging\windows\buildmsi.ps1          # or buildmsi.bat, from a cmd prompt
+```
+
+It runs `git clean -dxf` first, which deletes every file git does not track, keystores excepted: commit or move
+anything new before. Then it publishes (step 4) and packages the result with Enigma.Msi into
+`artifacts\Enigma.Tasks.X.Y.Z.msi`, beside the `.msipkg.json` profile it was built from. It needs git, the .NET 10 SDK
+and the WiX CLI (`dotnet tool install --global wix`).
+
+| What | Where |
+|---|---|
+| the application, for all users | `%ProgramFiles%\Enigma Tasks` (32-bit package: `Program Files (x86)` on 64-bit Windows) |
+| the shortcuts, "Lists" | the desktop and the program menu |
+| the entry in *Installed apps* | "Enigma Tasks", publisher "Josué Clément" |
+
+Installing it replaces an earlier version installed from an MSI, and uninstalling it leaves the lists in
+`%APPDATA%\Enigma.Tasks` alone. The installed application needs the .NET 10 runtime.
+
+macOS has no installer: publish as in step 4 and run the result.
 
 ## 6. Post-release verification
 
@@ -126,14 +146,18 @@ The desktop application; the `.apk` is checked in RELEASE-ANDROID.md, step 4.
 - [ ] "Lists" appears in the application launcher, with its icon, and starts when clicked.
       A launcher starts a process from a bare environment, so this is not the same test as
       starting it from a terminal — check the launcher, not just the shell.
+- [ ] On Windows, after installing the MSI, *Installed apps* lists one **Enigma Tasks**, at `X.Y.Z`, and both
+      shortcuts start it.
 - [ ] *Settings → About* shows `Version X.Y.Z`.
 - [ ] An existing list still opens, and a list exported from this version still opens in the
       *Listes* web app.
 - [ ] `git tag` lists `X.Y.Z` on the merge commit.
 
-## Why there is no MSI profile
+## The Windows installer's identity
 
-`dotnet-release` offers a WixSharp MSI profile for an app release. It was declined for 1.0.0:
-the release is a Linux one, and a profile needs a Windows `bin\Release\net10.0` tree to point at.
-When a Windows release is cut, generate the **first** profile then — its `upgradeCode` is created
-once and reused verbatim in every later version, while `productId` is new each time.
+There is no committed MSI profile. `buildmsi.ps1` writes it on every build from `Directory.Build.props` (the version)
+and its own constants, so a release changes nothing for the installer.
+
+- **`upgradeCode`** is `0d438bd4-a95a-4227-b0fa-4b499fe2adc0`, written once in `buildmsi.ps1`. It must never change: an
+  MSI with another code installs beside the old version instead of replacing it. `WindowsInstallerIdentityTests` pins it.
+- **`productId`** is new for every build.
