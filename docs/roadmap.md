@@ -88,4 +88,4 @@ completion records live in `docs/done/`.
 | - PHASE01        | Publish scripts                         | DONE   | (in FEATURE-B17A.md)          |
 | - PHASE02        | Vendor the Enigma.Msi worker            | DONE   | (in FEATURE-B17A.md)          |
 | - PHASE03        | The Windows MSI build script            | DONE   | (in FEATURE-B17A.md)          |
-| FEATURE-2274     | Release 3.0.0                           | TODO   | docs/plan/FEATURE-2274.md     |
+| FEATURE-2274     | Release 3.0.0                           | DONE   | docs/plan/FEATURE-2274.md     |

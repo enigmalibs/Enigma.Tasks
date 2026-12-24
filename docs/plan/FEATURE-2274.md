@@ -1,6 +1,6 @@
 # FEATURE-2274 — Release 3.0.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-2274-release-3-0-0`
 **Run:** bugfix/2026-12-24-icons-packaging-release

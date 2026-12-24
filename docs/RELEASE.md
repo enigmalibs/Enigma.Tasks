@@ -41,26 +41,26 @@ Run from the repository root, on the branch that will be merged:
       dotnet build src/Enigma.Tasks.Android -c Release
       ```
 
-## 2. Merge to the default branch
+## 2. Merge into `develop`, then into `main`
 
-Merge the release branch into `main`, then check it out locally:
+Work is integrated on `develop`; `main` is the default branch and carries the releases:
 
 ```bash
-git switch main
+git switch develop
 git merge --no-ff <release-branch>
+git switch main
+git merge --no-ff develop
 ```
 
 ## 3. Tag the release
 
-The repository has no tags yet, so the convention is set here: **bare `X.Y.Z`**, no `v` prefix.
-Run `git tag` before tagging a later release and match what you find.
+**Bare `X.Y.Z`**, no `v` prefix. 1.0.0 was never tagged, so 3.0.0 sets the convention: run `git tag` before
+tagging a later release and match what you find.
 
 ```bash
 git tag X.Y.Z
+git push origin develop main X.Y.Z
 ```
-
-There is no remote configured. When one is added, the tag is pushed with
-`git push origin X.Y.Z` — until then the tag is local, which is all it needs to be.
 
 ## 4. Publish the desktop application
 
@@ -151,7 +151,7 @@ The desktop application; the `.apk` is checked in RELEASE-ANDROID.md, step 4.
 - [ ] *Settings → About* shows `Version X.Y.Z`.
 - [ ] An existing list still opens, and a list exported from this version still opens in the
       *Listes* web app.
-- [ ] `git tag` lists `X.Y.Z` on the merge commit.
+- [ ] `git tag` lists `X.Y.Z` on the merge commit on `main`, and the tag is on the remote.
 
 ## The Windows installer's identity
 
