@@ -200,7 +200,7 @@ public sealed class CategoryCardViewModel : ObservableObject
         {
             bool confirmed = await Page.Dialogs.ConfirmAsync(
                 string.Format(CultureInfo.CurrentCulture, Strings.DeleteCategoryTitle, Name),
-                string.Format(CultureInfo.CurrentCulture, Strings.DeleteCategoryMessage, Category.Items.Count),
+                Strings.DeleteCategoryMessage(Category.Items.Count),
                 Strings.Delete,
                 destructive: true);
 

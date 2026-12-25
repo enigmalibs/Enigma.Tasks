@@ -168,6 +168,7 @@ public sealed class DialogService : ObservableObject, IDialogService
         Title = title;
         Message = message;
         ConfirmText = confirmText;
+        OnPropertyChanged(nameof(CancelText));
         IsDestructive = destructive;
         IsPrompt = isPrompt;
         Placeholder = placeholder;

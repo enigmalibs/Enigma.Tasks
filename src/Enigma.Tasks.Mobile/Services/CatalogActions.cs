@@ -19,7 +19,7 @@ public sealed class CatalogActions : ListActions, ICatalogActions
         IActiveCatalogService catalogs,
         INotificationService notifications,
         IFilePicker picker)
-        : base(store, catalogs, notifications, picker, ListActionWording.Catalogs)
+        : base(store, catalogs, notifications, picker, () => ListActionWording.Catalogs)
     {
     }
 }

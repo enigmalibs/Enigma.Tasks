@@ -29,6 +29,8 @@ public sealed class PickItemsPageViewModel : ObservableObject
     private readonly IListCatalogActions _actions;
     private readonly IActiveListService _lists;
     private readonly IListEditor _editor;
+    private string? _targetName;
+    private string? _catalogName;
 
     /// <summary>
     /// Initialises a new instance.
@@ -63,12 +65,12 @@ public sealed class PickItemsPageViewModel : ObservableObject
     /// <summary>
     /// Gets the page title: "New list", or "Add to" and the list's name.
     /// </summary>
-    public string Title { get; private set => SetProperty(ref field, value); } = Strings.NewList;
+    public string Title => _targetName is null ? Strings.NewList : Format(Strings.AddToListTitle, _targetName);
 
     /// <summary>
     /// Gets the line under the title, which names the catalog picked from.
     /// </summary>
-    public string Subtitle { get; private set => SetProperty(ref field, value); } = string.Empty;
+    public string Subtitle => _catalogName is null ? string.Empty : Format(Strings.FromCatalogCaption, _catalogName);
 
     /// <summary>
     /// Gets whether the page asks for a name — only when the picked items make a new list.
@@ -83,7 +85,7 @@ public sealed class PickItemsPageViewModel : ObservableObject
     /// <summary>
     /// Gets the confirm button's text: "Create", or "Add".
     /// </summary>
-    public string ConfirmText { get; private set => SetProperty(ref field, value); } = Strings.Create;
+    public string ConfirmText => _targetName is null ? Strings.Create : Strings.Add;
 
     /// <summary>
     /// Gets one card per catalog category that holds items.
@@ -128,10 +130,12 @@ public sealed class PickItemsPageViewModel : ObservableObject
             }
         }
 
-        Title = target is null ? Strings.NewList : Format(Strings.AddToListTitle, target.Name);
-        Subtitle = catalog is null ? string.Empty : Format(Strings.FromCatalogCaption, catalog.Name);
+        _targetName = target?.Name;
+        _catalogName = catalog?.Name;
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(ConfirmText));
         ShowsName = target is null;
-        ConfirmText = target is null ? Strings.Create : Strings.Add;
         Name = catalog?.Name ?? string.Empty;
         OnSelectionChanged();
     }

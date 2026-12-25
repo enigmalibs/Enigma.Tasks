@@ -141,7 +141,7 @@ public sealed class ShellViewModel : ObservableObject
                 return;
 
             default:
-                Notifications.Show(Format(Strings.SomeFilesUnreadable, problems.Count));
+                Notifications.Show(Strings.SomeFilesUnreadable(problems.Count));
                 return;
         }
     }

@@ -57,7 +57,7 @@ changed.
 ## PHASE02 — Phone texts in French
 
 **Branch:** `feature/feature-9793-phase02-phone-texts`
-**Status:** TODO
+**Status:** DONE
 
 1. `Strings`: constants become properties with both languages; what counts becomes a method.
 2. What is computed once and kept is computed when read: `ListActionWording`, the cards' captions, the version, the file

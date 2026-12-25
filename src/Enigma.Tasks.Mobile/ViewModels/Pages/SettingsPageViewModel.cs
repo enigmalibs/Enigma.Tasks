@@ -136,7 +136,7 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <summary>
     /// Gets the version line.
     /// </summary>
-    public string VersionText { get; } = string.Format(
+    public string VersionText => string.Format(
         CultureInfo.CurrentCulture,
         Strings.VersionLine,
         typeof(SettingsPageViewModel).Assembly.GetName().Version?.ToString(3) ?? "?");

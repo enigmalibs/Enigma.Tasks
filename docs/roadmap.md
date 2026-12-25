@@ -98,7 +98,7 @@ completion records live in `docs/done/`.
 | - PHASE02        | A button and a popup to add an item     | DONE        | (in FEATURE-8C8D.md)          |
 | FEATURE-9793     | English and French                      | IN PROGRESS | docs/plan/FEATURE-9793.md     |
 | - PHASE01        | Language setting and Core texts         | DONE        | (in FEATURE-9793.md)          |
-| - PHASE02        | Phone texts in French                   | TODO        | (in FEATURE-9793.md)          |
+| - PHASE02        | Phone texts in French                   | DONE        | (in FEATURE-9793.md)          |
 | - PHASE03        | Phone: choose the language              | TODO        | (in FEATURE-9793.md)          |
 | - PHASE04        | Desktop texts in French                 | TODO        | (in FEATURE-9793.md)          |
 | - PHASE05        | Desktop: choose the language            | TODO        | (in FEATURE-9793.md)          |

@@ -175,7 +175,10 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
 /// The collection every headless UI test belongs to, so they share the one Avalonia platform and
 /// never run concurrently on it.
 /// </summary>
-[CollectionDefinition(Name)]
+/// <remarks>
+/// Nor beside the tests of any other: some of these change the language, which is one for the process.
+/// </remarks>
+[CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class HeadlessCollection : ICollectionFixture<HeadlessAvaloniaFixture>
 {
     /// <summary>

@@ -59,12 +59,22 @@ public sealed class CatalogCardViewModel : ObservableObject
     /// <summary>
     /// Gets how many items the catalog holds, in words: "1 item", "84 items".
     /// </summary>
-    public string ItemCountText { get; private set => SetProperty(ref field, value); } = string.Empty;
+    public string ItemCountText => FormatItemCount(Entry.List);
 
     /// <summary>
     /// Gets a value indicating whether the catalog is one's own, rather than shared by somebody else.
     /// </summary>
-    public bool IsOwner { get; private set => SetProperty(ref field, value); }
+    public bool IsOwner
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(DeleteLabel));
+            }
+        }
+    }
 
     /// <summary>
     /// Gets a value indicating whether there is anybody to take the catalog back from.
@@ -74,7 +84,7 @@ public sealed class CatalogCardViewModel : ObservableObject
     /// <summary>
     /// Gets who else has the catalog, or who shared it; empty for a catalog nobody else has.
     /// </summary>
-    public string SharingText { get; private set => SetProperty(ref field, value); } = string.Empty;
+    public string SharingText => ListCardViewModel.FormatSharing(Entry.Sharing);
 
     /// <summary>
     /// Gets a value indicating whether <see cref="SharingText"/> says anything.
@@ -84,7 +94,7 @@ public sealed class CatalogCardViewModel : ObservableObject
     /// <summary>
     /// Gets what removing the catalog is called: somebody else's is only left.
     /// </summary>
-    public string DeleteLabel { get; private set => SetProperty(ref field, value); } = string.Empty;
+    public string DeleteLabel => IsOwner ? Strings.Delete : Strings.Leave;
 
     /// <summary>
     /// Gets the accessible name of the card's menu button.
@@ -132,14 +142,13 @@ public sealed class CatalogCardViewModel : ObservableObject
     public void Refresh()
     {
         Name = Entry.List.Name;
-        ItemCountText = FormatItemCount(Entry.List);
+        OnPropertyChanged(nameof(ItemCountText));
 
         ListSharing sharing = Entry.Sharing;
         IsOwner = sharing.IsOwner;
         CanStopSharing = sharing.IsOwner && sharing.IsShared;
-        SharingText = ListCardViewModel.FormatSharing(sharing);
         HasSharingText = SharingText.Length > 0;
-        DeleteLabel = IsOwner ? Strings.Delete : Strings.Leave;
+        OnPropertyChanged(nameof(SharingText));
     }
 
     /// <summary>
@@ -148,11 +157,5 @@ public sealed class CatalogCardViewModel : ObservableObject
     /// <param name="catalog">The catalog.</param>
     /// <returns>The count, in words.</returns>
     internal static string FormatItemCount(TaskList catalog)
-    {
-        int items = ListProgress.Of(catalog).Total;
-
-        return items == 1
-            ? Strings.OneItem
-            : string.Format(CultureInfo.CurrentCulture, Strings.ManyItems, items);
-    }
+        => Strings.ItemCount(ListProgress.Of(catalog).Total);
 }

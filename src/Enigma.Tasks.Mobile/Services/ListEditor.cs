@@ -153,9 +153,7 @@ public class ListEditor : IListEditor
             Changed();
         }
 
-        _notifications.Show(added == 1
-            ? Strings.OneItemAdded
-            : string.Format(CultureInfo.CurrentCulture, Strings.ItemsAdded, added));
+        _notifications.Show(Strings.ItemsAdded(added));
 
         return added;
     }

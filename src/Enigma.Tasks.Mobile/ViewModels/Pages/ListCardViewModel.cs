@@ -84,7 +84,17 @@ public sealed class ListCardViewModel : ObservableObject
     /// <summary>
     /// Gets a value indicating whether the list is one's own, rather than shared by somebody else.
     /// </summary>
-    public bool IsOwner { get; private set => SetProperty(ref field, value); }
+    public bool IsOwner
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(DeleteLabel));
+            }
+        }
+    }
 
     /// <summary>
     /// Gets a value indicating whether there is anybody to take the list back from.
@@ -94,7 +104,7 @@ public sealed class ListCardViewModel : ObservableObject
     /// <summary>
     /// Gets who else has the list, or who shared it; empty for a list nobody else has.
     /// </summary>
-    public string SharingText { get; private set => SetProperty(ref field, value); } = string.Empty;
+    public string SharingText => FormatSharing(Entry.Sharing);
 
     /// <summary>
     /// Gets a value indicating whether <see cref="SharingText"/> says anything.
@@ -104,7 +114,7 @@ public sealed class ListCardViewModel : ObservableObject
     /// <summary>
     /// Gets what removing the list is called: somebody else's is only left.
     /// </summary>
-    public string DeleteLabel { get; private set => SetProperty(ref field, value); } = string.Empty;
+    public string DeleteLabel => IsOwner ? Strings.Delete : Strings.Leave;
 
     /// <summary>
     /// Gets the command that opens the list.
@@ -161,9 +171,8 @@ public sealed class ListCardViewModel : ObservableObject
         ListSharing sharing = Entry.Sharing;
         IsOwner = sharing.IsOwner;
         CanStopSharing = sharing.IsOwner && sharing.IsShared;
-        SharingText = FormatSharing(sharing);
         HasSharingText = SharingText.Length > 0;
-        DeleteLabel = IsOwner ? Strings.Delete : Strings.Leave;
+        OnPropertyChanged(nameof(SharingText));
     }
 
     /// <summary>
