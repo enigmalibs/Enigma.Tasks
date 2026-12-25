@@ -1,6 +1,6 @@
 # FEATURE-0230 — Phone: names start with a capital
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-0230-capital-first-letter`
 **Run:** feature/2026-12-25-capital-first-letter

@@ -20,6 +20,7 @@
                  IsVisible="{Binding ShowsName}"
                  Text="{Binding Name, Mode=TwoWay}"
                  PlaceholderText="{x:Static res:Strings.ListNamePlaceholder}"
+                 TextInputOptions.AutoCapitalization="True"
                  AutomationProperties.Name="{x:Static res:Strings.ListNamePlaceholder}" />
 
         <ItemsControl ItemsSource="{Binding Categories}">
