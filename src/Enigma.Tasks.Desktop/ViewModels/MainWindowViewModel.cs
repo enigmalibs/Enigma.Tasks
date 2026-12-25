@@ -98,6 +98,15 @@ public sealed class MainWindowViewModel : ViewModelBase
         : Strings.AppName;
 
     /// <summary>
+    /// Says everything on screen in the current language, after it was changed.
+    /// </summary>
+    public void ShowLanguage()
+    {
+        OnPropertyChanged(nameof(WindowTitle));
+        _shell.ShowLanguage();
+    }
+
+    /// <summary>
     /// Reads the lists, reports whatever could not be imported, and shows the first page.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>

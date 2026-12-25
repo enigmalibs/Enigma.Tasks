@@ -90,4 +90,9 @@ public sealed class RecordingShellNavigation : IShellNavigation
         Current = page;
         _visited.Add(page);
     }
+
+    /// <inheritdoc />
+    public void ShowLanguage()
+    {
+    }
 }

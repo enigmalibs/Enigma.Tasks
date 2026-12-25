@@ -34,6 +34,21 @@
           </ComboBox>
         </controls:SettingsCard>
 
+        <controls:SettingsCard Header="{x:Static res:Strings.LanguageHeader}"
+                               Description="{x:Static res:Strings.LanguageDescription}"
+                               IconData="{ei:IconGeometry Translate}">
+          <ComboBox ItemsSource="{Binding Languages}"
+                    SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
+                    MinWidth="160"
+                    AutomationProperties.Name="{x:Static res:Strings.LanguageHeader}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:LanguageOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </controls:SettingsCard>
+
         <controls:SettingsCardExpander Header="{x:Static res:Strings.DatabaseHeader}"
                                        Description="{x:Static res:Strings.DatabaseDescription}"
                                        IconData="{ei:IconGeometry Database}"

@@ -267,6 +267,18 @@ public static class Strings
     /// <summary>Label of the light theme.</summary>
     public static string ThemeLight => Text("Light", "Clair");
 
+    /// <summary>Header of the language card.</summary>
+    public static string LanguageHeader => Text("Language", "Langue");
+
+    /// <summary>Description of the language card.</summary>
+    public static string LanguageDescription => Text("The language of this application.", "La langue de cette application.");
+
+    /// <summary>The English language, in English whatever the current one: whoever needs it can read it.</summary>
+    public const string English = "English";
+
+    /// <summary>The French language, in French whatever the current one.</summary>
+    public const string French = "Français";
+
     /// <summary>Header of the database card.</summary>
     public static string DatabaseHeader => Text("Database", "Base de données");
 

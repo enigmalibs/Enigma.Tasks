@@ -205,6 +205,7 @@ Nothing is shared from the file on this computer: there is nobody else in it.
   already holds is shown, and cannot be picked twice.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
 - **Refresh** (`F5`, or the arrows on the Lists page) reads the lists again from the database.
+- **Language**, in *Settings*, is English until you choose *Français*, whatever language the computer is in.
 
 ### Keyboard
 
@@ -348,7 +349,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 909 tests
+dotnet test --solution Enigma.Tasks.slnx       # 912 tests
 ```
 
 ```

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -22,6 +23,7 @@ using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
+using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -29,7 +31,8 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// The whole application in French, in the smallest window it allows: French is longer than English.
+/// The whole application in French, in the smallest window it allows, since French is longer than English;
+/// and the change from one language to the other.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class FrenchRenderTests : IDisposable
@@ -49,7 +52,6 @@ public sealed class FrenchRenderTests : IDisposable
     {
         _avalonia = avalonia;
         Directory.CreateDirectory(_installation);
-        Localizer.Current = AppLanguage.French;
     }
 
     /// <summary>
@@ -57,7 +59,7 @@ public sealed class FrenchRenderTests : IDisposable
     /// </summary>
     public void Dispose()
     {
-        Localizer.Current = AppLanguage.English;
+        _avalonia.Run(() => App.ApplyLanguage(AppLanguage.English));
         Directory.Delete(_installation, recursive: true);
     }
 
@@ -66,6 +68,8 @@ public sealed class FrenchRenderTests : IDisposable
         => Assert.Empty(BilingualTexts.Check(
             typeof(Strings),
             nameof(Strings.Ok),
+            nameof(Strings.English),
+            nameof(Strings.French),
             nameof(Strings.RemoteConnectionExample),
             nameof(Strings.VersionFormat)));
 
@@ -141,7 +145,7 @@ public sealed class FrenchRenderTests : IDisposable
                 card.IsExpanded = true;
             }
 
-            Assert.Superset(new HashSet<string> { "Thème", "Sombre", "Sur cet ordinateur", "À propos", "Format des fichiers" }, Check(window));
+            Assert.Superset(new HashSet<string> { "Thème", "Sombre", "Langue", "Français", "Sur cet ordinateur", "À propos", "Format des fichiers" }, Check(window));
 
             services.GetRequiredService<SettingsPageViewModel>().Database.UseRemote = true;
             Settle();
@@ -179,11 +183,91 @@ public sealed class FrenchRenderTests : IDisposable
             Rome);
 
     /// <summary>
+    /// The rail, the window's title and the page, from the list of the settings page.
+    /// </summary>
+    [Fact]
+    public void ChoosingALanguage_ChangesEverythingAtOnce_AndStaysOnTheSettings()
+        => Run(
+            (services, window) =>
+            {
+                IShellNavigation shell = services.GetRequiredService<IShellNavigation>();
+                string? failure = null;
+                shell.Service.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
+                Go(services, ShellPage.Settings);
+                Assert.Equal("Lists", window.Title);
+                Assert.Superset(new HashSet<string> { "Checklist", "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
+
+                Choose(AppLanguage.French);
+                Assert.Equal("Listes", window.Title);
+                Assert.Superset(new HashSet<string> { "Liste", "Listes", "Catalogues", "Paramètres", "Langue" }, Check(window));
+                Assert.IsType<SettingsPageView>(shell.Service.CurrentPage);
+                Assert.Equal(typeof(SettingsPageView), shell.Service.SelectedItem?.PageType);
+
+                // The rail leads somewhere again.
+                Go(services, ShellPage.Lists);
+                Assert.Contains("Mes listes", Check(window));
+                Go(services, ShellPage.Settings);
+
+                Choose(AppLanguage.English);
+                Assert.Equal("Lists", window.Title);
+                Assert.Superset(new HashSet<string> { "Checklist", "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
+                Assert.True(failure is null, failure);
+
+                void Choose(AppLanguage language)
+                {
+                    ComboBox languages = Languages();
+                    languages.SelectedItem = languages.Items.Cast<LanguageOption>().Single(option => option.Value == language);
+                    WaitFor(() => Localizer.Current == language);
+                    Settle();
+                    window.UpdateLayout();
+                    Assert.NotSame(languages, Languages());
+                    Assert.Equal(language, Assert.IsType<LanguageOption>(Languages().SelectedItem).Value);
+                }
+
+                ComboBox Languages()
+                    => window.GetVisualDescendants().OfType<ComboBox>().Single(box => box.ItemsSource is IEnumerable<LanguageOption>);
+            },
+            language: AppLanguage.English);
+
+    /// <summary>
+    /// What Avalonia's theme says by itself: a key it no longer has would leave its text in English.
+    /// </summary>
+    [Fact]
+    public void TheThemesOwnTexts_FollowTheLanguage()
+        => _avalonia.Run(() =>
+        {
+            Application application = Application.Current!;
+            Dictionary<string, string> english = Read();
+
+            App.ApplyLanguage(AppLanguage.French);
+            Assert.Equal(ThemeTexts.French, Read());
+            Assert.Equal(["OK", "Type"], ThemeTexts.French.Where(text => english[text.Key] == text.Value).Select(text => text.Value));
+
+            TextBox box = new() { Text = "Rome" };
+            Window window = new() { Content = box };
+            window.Show();
+            MenuFlyout menu = Assert.IsType<MenuFlyout>(box.ContextFlyout);
+            menu.ShowAt(box);
+            window.UpdateLayout();
+            Assert.Equal(["Couper", "Copier", "Coller"], menu.Items.OfType<MenuItem>().Select(item => item.Header));
+            menu.Hide();
+            window.Close();
+
+            App.ApplyLanguage(AppLanguage.English);
+            Assert.Equal(english, Read());
+
+            Dictionary<string, string> Read() => ThemeTexts.French.Keys.ToDictionary(
+                key => key,
+                key => application.TryFindResource(key, out object? text) ? Assert.IsType<string>(text) : throw new KeyNotFoundException(key));
+        });
+
+    /// <summary>
     /// Shows the real window over an installation of its own, as small as it can be made.
     /// </summary>
     /// <param name="look">What to look at.</param>
     /// <param name="list">A list there is, and a catalog too.</param>
-    private void Run(Action<IServiceProvider, MainWindow> look, string? list = null)
+    /// <param name="language">What the settings say at the start.</param>
+    private void Run(Action<IServiceProvider, MainWindow> look, string? list = null, AppLanguage language = AppLanguage.French)
         => _avalonia.Run(() =>
         {
             ServiceCollection services = [];
@@ -194,9 +278,14 @@ public sealed class FrenchRenderTests : IDisposable
                 Path.Combine(_installation, "tasks.db"),
                 Path.Combine(_installation, "lists")));
             using ServiceProvider provider = services.BuildServiceProvider();
+            ISettingsService settings = provider.GetRequiredService<ISettingsService>();
+            Task saved = settings.UpdateAsync(current => current with { Language = language });
+            WaitFor(() => saved.IsCompleted);
+            App.ApplyLanguage(language);
             MainWindowViewModel viewModel = provider.GetRequiredService<MainWindowViewModel>();
             MainWindow window = provider.GetRequiredService<MainWindow>();
             window.DataContext = viewModel;
+            App.ObserveLanguage(settings, viewModel);
             App.RegisterHosts(provider, window);
             (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
             window.Show();

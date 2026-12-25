@@ -1,6 +1,6 @@
 # FEATURE-9793 — English and French
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-25-phone-tabs-french
@@ -94,7 +94,7 @@ As PHASE02 for the desktop's `Strings` and `Messages`, with the wording it had b
 ## PHASE05 — Desktop: choose the language
 
 **Branch:** `feature/feature-9793-phase05-desktop-setting`
-**Status:** TODO
+**Status:** DONE
 
 1. `App`: the language is applied before the window, then on each change: the rail's names, the window's title and the
    current page.

@@ -4,8 +4,9 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Threading;
-using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -15,6 +16,13 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// <param name="Label">What it is called.</param>
 /// <param name="Value">What it means.</param>
 public sealed record ThemeOption(string Label, ThemePreference Value);
+
+/// <summary>
+/// A language and what to call it.
+/// </summary>
+/// <param name="Label">What the user reads.</param>
+/// <param name="Value">The setting it stands for.</param>
+public sealed record LanguageOption(string Label, AppLanguage Value);
 
 /// <summary>
 /// The preferences: how the application looks, where the lists are kept, and what the files are.
@@ -79,6 +87,31 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     }
 
     /// <summary>
+    /// Gets the languages on offer, each named in itself.
+    /// </summary>
+    public IReadOnlyList<LanguageOption> Languages { get; } =
+    [
+        new LanguageOption(Strings.English, AppLanguage.English),
+        new LanguageOption(Strings.French, AppLanguage.French),
+    ];
+
+    /// <summary>
+    /// Gets or sets the application's language. Setting it changes everything on screen at once, through the
+    /// settings service the application listens to.
+    /// </summary>
+    public LanguageOption SelectedLanguage
+    {
+        get => Languages.FirstOrDefault(option => option.Value == _settings.Current.Language) ?? Languages[0];
+        set
+        {
+            if (value is not null && value.Value != _settings.Current.Language)
+            {
+                _ = _settings.UpdateAsync(settings => settings with { Language = value.Value });
+            }
+        }
+    }
+
+    /// <summary>
     /// Gets the local database's file. The page shows it, because data the user cannot find is data they
     /// cannot back up.
     /// </summary>
@@ -113,5 +146,9 @@ public sealed class SettingsPageViewModel : PageViewModelBase
         return base.OnDisappearingAsync();
     }
 
-    private void OnSettingsChanged() => OnPropertyChanged(nameof(SelectedTheme));
+    private void OnSettingsChanged()
+    {
+        OnPropertyChanged(nameof(SelectedTheme));
+        OnPropertyChanged(nameof(SelectedLanguage));
+    }
 }
