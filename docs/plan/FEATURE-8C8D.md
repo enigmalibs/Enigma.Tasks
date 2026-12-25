@@ -1,6 +1,6 @@
 # FEATURE-8C8D — Phone: add items in a popup
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-25-phone-tabs-french
@@ -36,7 +36,7 @@ number the run prints.
 ## PHASE01 — Keep typed text above the keyboard
 
 **Branch:** `feature/feature-8c8d-phase01-keyboard`
-**Status:** TODO
+**Status:** DONE
 
 1. `Views/KeyboardInsets.cs`: from the window's height, the safe area and the keyboard's rectangle, the margin of the
    overlay and that of the pages. No Avalonia state, so it is tested directly.

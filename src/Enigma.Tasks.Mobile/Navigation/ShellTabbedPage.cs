@@ -1,10 +1,12 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Mobile.Views;
 
 namespace Enigma.Tasks.Mobile.Navigation;
 
@@ -67,6 +69,23 @@ public sealed class ShellTabbedPage : TabbedPage
     /// <param name="tab">Which tab.</param>
     /// <returns>The stack.</returns>
     public NavigationPage StackOf(ShellTab tab) => _stacks[(int)tab];
+
+    /// <summary>
+    /// Ends the pages where the keyboard starts, so that they can scroll to what it would cover.
+    /// </summary>
+    /// <param name="insets">Where the keyboard is.</param>
+    public void MakeRoomFor(KeyboardInsets insets)
+    {
+        double barHeight = this.GetVisualDescendants()
+            .OfType<Border>()
+            .FirstOrDefault(border => border.Name == "PART_TabStrip")?.Bounds.Height ?? 0;
+        Thickness margin = new(0, 0, 0, insets.PagesBelow(barHeight));
+
+        foreach (NavigationPage stack in _stacks)
+        {
+            stack.Margin = margin;
+        }
+    }
 
     /// <summary>
     /// Keeps <see cref="TabbedPage"/>'s template: a subclass is otherwise looked up by its own type, finds

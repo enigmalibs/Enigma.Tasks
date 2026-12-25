@@ -10,17 +10,16 @@
   <!-- The tabs and their pages, with the two things drawn over all of them: the snackbar and the dialog.
 
        Safe-area insets are handled exactly once each: the navigation page pads its bar for the status
-       bar, the tabs keep theirs above the gesture bar, and the overlay layer gets the same insets from the
-       code-behind. The top level's own automatic padding is turned off above — left on, it pads this
-       whole view as well, and the bar ends up below an empty strip with the inset added a second
-       time. -->
+       bar, the tabs keep theirs above the gesture bar, and the snackbar and the dialog get the same insets
+       from the code-behind, with the keyboard's. The top level's own automatic padding is turned off above
+       — left on, it pads this whole view as well, and the bar ends up below an empty strip with the inset
+       added a second time. -->
 
   <Grid>
     <PageNavigationHost x:Name="Host" />
 
-    <Panel x:Name="OverlayLayer">
-
-      <!-- Above the tabs, which are 65 high with their hairline: a message must not hide them. -->
+    <!-- Above the tabs, which are 65 high with their hairline: a message must not hide them. -->
+    <Panel x:Name="SnackbarLayer">
       <Border x:Name="Snackbar"
               Classes="snackbar"
               IsVisible="{Binding Notifications.IsVisible}"
@@ -38,16 +37,19 @@
                   IsVisible="{Binding Notifications.HasAction}" />
         </Grid>
       </Border>
+    </Panel>
 
-      <!-- The scrim is a Border with a background so it takes every tap: nothing behind a dialog is
-           reachable while it is open. -->
-      <Border x:Name="DialogScrim"
-              IsVisible="{Binding Dialog.IsOpen}"
-              Background="{DynamicResource EnigmaOverlayBrush}">
-        <Border Classes="dialog"
-                VerticalAlignment="Center"
-                Margin="24"
-                MaxWidth="480">
+    <!-- The scrim is a Border with a background so it takes every tap: nothing behind a dialog is
+         reachable while it is open. -->
+    <Border x:Name="DialogScrim"
+            IsVisible="{Binding Dialog.IsOpen}"
+            Background="{DynamicResource EnigmaOverlayBrush}">
+      <Border Classes="dialog"
+              VerticalAlignment="Center"
+              Margin="24,8"
+              MaxWidth="480">
+        <!-- On a phone held sideways, the keyboard leaves less height than a prompt needs. -->
+        <ScrollViewer>
           <StackPanel Spacing="16">
             <TextBlock Classes="title"
                        Text="{Binding Dialog.Title}"
@@ -78,10 +80,9 @@
                       Command="{Binding Dialog.ConfirmCommand}" />
             </StackPanel>
           </StackPanel>
-        </Border>
+        </ScrollViewer>
       </Border>
-
-    </Panel>
+    </Border>
   </Grid>
 
 </UserControl>
