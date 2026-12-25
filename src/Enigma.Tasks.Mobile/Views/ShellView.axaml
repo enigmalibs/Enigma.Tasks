@@ -59,10 +59,12 @@
                        IsVisible="{Binding Dialog.HasMessage}"
                        TextWrapping="Wrap"
                        Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+            <!-- Every prompt asks for a name. The keyboard suggests the capital, and shift turns it off. -->
             <TextBox x:Name="PromptInput"
                      Text="{Binding Dialog.InputText, Mode=TwoWay}"
                      PlaceholderText="{Binding Dialog.Placeholder}"
                      IsVisible="{Binding Dialog.IsPrompt}"
+                     TextInputOptions.AutoCapitalization="True"
                      TextInputOptions.ReturnKeyType="Done"
                      MinHeight="{StaticResource TouchTargetSize}"
                      VerticalContentAlignment="Center">
