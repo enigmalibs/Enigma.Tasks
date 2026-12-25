@@ -103,3 +103,5 @@ completion records live in `docs/done/`.
 | - PHASE04        | Desktop texts in French                 | DONE   | (in FEATURE-9793.md)          |
 | - PHASE05        | Desktop: choose the language            | DONE   | (in FEATURE-9793.md)          |
 | FEATURE-7207     | Release 3.1.0                           | DONE   | docs/plan/FEATURE-7207.md     |
+| FEATURE-0230     | Phone: names start with a capital       | DONE   | docs/plan/FEATURE-0230.md     |
+| FEATURE-716A     | Release 3.2.0                           | DONE   | docs/plan/FEATURE-716A.md     |

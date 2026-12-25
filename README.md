@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.1** — both applications speak English and French, and the Android one has its three main pages in a
-> bar at the bottom and a popup to add an item. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.2** — on the phone, the keyboard starts the name of an item, a category, a list or a catalog with a
+> capital letter. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -349,7 +349,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 912 tests
+dotnet test --solution Enigma.Tasks.slnx       # 915 tests
 ```
 
 ```
