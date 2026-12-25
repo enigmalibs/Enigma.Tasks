@@ -102,4 +102,4 @@ completion records live in `docs/done/`.
 | - PHASE03        | Phone: choose the language              | DONE   | (in FEATURE-9793.md)          |
 | - PHASE04        | Desktop texts in French                 | DONE   | (in FEATURE-9793.md)          |
 | - PHASE05        | Desktop: choose the language            | DONE   | (in FEATURE-9793.md)          |
-| FEATURE-7207     | Release 3.1.0                           | TODO   | docs/plan/FEATURE-7207.md     |
+| FEATURE-7207     | Release 3.1.0                           | DONE   | docs/plan/FEATURE-7207.md     |

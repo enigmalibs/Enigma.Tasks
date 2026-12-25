@@ -1,6 +1,6 @@
 # FEATURE-7207 — Release 3.1.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-7207-release-3-1-0`
 **Run:** feature/2026-12-25-phone-tabs-french
