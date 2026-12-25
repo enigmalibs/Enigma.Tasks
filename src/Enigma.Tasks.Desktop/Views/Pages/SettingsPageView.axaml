@@ -123,7 +123,7 @@
         <controls:SettingsCardExpander Header="{x:Static res:Strings.AboutHeader}"
                                        IconData="{ei:IconGeometry Info}">
           <StackPanel Spacing="6">
-            <TextBlock Classes="caption" Text="{Binding Version, StringFormat='Version {0}'}" />
+            <TextBlock Classes="caption" Text="{Binding Version, StringFormat={x:Static res:Strings.VersionFormat}}" />
             <TextBlock Classes="caption" Text="{x:Static res:Strings.SettingsFileHeader}" />
             <SelectableTextBlock Text="{Binding SettingsPath}"
                                  TextWrapping="Wrap"

@@ -23,7 +23,16 @@ internal static partial class BilingualTexts
     /// <param name="texts">The class.</param>
     /// <param name="same">The members that are the same in both languages on purpose.</param>
     /// <returns>One line per problem, naming the member.</returns>
-    public static IReadOnlyList<string> Check(Type texts, params string[] same)
+    public static IReadOnlyList<string> Check(Type texts, params string[] same) => Check(texts, [], same);
+
+    /// <summary>
+    /// Checks a class of texts whose methods take more than texts and numbers.
+    /// </summary>
+    /// <param name="texts">The class.</param>
+    /// <param name="samples">What to give the parameters of any other type.</param>
+    /// <param name="same">The members that are the same in both languages on purpose.</param>
+    /// <returns>One line per problem, naming the member.</returns>
+    public static IReadOnlyList<string> Check(Type texts, IReadOnlyList<object> samples, params string[] same)
     {
         List<string> problems = [];
         HashSet<string> identical = [];
@@ -36,7 +45,7 @@ internal static partial class BilingualTexts
                 problems.Add($"{field.Name}: a constant has one language only.");
             }
 
-            foreach ((string name, Func<string> read, IReadOnlyList<string> given) in Read(texts))
+            foreach ((string name, Func<string> read, IReadOnlyList<string> given) in Read(texts, samples))
             {
                 Localizer.Current = AppLanguage.English;
                 string english = read();
@@ -72,7 +81,7 @@ internal static partial class BilingualTexts
         return problems;
     }
 
-    private static IEnumerable<(string Name, Func<string> Read, IReadOnlyList<string> Given)> Read(Type texts)
+    private static IEnumerable<(string Name, Func<string> Read, IReadOnlyList<string> Given)> Read(Type texts, IReadOnlyList<object> samples)
     {
         foreach (PropertyInfo property in texts.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(property => property.PropertyType == typeof(string)))
         {
@@ -81,7 +90,7 @@ internal static partial class BilingualTexts
 
         foreach (MethodInfo method in texts.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(method => !method.IsSpecialName && method.ReturnType == typeof(string)))
         {
-            foreach (object?[] arguments in Arguments(method.GetParameters()))
+            foreach (object?[] arguments in Arguments(method.GetParameters(), samples))
             {
                 yield return (
                     method.Name,
@@ -94,7 +103,7 @@ internal static partial class BilingualTexts
     /// <summary>
     /// Every combination of a few values per parameter: 0, 1 and more for a number, which decide on a plural.
     /// </summary>
-    private static IEnumerable<object?[]> Arguments(ParameterInfo[] parameters)
+    private static IEnumerable<object?[]> Arguments(ParameterInfo[] parameters, IReadOnlyList<object> samples)
     {
         IEnumerable<object?[]> combinations = [[]];
 
@@ -106,6 +115,8 @@ internal static partial class BilingualTexts
                 Type type when type == typeof(int) => [0, 1, 7 + (10 * parameter.Position)],
                 Type type when type == typeof(bool) => [false, true],
                 Type type when type.IsEnum => [.. Enum.GetValues(type).Cast<object>()],
+                Type type when type == typeof(IReadOnlyList<string>) => [new[] { "<Anna>", "<Bob>" }],
+                Type type when samples.Where(type.IsInstanceOfType).ToArray() is { Length: > 0 } fitting => fitting,
                 Type type => throw new NotSupportedException($"{parameter.Member.Name}: no sample of {type}."),
             };
 

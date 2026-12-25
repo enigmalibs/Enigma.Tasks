@@ -168,7 +168,7 @@ public partial class App : Application
     /// </summary>
     /// <param name="services">The container.</param>
     /// <param name="window">The main window.</param>
-    private static void RegisterHosts(IServiceProvider services, MainWindow window)
+    internal static void RegisterHosts(IServiceProvider services, MainWindow window)
     {
         services.GetRequiredService<IContentDialogService>().RegisterHost(window.HostDialog);
         services.GetRequiredService<IOverlayService>().RegisterHost(window.HostOverlay);

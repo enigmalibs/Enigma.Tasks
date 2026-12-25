@@ -84,7 +84,7 @@ changed.
 ## PHASE04 — Desktop texts in French
 
 **Branch:** `feature/feature-9793-phase04-desktop-texts`
-**Status:** TODO
+**Status:** DONE
 
 As PHASE02 for the desktop's `Strings` and `Messages`, with the wording it had before where the text is the same. The two
 `StringFormat` written in the pages join them.

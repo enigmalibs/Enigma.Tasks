@@ -53,9 +53,9 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Gets the three themes on offer.
+    /// Gets the three themes on offer, named in the current language.
     /// </summary>
-    public IReadOnlyList<ThemeOption> Themes { get; } =
+    public IReadOnlyList<ThemeOption> Themes =>
     [
         new ThemeOption(Strings.ThemeSystem, ThemePreference.System),
         new ThemeOption(Strings.ThemeDark, ThemePreference.Dark),
