@@ -38,4 +38,10 @@ public interface IShellNavigation
     /// </summary>
     /// <param name="page">The page to show.</param>
     void GoTo(ShellPage page);
+
+    /// <summary>
+    /// Names the rail's entries in the current language, and builds the page on screen again: a page reads
+    /// its texts when it is built.
+    /// </summary>
+    void ShowLanguage();
 }

@@ -67,7 +67,7 @@ public sealed class PickSession : IPickSession
     /// Checklist page the session started from is still under the chooser, so it goes back to it.
     /// </remarks>
     public Task FinishAsync() => Mode == PickMode.AddToList
-        ? _navigation.GoBackAsync(SessionPages)
+        ? _navigation.GoBackAsync(ShellTab.Lists, SessionPages)
         : _navigation.ResetToAsync(ShellPage.Checklist);
 
     private Task StartAsync(PickMode mode, WorkspaceEntry? target)

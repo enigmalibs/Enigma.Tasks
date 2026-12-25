@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Settings;
 using Npgsql;
 
@@ -22,8 +23,6 @@ public static class PostgresConnectionString
     /// </summary>
     public const string PasswordPlaceholder = "%password%";
 
-    private const string NotUnderstood = "This is not a connection string this application understands.";
-
     /// <summary>
     /// Looks for the first thing wrong with a connection.
     /// </summary>
@@ -35,22 +34,22 @@ public static class PostgresConnectionString
 
         if (string.IsNullOrWhiteSpace(settings.Host) || settings.Host.Any(char.IsWhiteSpace))
         {
-            return "The connection string needs the server's host name: Host=…";
+            return CoreText.HostMissing;
         }
 
         if (settings.Port is < 1 or > 65535)
         {
-            return "The port must be a number between 1 and 65535.";
+            return CoreText.BadPort;
         }
 
         if (string.IsNullOrWhiteSpace(settings.Database))
         {
-            return "The connection string needs the database's name: Database=…";
+            return CoreText.DatabaseMissing;
         }
 
         if (string.IsNullOrWhiteSpace(settings.Username))
         {
-            return "The connection string needs the user name: Username=…";
+            return CoreText.UsernameMissing;
         }
 
         return CheckParameters(settings.Parameters);
@@ -145,7 +144,7 @@ public static class PostgresConnectionString
         string trimmed = text?.Trim() ?? "";
 
         import = IsUri(trimmed) ? ReadUri(trimmed) : ReadKeyValues(trimmed);
-        problem = import is null ? NotUnderstood : null;
+        problem = import is null ? CoreText.ConnectionNotUnderstood : null;
 
         return import is not null;
     }
@@ -235,7 +234,7 @@ public static class PostgresConnectionString
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException)
         {
-            return "The connection string: " + exception.Message;
+            return CoreText.ConnectionProblem(exception.Message);
         }
 
         bool setsAField = parsed.Host is not null ||
@@ -246,12 +245,12 @@ public static class PostgresConnectionString
 
         if (setsAField)
         {
-            return "The connection's other parameters cannot name the host, the database, the user name or the password a second time.";
+            return CoreText.ParameterTwice;
         }
 
         // The parameters go to the settings file, which is plain text.
         return parsed.SslPassword is not null
-            ? "SSL Password cannot be used: it would be saved in clear."
+            ? CoreText.SslPasswordRefused
             : null;
     }
 

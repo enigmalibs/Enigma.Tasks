@@ -6,11 +6,13 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.DependencyInjection;
+using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.Views;
-using Enigma.Tasks.Core.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -50,14 +52,17 @@ public partial class App : Application
 
             IServiceProvider services = host.Services;
 
-            // Before the window: the theme is a preference, and a window that paints dark and
-            // then flips to light is a worse first impression than one that starts right.
+            // Before the window: the theme and the language are preferences, and a window that paints
+            // dark and then flips to light is a worse first impression than one that starts right.
             ISettingsService settings = services.GetRequiredService<ISettingsService>();
             settings.LoadAsync().GetAwaiter().GetResult();
+            ApplyLanguage(settings.Current.Language);
             ObserveTheme(settings);
 
             MainWindow window = services.GetRequiredService<MainWindow>();
-            window.DataContext = services.GetRequiredService<MainWindowViewModel>();
+            MainWindowViewModel viewModel = services.GetRequiredService<MainWindowViewModel>();
+            window.DataContext = viewModel;
+            ObserveLanguage(settings, viewModel);
 
             RegisterHosts(services, window);
 
@@ -127,6 +132,53 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Changes the language of everything on screen whenever the preference changes.
+    /// </summary>
+    /// <param name="settings">What the application remembers.</param>
+    /// <param name="viewModel">What is on screen.</param>
+    /// <remarks>Marshals to the UI thread for the reasons given at <see cref="ObserveTheme"/>.</remarks>
+    internal static void ObserveLanguage(ISettingsService settings, MainWindowViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        settings.Changed += (_, e) => Dispatcher.UIThread.Post(() =>
+        {
+            if (e.Settings.Language != Localizer.Current)
+            {
+                ApplyLanguage(e.Settings.Language);
+                viewModel.ShowLanguage();
+            }
+        });
+    }
+
+    /// <summary>
+    /// Puts the chosen language on everything built from now on. The caller is on the UI thread.
+    /// </summary>
+    /// <param name="language">What the user chose.</param>
+    internal static void ApplyLanguage(AppLanguage language)
+    {
+        Localizer.Current = language;
+
+        if (Current is not { } application)
+        {
+            return;
+        }
+
+        foreach ((string key, string french) in ThemeTexts.French)
+        {
+            if (language == AppLanguage.French)
+            {
+                application.Resources[key] = french;
+            }
+            else
+            {
+                application.Resources.Remove(key);
+            }
+        }
+    }
+
+    /// <summary>
     /// Builds the application host. Exposed so the tests can assert the container resolves
     /// everything the shell needs without starting a window.
     /// </summary>
@@ -168,7 +220,7 @@ public partial class App : Application
     /// </summary>
     /// <param name="services">The container.</param>
     /// <param name="window">The main window.</param>
-    private static void RegisterHosts(IServiceProvider services, MainWindow window)
+    internal static void RegisterHosts(IServiceProvider services, MainWindow window)
     {
         services.GetRequiredService<IContentDialogService>().RegisterHost(window.HostDialog);
         services.GetRequiredService<IOverlayService>().RegisterHost(window.HostOverlay);

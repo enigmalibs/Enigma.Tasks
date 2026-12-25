@@ -95,7 +95,7 @@ public sealed class CatalogOperationsTests
     [InlineData("", "Holidays", "Holidays")]
     [InlineData("   ", "Holidays", "Holidays")]
     [InlineData("  Rome  ", "Holidays", "Rome")]
-    [InlineData(null, "  ", ListSchema.DefaultListName)]
+    [InlineData(null, "  ", "New list")]
     public void CreateFromCatalog_NameFallsBackToTheCatalogsThenToTheDefault(string? name, string catalogName, string expected)
     {
         TaskList catalog = Holidays();

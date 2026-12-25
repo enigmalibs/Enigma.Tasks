@@ -1,8 +1,10 @@
 using System;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Threading;
 using Android.Security.Keystore;
 using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Mobile.Resources;
 using Java.Security;
 using Javax.Crypto;
 using Javax.Crypto.Spec;
@@ -43,7 +45,7 @@ public sealed class AndroidKeystoreProtector : ISecretProtector
 
             return iv is { Length: IvLength } && encrypted is not null
                 ? [.. iv, .. encrypted]
-                : throw new CryptographicException("The Android Keystore did not encrypt the password.");
+                : throw new CryptographicException(Strings.KeystoreEncryptedNothing);
         }
         catch (Java.Lang.Exception exception)
         {
@@ -86,14 +88,14 @@ public sealed class AndroidKeystoreProtector : ISecretProtector
     }
 
     private static Cipher GetCipher()
-        => Cipher.GetInstance(Transformation) ?? throw new CryptographicException("This phone has no AES-GCM cipher.");
+        => Cipher.GetInstance(Transformation) ?? throw new CryptographicException(Strings.KeystoreNoCipher);
 
     private static CryptographicException Refused(Java.Lang.Exception exception)
-        => new("The Android Keystore refused: " + exception.Message, exception);
+        => new(string.Format(CultureInfo.CurrentCulture, Strings.KeystoreRefused, exception.Message), exception);
 
     private static IKey? FindKey()
     {
-        KeyStore store = KeyStore.GetInstance(Provider) ?? throw new CryptographicException("This phone has no Android Keystore.");
+        KeyStore store = KeyStore.GetInstance(Provider) ?? throw new CryptographicException(Strings.KeystoreMissing);
         store.Load(null);
 
         return store.GetKey(Alias, null);
@@ -118,9 +120,9 @@ public sealed class AndroidKeystoreProtector : ISecretProtector
             .Build();
 
         KeyGenerator generator = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, Provider)
-            ?? throw new CryptographicException("This phone cannot create an AES key.");
+            ?? throw new CryptographicException(Strings.KeystoreNoKeyGenerator);
         generator.Init(parameters);
 
-        return generator.GenerateKey() ?? throw new CryptographicException("The Android Keystore did not create a key.");
+        return generator.GenerateKey() ?? throw new CryptographicException(Strings.KeystoreNoKey);
     }
 }

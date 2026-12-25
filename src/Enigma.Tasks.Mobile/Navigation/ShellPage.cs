@@ -6,7 +6,7 @@ namespace Enigma.Tasks.Mobile.Navigation;
 public enum ShellPage
 {
     /// <summary>
-    /// Every list on the phone — the root of the navigation stack.
+    /// Every list on the phone — the first page of the Lists tab.
     /// </summary>
     Lists,
 
@@ -16,12 +16,12 @@ public enum ShellPage
     Checklist,
 
     /// <summary>
-    /// The theme, the storage summary and the version.
+    /// The theme, the storage summary and the version — the first page of the Settings tab.
     /// </summary>
     Settings,
 
     /// <summary>
-    /// Every catalog on the phone.
+    /// Every catalog on the phone — the first page of the Catalogs tab.
     /// </summary>
     Catalogs,
 

@@ -2,19 +2,27 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Enigma.Icons.Avalonia;
+using Enigma.Icons.Phosphor;
+using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 
 namespace Enigma.Tasks.Mobile.Navigation;
 
 /// <summary>
-/// Default <see cref="INavigationService"/>, over the <see cref="ShellNavigationPage"/> the current
-/// activity hosts.
+/// Default <see cref="INavigationService"/>, over the <see cref="ShellTabbedPage"/> the current activity
+/// hosts.
 /// </summary>
 public sealed class NavigationService : INavigationService
 {
+    /// <summary>
+    /// The size of a tab's icon, which is the bar's own.
+    /// </summary>
+    private const double TabIconSize = 24;
+
     private readonly IPageFactory _pages;
     private readonly IDialogService _dialogs;
-    private ShellNavigationPage? _root;
+    private ShellTabbedPage? _root;
 
     /// <summary>
     /// Initialises a new instance.
@@ -31,12 +39,14 @@ public sealed class NavigationService : INavigationService
     }
 
     /// <inheritdoc />
-    public ShellNavigationPage CreateRoot()
+    public ShellTabbedPage CreateRoot()
     {
-        ShellNavigationPage root = new(_dialogs.TryCancel)
-        {
-            Content = _pages.Create(ShellPage.Lists),
-        };
+        // In the order of ShellTab.
+        ShellTabbedPage root = new(
+            _dialogs.TryCancel,
+            CreateStack(ShellPage.Lists, Strings.ListsHeader, PhosphorIcon.ListChecks),
+            CreateStack(ShellPage.Catalogs, Strings.CatalogsHeader, PhosphorIcon.Books),
+            CreateStack(ShellPage.Settings, Strings.SettingsHeader, PhosphorIcon.Gear));
 
         _root = root;
 
@@ -45,64 +55,98 @@ public sealed class NavigationService : INavigationService
 
     /// <inheritdoc />
     public Task PushAsync(ShellPage page)
-        => Root.PushAsync(_pages.Create(page));
+    {
+        ShellTab tab = TabOf(page);
+        Root.SelectedTab = tab;
 
-    /// <inheritdoc />
-    public Task GoBackAsync()
-        => Root.StackDepth > 1 ? Root.PopAsync() : Task.CompletedTask;
+        return page == FirstPageOf(tab) ? ReturnToFirstPageAsync(Root, tab) : Root.StackOf(tab).PushAsync(_pages.Create(page));
+    }
 
     /// <inheritdoc />
     /// <remarks>
     /// The pages under the top one are removed first, without animation, so the one transition shown
     /// goes from the top page straight back to where the user lands.
     /// </remarks>
-    public Task GoBackAsync(int pages)
+    public Task GoBackAsync(ShellTab tab, int pages = 1)
     {
-        ShellNavigationPage root = Root;
-        int leaving = Math.Min(pages, root.StackDepth - 1);
+        NavigationPage stack = Root.StackOf(tab);
+        int leaving = Math.Min(pages, stack.StackDepth - 1);
 
         if (leaving < 1)
         {
             return Task.CompletedTask;
         }
 
-        Page[] below = [.. root.NavigationStack.Skip(root.StackDepth - leaving).SkipLast(1)];
+        Page[] below = [.. stack.NavigationStack.Skip(stack.StackDepth - leaving).SkipLast(1)];
 
         foreach (Page page in below)
         {
-            root.RemovePage(page);
+            stack.RemovePage(page);
         }
 
-        return root.PopAsync();
+        return Root.SelectedTab == tab ? stack.PopAsync() : stack.PopAsync(null);
     }
 
     /// <inheritdoc />
     /// <remarks>
     /// The page is pushed first and the pages in between removed after, without animation: one
-    /// forward transition, rather than a pop to the root followed by a push. The Lists page is the root
-    /// itself, so it is returned to rather than shown a second time above itself.
+    /// forward transition, rather than a pop to the first page followed by a push.
     /// </remarks>
     public async Task ResetToAsync(ShellPage page)
     {
-        ShellNavigationPage root = Root;
+        ShellTab tab = TabOf(page);
 
-        if (page == ShellPage.Lists)
+        if (page == FirstPageOf(tab))
         {
-            await GoBackAsync(root.StackDepth - 1);
+            // The database can be changed before there is a screen, and then there is nothing to leave.
+            if (_root is not null)
+            {
+                await ReturnToFirstPageAsync(_root, tab);
+            }
 
             return;
         }
 
-        Page[] between = [.. root.NavigationStack.Skip(1)];
+        NavigationPage stack = Root.StackOf(tab);
+        Page[] between = [.. stack.NavigationStack.Skip(1)];
 
-        await root.PushAsync(_pages.Create(page));
+        await stack.PushAsync(_pages.Create(page));
 
         foreach (Page old in between)
         {
-            root.RemovePage(old);
+            stack.RemovePage(old);
         }
     }
 
-    private ShellNavigationPage Root
-        => _root ?? throw new InvalidOperationException("The navigation stack has not been created yet.");
+    private static ShellTab TabOf(ShellPage page) => page switch
+    {
+        ShellPage.Lists or ShellPage.Checklist or ShellPage.ChooseCatalog or ShellPage.PickItems => ShellTab.Lists,
+        ShellPage.Catalogs or ShellPage.Catalog => ShellTab.Catalogs,
+        ShellPage.Settings or ShellPage.RemoteDatabase => ShellTab.Settings,
+        _ => throw new ArgumentOutOfRangeException(nameof(page), page, "Unknown page."),
+    };
+
+    private static ShellPage FirstPageOf(ShellTab tab) => tab switch
+    {
+        ShellTab.Lists => ShellPage.Lists,
+        ShellTab.Catalogs => ShellPage.Catalogs,
+        ShellTab.Settings => ShellPage.Settings,
+        _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, "Unknown tab."),
+    };
+
+    /// <summary>
+    /// Leaves every page above a tab's first one, with a transition only where it can be seen.
+    /// </summary>
+    private static Task ReturnToFirstPageAsync(ShellTabbedPage root, ShellTab tab)
+        => root.SelectedTab == tab ? root.StackOf(tab).PopToRootAsync() : root.StackOf(tab).PopToRootAsync(null);
+
+    private NavigationPage CreateStack(ShellPage first, string name, PhosphorIcon icon) => new()
+    {
+        Content = _pages.Create(first),
+        Header = name,
+        Icon = new Icon { Kind = icon, Size = TabIconSize },
+    };
+
+    private ShellTabbedPage Root
+        => _root ?? throw new InvalidOperationException("The navigation stacks have not been created yet.");
 }

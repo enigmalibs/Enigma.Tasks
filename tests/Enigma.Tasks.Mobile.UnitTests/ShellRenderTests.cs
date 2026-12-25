@@ -28,7 +28,7 @@ namespace Enigma.Tasks.Mobile.UnitTests;
 public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
 {
     [Fact]
-    public void CreateShell_HostsANavigationStackRootedAtTheListsPage()
+    public void CreateShell_ShowsTheListsPageFirst()
     {
         using TempApp app = new();
         app.AddList(TestLists.ReadJudithJson());
@@ -41,7 +41,8 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
 
             await app.Get<ShellViewModel>().InitializeAsync();
 
-            ShellNavigationPage root = Assert.IsType<ShellNavigationPage>(shell.NavigationHost.Page);
+            NavigationPage root = shell.Stack;
+            Assert.Equal(ShellTab.Lists, shell.Tabs.SelectedTab);
             Assert.IsType<ListsPage>(root.Content);
             Assert.Equal(1, root.StackDepth);
             Assert.Same(app.Get<ShellViewModel>(), shell.DataContext);
@@ -56,10 +57,10 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
-    /// The Lists page is the root: going to it leaves one of them, not a second one above the first.
+    /// A tab's first page is there once: going to it leaves one of them, not a second one above the first.
     /// </summary>
     [Fact]
-    public void ResetToTheListsPage_GoesBackToTheRoot()
+    public void ResetToATabsFirstPage_GoesBackToIt()
     {
         using TempApp app = new();
 
@@ -69,17 +70,17 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             Window window = new() { Width = 400, Height = 800, Content = shell };
             window.Show();
             await app.Get<ShellViewModel>().InitializeAsync();
-            ShellNavigationPage root = Assert.IsType<ShellNavigationPage>(shell.NavigationHost.Page);
             INavigationService navigation = app.Get<INavigationService>();
-            await navigation.PushAsync(ShellPage.Settings);
             await navigation.PushAsync(ShellPage.RemoteDatabase);
+            NavigationPage settings = shell.Stack;
+            Assert.Equal(2, settings.StackDepth);
 
-            await navigation.ResetToAsync(ShellPage.Lists);
-            Assert.Equal(1, root.StackDepth);
-            Assert.IsType<ListsPage>(root.NavigationStack[0]);
+            await navigation.ResetToAsync(ShellPage.Settings);
+            Assert.Equal(1, settings.StackDepth);
+            Assert.IsType<SettingsPage>(settings.NavigationStack[0]);
 
-            await navigation.ResetToAsync(ShellPage.Lists);
-            Assert.Equal(1, root.StackDepth);
+            await navigation.PushAsync(ShellPage.Settings);
+            Assert.Equal(1, settings.StackDepth);
 
             window.Close();
         });
@@ -130,7 +131,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ShellViewModel>().InitializeAsync();
             window.UpdateLayout();
 
-            ShellNavigationPage root = Assert.IsType<ShellNavigationPage>(shell.NavigationHost.Page);
+            NavigationPage root = shell.Stack;
             Button add = shell.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "NewListButton");
             MenuFlyout menu = Assert.IsType<MenuFlyout>(add.Flyout);
             menu.ShowAt(add);
@@ -152,8 +153,8 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
-    /// The checklist as a phone shows it: rows to tick, and in edit mode the menus and the quick-add
-    /// boxes, with the navigation bar's toggle bound to the page's edit mode.
+    /// The checklist as a phone shows it: rows to tick, and in edit mode the menus and the buttons
+    /// that add an item, with the navigation bar's toggle bound to the page's edit mode.
     /// </summary>
     [Fact]
     public void ChecklistPage_ShowsItsEditControlsOnlyInEditMode()
@@ -170,19 +171,23 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            ChecklistPage page = Assert.IsType<ChecklistPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+            ChecklistPage page = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
             ToggleButton toggle = shell.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "EditToggle");
 
             Assert.Contains(page.GetVisualDescendants().OfType<CheckBox>(), box => box.IsChecked == true);
-            Assert.DoesNotContain(page.GetVisualDescendants().OfType<TextBox>(), box => box.IsEffectivelyVisible);
+            Assert.Equal(0, CountAddButtons());
 
             toggle.IsChecked = true;
             window.UpdateLayout();
 
             Assert.True(app.Get<ChecklistPageViewModel>().IsEditing);
-            Assert.Contains(page.GetVisualDescendants().OfType<TextBox>(), box => box.IsEffectivelyVisible);
+            Assert.Equal(app.Get<ChecklistPageViewModel>().Categories.Count, CountAddButtons());
+            Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
 
             window.Close();
+
+            int CountAddButtons() => page.GetVisualDescendants().OfType<Button>()
+                .Count(button => button.IsEffectivelyVisible && button.DataContext is CategoryCardViewModel card && button.Command == card.AddItemCommand);
         });
     }
 

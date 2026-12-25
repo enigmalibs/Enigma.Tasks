@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -44,7 +45,7 @@ public sealed class CommandBarRenderTests(HeadlessAvaloniaFixture fixture)
             await lists.Cards[0].OpenCommand.ExecuteAsync(null);
             AssertButtonsAreVisible<ChecklistPageViewModel>(window, 2);
 
-            await lists.CatalogsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
             AssertButtonsAreVisible<CatalogsPageViewModel>(window, 3);
 
             await app.Get<CatalogsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);

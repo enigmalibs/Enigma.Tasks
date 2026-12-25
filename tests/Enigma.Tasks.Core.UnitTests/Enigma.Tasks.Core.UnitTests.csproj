@@ -27,4 +27,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <!-- The check of a class of texts, the same for the library and both applications. -->
+    <Compile Include="../Shared/BilingualTexts.cs" Link="Infrastructure/BilingualTexts.cs" />
+  </ItemGroup>
 </Project>

@@ -1,6 +1,5 @@
 using System;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 
 namespace Enigma.Tasks.Mobile.Views.Pages;
 
@@ -24,13 +23,4 @@ public partial class ChecklistPage : ContentPage
         base.OnDataContextChanged(e);
         CommandBar.DataContext = DataContext;
     }
-
-    /// <summary>
-    /// Puts the cursor back in the quick-add box whose "+" was tapped, so the next item can be typed
-    /// at once — the one bit of the quick add a ViewModel cannot do. The "+" never takes the focus,
-    /// but the box may have lost it before the tap.
-    /// </summary>
-    /// <param name="sender">The "+" button.</param>
-    /// <param name="e">The event data.</param>
-    private void OnQuickAddClick(object? sender, RoutedEventArgs e) => QuickAddFocus.Restore(sender);
 }

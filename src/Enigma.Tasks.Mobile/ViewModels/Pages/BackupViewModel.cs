@@ -107,7 +107,7 @@ public sealed class BackupViewModel : ObservableObject
                 await destination.FlushAsync(cancellationToken);
             }
 
-            _notifications.Show(Format(Strings.BackupExported, written.Lists, written.Catalogs));
+            _notifications.Show(Strings.BackupExported(written.Lists, written.Catalogs));
         }
         catch (Exception exception) when (IsExpected(exception))
         {
@@ -183,7 +183,7 @@ public sealed class BackupViewModel : ObservableObject
         // One report: a notification takes the place of the one before.
         string?[] sentences =
         [
-            refused is null || anyAdded ? Format(Strings.BackupImported, added.Lists, added.Catalogs) : null,
+            refused is null || anyAdded ? Strings.BackupImported(added.Lists, added.Catalogs) : null,
             refused,
             databaseFailed ? null : unread,
         ];

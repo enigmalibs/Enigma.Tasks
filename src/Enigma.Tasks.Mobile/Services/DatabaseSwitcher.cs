@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Mobile.Navigation;
 
 namespace Enigma.Tasks.Mobile.Services;
 
@@ -14,6 +15,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     private readonly ISettingsService _settings;
     private readonly IActiveListService _lists;
     private readonly IActiveCatalogService _catalogs;
+    private readonly INavigationService _navigation;
 
     /// <summary>
     /// Initialises a new instance.
@@ -21,15 +23,22 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     /// <param name="settings">Says which database is in use.</param>
     /// <param name="lists">The lists.</param>
     /// <param name="catalogs">The catalogs.</param>
-    public DatabaseSwitcher(ISettingsService settings, IActiveListService lists, IActiveCatalogService catalogs)
+    /// <param name="navigation">Leaves the pages opened on the other database.</param>
+    public DatabaseSwitcher(
+        ISettingsService settings,
+        IActiveListService lists,
+        IActiveCatalogService catalogs,
+        INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(navigation);
 
         _settings = settings;
         _lists = lists;
         _catalogs = catalogs;
+        _navigation = navigation;
     }
 
     /// <inheritdoc />
@@ -46,6 +55,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     public async Task<string?> ReloadAsync(CancellationToken cancellationToken = default)
     {
         Clear();
+        await LeavePagesAsync();
 
         try
         {
@@ -90,6 +100,16 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
         }
 
         return await ReloadAsync(cancellationToken) ?? notRemembered;
+    }
+
+    /// <summary>
+    /// Sends the other tabs back to their first page. A list left open there, or items being picked for
+    /// one, belong to the database just emptied, and would be saved to the one that takes its place.
+    /// </summary>
+    private async Task LeavePagesAsync()
+    {
+        await _navigation.ResetToAsync(ShellPage.Lists);
+        await _navigation.ResetToAsync(ShellPage.Catalogs);
     }
 
     private void Clear()

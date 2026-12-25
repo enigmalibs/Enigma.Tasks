@@ -6,6 +6,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Npgsql;
@@ -47,8 +48,7 @@ public sealed class PostgresDatabase : IListDatabase
     public string UserName
         => _remote.Current?.ProfileName is { } name && Profiles.Check(name) is null
             ? name
-            : throw new ListStorageException(
-                "Enter your name in the settings: it tells your lists from other people's in the remote database.");
+            : throw new ListStorageException(CoreText.NameNeeded);
 
     /// <inheritdoc />
     public async Task<T> UseAsync<T>(
@@ -59,8 +59,7 @@ public sealed class PostgresDatabase : IListDatabase
 
         RemoteDatabaseSettings? settings = _remote.Current;
         string connectionString = await _remote.GetConnectionStringAsync(cancellationToken).ConfigureAwait(false)
-            ?? throw new ListStorageException(
-                "The remote database is not set up, or its password has to be entered again: see the settings.");
+            ?? throw new ListStorageException(CoreText.RemoteNotReady);
 
         try
         {
@@ -148,10 +147,8 @@ public sealed class PostgresDatabase : IListDatabase
     /// <returns>A sentence ready to show, or <see langword="null"/> when the tables can be used.</returns>
     internal static string? CheckVersion(int? version) => version switch
     {
-        null => "This database has no Enigma.Tasks tables yet. Run database/postgresql/create-database.sql on it, then try again.",
+        null => CoreText.TablesMissing,
         SqliteDatabase.SchemaVersion => null,
-        _ => string.Create(
-            CultureInfo.InvariantCulture,
-            $"This database was prepared for another version of Enigma.Tasks (schema {version}; this one needs {SqliteDatabase.SchemaVersion}). Create it again with database/postgresql/create-database.sql."),
+        _ => CoreText.TablesOfAnotherVersion(version.Value, SqliteDatabase.SchemaVersion),
     };
 }

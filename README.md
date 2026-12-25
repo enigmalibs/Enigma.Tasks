@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.0** — the Android application joins the desktop one, both keep their lists in a
-> database that can be shared, and both have a new icon. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.1** — both applications speak English and French, and the Android one has its three main pages in a
+> bar at the bottom and a popup to add an item. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -205,6 +205,7 @@ Nothing is shared from the file on this computer: there is nobody else in it.
   already holds is shown, and cannot be picked twice.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
 - **Refresh** (`F5`, or the arrows on the Lists page) reads the lists again from the database.
+- **Language**, in *Settings*, is English until you choose *Français*, whatever language the computer is in.
 
 ### Keyboard
 
@@ -226,10 +227,11 @@ does, and every icon-only button carries an accessible name.
 The phone application is called **Enigma tasks** and needs Android 7.0 or later. It does what the
 desktop does, laid out for a phone, and follows the phone's dark mode.
 
-- **Lists**, its first page, holds every list with its progress. **+** creates one, and each list's ⋮ menu
-  renames, duplicates, exports or deletes it. The ⋮ menu at the top of the page opens the *Catalogs*, imports
-  lists, and opens the *Settings*.
-- **Catalogs** (in that menu) hold everything you might ever need, such as all you could pack for a
+- **The bar at the bottom** goes to the three main pages, *Lists*, *Catalogs* and *Settings*, from anywhere. Each one
+  stays where you left it; tap it again to go back to its first page.
+- **Lists** holds every list with its progress. **+** creates one, the arrow into a page imports some, and each list's
+  ⋮ menu renames, duplicates, exports or deletes it.
+- **Catalogs** hold everything you might ever need, such as all you could pack for a
   holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
 - **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
   a copy: editing the catalog later never changes it.
@@ -238,7 +240,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
   the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
 
-- **Database**, under ⋮ → *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
+- **Language**, in *Settings*, is English until you choose *Français*, whatever language the phone is in.
+- **Database**, in *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
   database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
   three things as the desktop; everything said in *Remote database* above holds here too. The password is
   encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
@@ -346,7 +349,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 848 tests
+dotnet test --solution Enigma.Tasks.slnx       # 912 tests
 ```
 
 ```

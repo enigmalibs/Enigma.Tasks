@@ -54,8 +54,6 @@ public sealed class ListsPageViewModel : ObservableObject
         NewListFromCatalogCommand = new AsyncRelayCommand(_actions.NewListFromCatalogAsync);
         ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
         RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
-        CatalogsCommand = new AsyncRelayCommand(() => _navigation.PushAsync(ShellPage.Catalogs));
-        SettingsCommand = new AsyncRelayCommand(() => _navigation.PushAsync(ShellPage.Settings));
 
         _lists.EntriesChanged += (_, _) => Rebuild();
         _lists.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();
@@ -93,16 +91,6 @@ public sealed class ListsPageViewModel : ObservableObject
     /// Gets the command that reads the lists again from the database.
     /// </summary>
     public AsyncRelayCommand RefreshCommand { get; }
-
-    /// <summary>
-    /// Gets the command that opens the Catalogs page.
-    /// </summary>
-    public AsyncRelayCommand CatalogsCommand { get; }
-
-    /// <summary>
-    /// Gets the command that opens the Settings page.
-    /// </summary>
-    public AsyncRelayCommand SettingsCommand { get; }
 
     /// <summary>
     /// Opens a list's checklist.

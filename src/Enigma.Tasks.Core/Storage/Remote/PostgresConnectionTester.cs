@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Resources;
 using Npgsql;
 
 namespace Enigma.Tasks.Core.Storage.Remote;
@@ -32,7 +33,7 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
 
                 return new RemoteConnectionResult(
                     RemoteConnectionFailure.None,
-                    $"Connected to PostgreSQL {connection.PostgreSqlVersion}.");
+                    CoreText.Connected(connection.PostgreSqlVersion.ToString()));
             }
         }
         catch (Exception exception) when (exception is NpgsqlException or TimeoutException or SocketException
@@ -62,23 +63,23 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
                 case AuthenticationException:
                     return new RemoteConnectionResult(
                         RemoteConnectionFailure.NotSecure,
-                        "The connection could not be secured: " + current.Message);
+                        CoreText.NotSecure(current.Message));
 
                 case TimeoutException:
                     return new RemoteConnectionResult(
                         RemoteConnectionFailure.TimedOut,
-                        "The server did not answer in time.");
+                        CoreText.TimedOut);
 
                 case SocketException:
                     return new RemoteConnectionResult(
                         RemoteConnectionFailure.Unreachable,
-                        "The server could not be reached. Check the host name, the port and the network.");
+                        CoreText.Unreachable);
             }
         }
 
         return new RemoteConnectionResult(
             RemoteConnectionFailure.Other,
-            "The connection failed: " + exception.Message);
+            CoreText.ConnectionFailed(exception.Message));
     }
 
     /// <summary>
@@ -99,8 +100,8 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
             failure,
             failure switch
             {
-                RemoteConnectionFailure.Rejected => "The server refused this user name or password.",
-                RemoteConnectionFailure.DatabaseNotFound => "The server has no database of that name.",
-                _ => "The server answered: " + serverMessage,
+                RemoteConnectionFailure.Rejected => CoreText.Rejected,
+                RemoteConnectionFailure.DatabaseNotFound => CoreText.DatabaseNotFound,
+                _ => CoreText.ServerAnswered(serverMessage),
             });
 }

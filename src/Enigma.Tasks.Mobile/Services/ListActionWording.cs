@@ -1,3 +1,4 @@
+using System;
 using Enigma.Tasks.Mobile.Resources;
 
 namespace Enigma.Tasks.Mobile.Services;
@@ -12,7 +13,7 @@ namespace Enigma.Tasks.Mobile.Services;
 /// <param name="DeleteFailed">Deleting failed; {0} is why.</param>
 /// <param name="ExportFailed">Exporting failed; {0} is why.</param>
 /// <param name="ImportedOne">One file came in; {0} is its name.</param>
-/// <param name="ImportedMany">Several files came in; {0} is how many.</param>
+/// <param name="ImportedMany">Several files came in; given how many.</param>
 public sealed record ListActionWording(
     string CreateFailed,
     string DuplicateFailed,
@@ -20,12 +21,12 @@ public sealed record ListActionWording(
     string DeleteFailed,
     string ExportFailed,
     string ImportedOne,
-    string ImportedMany)
+    Func<int, string> ImportedMany)
 {
     /// <summary>
-    /// Gets the wording for lists.
+    /// Gets the wording for lists, in the current language.
     /// </summary>
-    public static ListActionWording Lists { get; } = new(
+    public static ListActionWording Lists => new(
         Strings.CreateFailed,
         Strings.DuplicateFailed,
         Strings.RenameFailed,
@@ -35,9 +36,9 @@ public sealed record ListActionWording(
         Strings.ImportedMany);
 
     /// <summary>
-    /// Gets the wording for catalogs.
+    /// Gets the wording for catalogs, in the current language.
     /// </summary>
-    public static ListActionWording Catalogs { get; } = new(
+    public static ListActionWording Catalogs => new(
         Strings.CatalogCreateFailed,
         Strings.CatalogDuplicateFailed,
         Strings.CatalogRenameFailed,

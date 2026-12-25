@@ -25,7 +25,7 @@ public class ListActions : IListActions
     private readonly IActiveListService _lists;
     private readonly INotificationService _notifications;
     private readonly IFilePicker _picker;
-    private readonly ListActionWording _wording;
+    private readonly Func<ListActionWording> _wording;
 
     /// <summary>
     /// Initialises a new instance.
@@ -39,7 +39,7 @@ public class ListActions : IListActions
         IActiveListService lists,
         INotificationService notifications,
         IFilePicker picker)
-        : this(store, lists, notifications, picker, ListActionWording.Lists)
+        : this(store, lists, notifications, picker, () => ListActionWording.Lists)
     {
     }
 
@@ -50,13 +50,13 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about them.</param>
     /// <param name="notifications">Where outcomes are reported.</param>
     /// <param name="picker">The system picker an export or an import goes through.</param>
-    /// <param name="wording">The messages that name what the files are.</param>
+    /// <param name="wording">Gets the messages that name what the files are, in the current language.</param>
     protected ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         INotificationService notifications,
         IFilePicker picker,
-        ListActionWording wording)
+        Func<ListActionWording> wording)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(lists);
@@ -83,7 +83,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(_wording.CreateFailed, exception.Message);
+            Report(_wording().CreateFailed, exception.Message);
 
             return null;
         }
@@ -103,7 +103,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(_wording.CreateFailed, exception.Message);
+            Report(_wording().CreateFailed, exception.Message);
 
             return null;
         }
@@ -124,7 +124,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(_wording.DuplicateFailed, exception.Message);
+            Report(_wording().DuplicateFailed, exception.Message);
 
             return null;
         }
@@ -157,7 +157,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(_wording.RenameFailed, exception.Message);
+            Report(_wording().RenameFailed, exception.Message);
 
             return false;
         }
@@ -187,7 +187,7 @@ public class ListActions : IListActions
             }
             else
             {
-                Report(_wording.DeleteFailed, exception.Message);
+                Report(_wording().DeleteFailed, exception.Message);
             }
 
             return false;
@@ -226,7 +226,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(_wording.ExportFailed, exception.Message);
+            Report(_wording().ExportFailed, exception.Message);
 
             return false;
         }
@@ -243,7 +243,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.ImportRefused, Strings.ImportPickerTitle, exception.Message);
+            Report(Strings.PickFailed, exception.Message);
 
             return [];
         }
@@ -358,11 +358,11 @@ public class ListActions : IListActions
 
         if (imported.Count == 1)
         {
-            lines.Add(Format(_wording.ImportedOne, imported[0].List.Name));
+            lines.Add(Format(_wording().ImportedOne, imported[0].List.Name));
         }
         else if (imported.Count > 1)
         {
-            lines.Add(Format(_wording.ImportedMany, imported.Count.ToString(CultureInfo.CurrentCulture)));
+            lines.Add(_wording().ImportedMany(imported.Count));
         }
 
         if (refused.Count == 1)
@@ -371,7 +371,7 @@ public class ListActions : IListActions
         }
         else if (refused.Count > 1)
         {
-            lines.Add(Format(Strings.ImportRefusedMany, refused.Count.ToString(CultureInfo.CurrentCulture)));
+            lines.Add(Strings.ImportRefusedMany(refused.Count));
         }
 
         if (lines.Count > 0)

@@ -3,17 +3,19 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Threading;
+using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.ViewModels;
 
 namespace Enigma.Tasks.Mobile.Views;
 
 /// <summary>
-/// The root of every activity: the navigation stack, the snackbar and the dialog overlay.
+/// The root of every activity: the tabs and their pages, the snackbar and the dialog overlay.
 /// </summary>
 public partial class ShellView : UserControl
 {
     private IInsetsManager? _insets;
+    private IInputPane? _keyboard;
     private DialogService? _dialog;
 
     /// <summary>
@@ -22,7 +24,7 @@ public partial class ShellView : UserControl
     public ShellView() => InitializeComponent();
 
     /// <summary>
-    /// Gets the control the navigation stack is hosted in.
+    /// Gets the control the tabs and their pages are hosted in.
     /// </summary>
     public PageNavigationHost NavigationHost => Host;
 
@@ -31,7 +33,9 @@ public partial class ShellView : UserControl
     {
         base.OnAttachedToVisualTree(e);
 
-        _insets = TopLevel.GetTopLevel(this)?.InsetsManager;
+        TopLevel? topLevel = TopLevel.GetTopLevel(this);
+        _insets = topLevel?.InsetsManager;
+        _keyboard = topLevel?.InputPane;
 
         if (_insets is not null)
         {
@@ -40,8 +44,14 @@ public partial class ShellView : UserControl
             // system reserves the strip *and* the bar adds the inset again — a bar twice as tall.
             _insets.DisplayEdgeToEdgePreference = true;
             _insets.SafeAreaChanged += OnSafeAreaChanged;
-            OverlayLayer.Margin = _insets.SafeAreaPadding;
         }
+
+        if (_keyboard is not null)
+        {
+            _keyboard.StateChanged += OnKeyboardStateChanged;
+        }
+
+        ReadInsets();
     }
 
     /// <inheritdoc />
@@ -53,7 +63,21 @@ public partial class ShellView : UserControl
             _insets = null;
         }
 
+        if (_keyboard is not null)
+        {
+            _keyboard.StateChanged -= OnKeyboardStateChanged;
+            _keyboard = null;
+        }
+
         base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+
+        ReadInsets();
     }
 
     /// <inheritdoc />
@@ -74,8 +98,39 @@ public partial class ShellView : UserControl
         base.OnDataContextChanged(e);
     }
 
-    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)
-        => OverlayLayer.Margin = e.SafeAreaPadding;
+    /// <summary>
+    /// Moves what is drawn over the pages, and the pages, out of the way of the system's strips and of the
+    /// keyboard.
+    /// </summary>
+    /// <param name="insets">Where they are.</param>
+    internal void ApplyInsets(KeyboardInsets insets)
+    {
+        // The scrim keeps the whole window, whatever is slid over it.
+        DialogScrim.Padding = insets.Overlay;
+        SnackbarLayer.Margin = insets.Overlay;
+        (NavigationHost.Page as ShellTabbedPage)?.MakeRoomFor(insets);
+
+        if (insets.Covered > 0)
+        {
+            // Once the layout has given the box its new place.
+            Dispatcher.UIThread.Post(
+                () => (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as TextBox)?.BringIntoView(),
+                DispatcherPriority.Loaded);
+        }
+    }
+
+    private void ReadInsets()
+    {
+        if (_insets is not null)
+        {
+            ApplyInsets(KeyboardInsets.From(_insets.SafeAreaPadding, Bounds.Height, _keyboard?.OccludedRect ?? default));
+        }
+    }
+
+    // A keyboard that changes height without sliding only shows here: Android sends all the insets again.
+    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => ReadInsets();
+
+    private void OnKeyboardStateChanged(object? sender, InputPaneStateEventArgs e) => ReadInsets();
 
     /// <summary>
     /// Puts the cursor in a prompt's box as it opens, text selected, so the keyboard comes up and the
