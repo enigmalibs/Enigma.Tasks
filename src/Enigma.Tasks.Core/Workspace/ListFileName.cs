@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Workspace;
 
@@ -23,11 +24,6 @@ public static class ListFileName
     /// The extension of an exported Markdown list.
     /// </summary>
     public const string MarkdownExtension = ".md";
-
-    /// <summary>
-    /// What a list with no usable name is called.
-    /// </summary>
-    private const string Fallback = "list";
 
     /// <summary>
     /// Suggests a file name for a list.
@@ -74,6 +70,6 @@ public static class ListFileName
             }
         }
 
-        return builder.Length == 0 ? Fallback : builder.ToString();
+        return builder.Length == 0 ? CoreText.FallbackFileName : builder.ToString();
     }
 }

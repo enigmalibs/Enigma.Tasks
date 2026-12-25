@@ -1,6 +1,6 @@
 # FEATURE-9793 — English and French
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-25-phone-tabs-french
@@ -41,7 +41,7 @@ number the run prints.
 ## PHASE01 — Language setting and Core texts
 
 **Branch:** `feature/feature-9793-phase01-core`
-**Status:** TODO
+**Status:** DONE
 
 1. `Localization/AppLanguage.cs` and `Localization/Localizer.cs`: the current language, the choice between two texts, and
    between singular and plural.

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Resources;
 using Microsoft.Data.Sqlite;
 
 namespace Enigma.Tasks.Core.Storage.Sqlite;
@@ -208,9 +209,7 @@ public sealed class SqliteDatabase : IListDatabase
 
             if (found > SchemaVersion)
             {
-                throw new ListStorageException(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"The database \"{Path}\" was written by a newer version of the application (schema {found}; this one reads up to {SchemaVersion})."));
+                throw new ListStorageException(CoreText.DatabaseTooNew(Path, found, SchemaVersion));
             }
 
             if (found is > 0 and < SchemaVersion)
@@ -272,7 +271,7 @@ public sealed class SqliteDatabase : IListDatabase
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new ListStorageException(
-                $"The database \"{Path}\" was made by an earlier version and could not be set aside: {exception.Message}",
+                CoreText.DatabaseNotSetAside(Path, exception.Message),
                 exception);
         }
     }
@@ -301,9 +300,8 @@ public sealed class SqliteDatabase : IListDatabase
     private string Describe(SqliteException exception)
         => exception.SqliteErrorCode switch
         {
-            SQLitePCL.raw.SQLITE_NOTADB => $"\"{Path}\" is not a database this application can read.",
-            SQLitePCL.raw.SQLITE_BUSY or SQLitePCL.raw.SQLITE_LOCKED
-                => $"The database \"{Path}\" is in use by another program.",
-            _ => $"The database \"{Path}\" could not be used: {exception.Message}",
+            SQLitePCL.raw.SQLITE_NOTADB => CoreText.NotADatabase(Path),
+            SQLitePCL.raw.SQLITE_BUSY or SQLitePCL.raw.SQLITE_LOCKED => CoreText.DatabaseBusy(Path),
+            _ => CoreText.DatabaseUnusable(Path, exception.Message),
         };
 }

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
 
@@ -87,9 +87,7 @@ public sealed class BackupService : IBackupService
             throw new ListValidationException(new ListValidationError(
                 "backup-too-large",
                 string.Empty,
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"This file is too large to be a backup (more than {BackupFile.MaxBytes / (1024 * 1024)} MB).")));
+                CoreText.BackupTooLarge(BackupFile.MaxBytes / (1024 * 1024))));
         }
 
         // The whole file is understood before anything is added.

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -8,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 
@@ -121,12 +121,12 @@ public class WorkspaceStore : IWorkspaceStore
 
                 case UpdateResult.Changed:
                     throw new ListChangedElsewhereException(
-                        $"Someone else changed \"{list.Name}\" in the meantime, so your last change was not saved.",
+                        CoreText.ChangedElsewhere(list.Name),
                         isGone: false);
 
                 default:
                     throw new ListChangedElsewhereException(
-                        $"\"{list.Name}\" is not there any more: it was deleted, or is no longer shared with you.",
+                        CoreText.GoneElsewhere(list.Name),
                         isGone: true);
             }
         }
@@ -198,7 +198,7 @@ public class WorkspaceStore : IWorkspaceStore
         ArgumentNullException.ThrowIfNull(entry);
 
         TaskList copy = _operations.Clone(entry.List, withNewIds: true);
-        copy.Name = entry.List.Name + " (copy)";
+        copy.Name = CoreText.CopyOf(entry.List.Name);
 
         return AddAsync(copy, cancellationToken);
     }
@@ -299,7 +299,5 @@ public class WorkspaceStore : IWorkspaceStore
             ?? throw new ListValidationException(new ListValidationError(
                 "file-too-large",
                 string.Empty,
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"This file is too large to be a list (more than {MaxImportBytes / (1024 * 1024)} MB).")));
+                CoreText.ListTooLarge(MaxImportBytes / (1024 * 1024))));
 }

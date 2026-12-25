@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Serialization;
 
@@ -122,8 +123,7 @@ public sealed partial class MarkdownListSerializer
             throw new ListValidationException(new ListValidationError(
                 "empty-markdown",
                 string.Empty,
-                "No list found in this text. Expected \"# Title\", \"## Category\" " +
-                "and \"- [ ] item\"."));
+                CoreText.EmptyMarkdown));
         }
 
         TaskList list = _operations.CreateList(name);

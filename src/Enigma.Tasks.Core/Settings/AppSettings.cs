@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Enigma.Tasks.Core.Localization;
 
 namespace Enigma.Tasks.Core.Settings;
 
@@ -21,6 +22,12 @@ public sealed record AppSettings
     /// system" would leave the window with no colours at all.
     /// </remarks>
     public ThemePreference Theme { get; init; } = ThemePreference.Dark;
+
+    /// <summary>
+    /// Gets the language the application speaks: English until the user says otherwise, whatever the
+    /// system's is.
+    /// </summary>
+    public AppLanguage Language { get; init; } = AppLanguage.English;
 
     /// <summary>
     /// Gets the folder version 1 kept its list files in. Only read, to import them.
