@@ -1,6 +1,6 @@
 # FEATURE-716A — Release 3.2.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-716a-release-3-2-0`
 **Run:** feature/2026-12-25-capital-first-letter

@@ -1,3 +1,22 @@
+# Enigma.Tasks v3.2.0 Release Notes
+
+On the phone, what you add starts with a capital letter. The desktop application is the same as in 3.1.0.
+
+## New Features
+
+- **The phone's keyboard opens in capitals when you name something**: an item, a category, a list or a catalog, new or
+  renamed. It goes back to lowercase after the first letter. For a name that starts with a small letter, tap shift first.
+
+## Dependencies
+
+- None changed. Avalonia 12.2, Enigma.Avalonia.Desktop 1.3 and the .NET 11 packages are held back for a release of their
+  own.
+
+## Compatibility
+
+- Lists, catalogs, databases and exported files are the same as in 3.1. The names you already have are not changed.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+
 # Enigma.Tasks v3.1.0 Release Notes
 
 Both applications speak French as well as English, and the Android one is easier to move around in and to type in.
