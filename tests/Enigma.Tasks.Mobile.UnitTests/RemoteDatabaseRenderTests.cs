@@ -38,7 +38,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             window.Show();
             await app.Get<ShellViewModel>().InitializeAsync();
 
-            await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
             window.UpdateLayout();
             SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
             Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));

@@ -149,6 +149,60 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void ATapOnTheTabThatIsShown_GoesBackToItsFirstPage()
+    {
+        using TempApp app = new();
+        app.AddList(TestLists.ReadJudithJson());
+
+        fixture.RunAsync(async () =>
+        {
+            (Window window, ShellView shell) = await ShowAsync(app);
+            await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
+
+            Tap(window, ShellTab.Lists);
+            await SettleAsync(window, shell);
+
+            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+
+            window.Close();
+        });
+    }
+
+    /// <summary>
+    /// Two taps this close arrive as a double tap.
+    /// </summary>
+    [Theory]
+    [InlineData(ShellTab.Lists, ShellTab.Catalogs)]
+    [InlineData(ShellTab.Catalogs, ShellTab.Lists)]
+    public void TwoQuickTapsOnAnotherTab_ShowItThenItsFirstPage(ShellTab tab, ShellTab other)
+    {
+        using TempApp app = new();
+        app.AddList(TestLists.ReadJudithJson());
+        app.AddCatalog(CatalogsPageViewModelTests.Holidays);
+
+        fixture.RunAsync(async () =>
+        {
+            (Window window, ShellView shell) = await ShowAsync(app);
+            await app.Get<CatalogsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
+            await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
+            shell.Tabs.SelectedIndex = (int)other;
+
+            // The first tap only shows the tab, where it was left.
+            Tap(window, tab);
+            await SettleAsync(window, shell);
+            Assert.Equal((tab, 2), (shell.Tabs.SelectedTab, shell.Stack.StackDepth));
+
+            Tap(window, tab);
+            await SettleAsync(window, shell);
+            Assert.Equal((tab, 1), (shell.Tabs.SelectedTab, shell.Stack.StackDepth));
+            Assert.True(Shown(shell).IsEffectivelyVisible);
+            Assert.Equal(2, shell.Tabs.StackOf(other).StackDepth);
+
+            window.Close();
+        });
+    }
+
+    [Fact]
     public void Back_ClosesADialog_ThenThePage_ThenTheTab_ThenTheApplication()
     {
         using TempApp app = new();
@@ -318,15 +372,22 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     {
         RoutedEventArgs pressed = new(TopLevel.BackRequestedEvent);
         window.RaiseEvent(pressed);
+        await SettleAsync(window, shell);
 
+        return pressed.Handled;
+    }
+
+    /// <summary>
+    /// Waits for the page sliding in or out to have arrived.
+    /// </summary>
+    private static async Task SettleAsync(Window window, ShellView shell)
+    {
         while (shell.Stack.IsNavigating)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(5));
         }
 
         window.UpdateLayout();
-
-        return pressed.Handled;
     }
 
     private static Rect BoundsIn(Window window, Visual visual)

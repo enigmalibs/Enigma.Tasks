@@ -1,6 +1,6 @@
 # FEATURE-AB63 — Phone: tabs at the bottom
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-25-phone-tabs-french
@@ -62,7 +62,7 @@ shows its page; an open list is still open after a look at Settings, and closed 
 ## PHASE02 — Lighter menus, tap again to go back
 
 **Branch:** `feature/feature-ab63-phase02-menus`
-**Status:** TODO
+**Status:** DONE
 
 1. `ShellTabbedPage`: a tap on the current tab goes back to its first page.
 2. `ListsPage`: the ⋮ menu only held one thing more, *Import lists*. Catalogs and Settings leave it, and

@@ -83,16 +83,6 @@ public sealed class ListsPageViewModelTests
     }
 
     [Fact]
-    public async Task Catalogs_OpensTheCatalogsPage()
-    {
-        using TempApp app = new(RecordingNavigation.Register);
-
-        await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
-
-        Assert.Equal([ShellPage.Catalogs], ((RecordingNavigation)app.Get<INavigationService>()).Pushed);
-    }
-
-    [Fact]
     public async Task NewList_Cancelled_CreatesNothing()
     {
         using TempApp app = new(RecordingNavigation.Register);

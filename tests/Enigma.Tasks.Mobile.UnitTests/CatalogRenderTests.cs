@@ -18,18 +18,18 @@ using Xunit;
 namespace Enigma.Tasks.Mobile.UnitTests;
 
 /// <summary>
-/// The catalog screens as a phone shows them: the Lists page's way in, the Catalogs page and the
+/// The catalog screens as a phone shows them: the Lists page's top bar, the Catalogs page and the
 /// catalog editor, rendered off-screen in the real shell.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
 {
     /// <summary>
-    /// The Lists page's top bar: + · Refresh · ⋮, each with a name a screen reader can say, and the rest in
-    /// the ⋮ menu, each entry bound to the page's command.
+    /// The Lists page's top bar, the same as the Catalogs page's: Import · + · Refresh, each with a name a
+    /// screen reader can say.
     /// </summary>
     [Fact]
-    public void ListsTopBar_ReachesTheCatalogsTheImportAndTheSettingsFromItsMenu()
+    public void ListsTopBar_HasTheSameButtonsAsTheCatalogsOne()
     {
         using TempApp app = new();
 
@@ -39,22 +39,12 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
             StackPanel bar = shell.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "CommandBar");
             Button[] buttons = [.. bar.Children.OfType<Button>()];
-
-            Assert.Equal(["NewListButton", "RefreshButton", "MoreButton"], buttons.Select(button => button.Name));
-            Assert.Equal(["New list", "Refresh", "More actions"], buttons.Select(AutomationProperties.GetName));
             ListsPageViewModel lists = app.Get<ListsPageViewModel>();
-            Assert.Same(lists.RefreshCommand, buttons[1].Command);
 
-            // Opened as a tap opens it: the entries take the button's data context only then.
-            MenuFlyout menu = Assert.IsType<MenuFlyout>(buttons[2].Flyout);
-            menu.ShowAt(buttons[2]);
-            window.UpdateLayout();
-            MenuItem[] entries = [.. menu.Items.OfType<MenuItem>()];
-            Assert.Equal(["Catalogs", "Import lists", "Settings"], entries.Select(entry => entry.Header));
-            Assert.Same(lists.CatalogsCommand, entries[0].Command);
-            Assert.Same(lists.ImportCommand, entries[1].Command);
-            Assert.Same(lists.SettingsCommand, entries[2].Command);
-            menu.Hide();
+            Assert.Equal(["ImportButton", "NewListButton", "RefreshButton"], buttons.Select(button => button.Name));
+            Assert.Equal(["Import lists", "New list", "Refresh"], buttons.Select(AutomationProperties.GetName));
+            Assert.Same(lists.ImportCommand, buttons[0].Command);
+            Assert.Same(lists.RefreshCommand, buttons[2].Command);
 
             window.Close();
         });
@@ -68,7 +58,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
         fixture.RunAsync(async () =>
         {
             (Window window, ShellView shell) = await ShowAsync(app);
-            await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
             window.UpdateLayout();
 
             CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
@@ -91,7 +81,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
         fixture.RunAsync(async () =>
         {
             (Window window, ShellView shell) = await ShowAsync(app);
-            await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
             window.UpdateLayout();
 
             CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
@@ -183,7 +173,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
     private static async Task<(Window Window, CatalogPage Page)> OpenHolidaysAsync(TempApp app)
     {
         (Window window, ShellView shell) = await ShowAsync(app);
-        await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
+        await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
         await app.Get<CatalogsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
         window.UpdateLayout();
 

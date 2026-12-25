@@ -2,6 +2,9 @@ using System;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace Enigma.Tasks.Mobile.Navigation;
 
@@ -12,12 +15,14 @@ namespace Enigma.Tasks.Mobile.Navigation;
 /// <remarks>
 /// Back on Android closes whatever is on top. Here that is an open dialog, which is drawn over the pages
 /// and is on no stack; then the page above a tab's first one; then the tab itself, unless it is the one
-/// the application starts on, which is left with the application.
+/// the application starts on, which is left with the application. A tap on the tab that is shown goes back
+/// to its first page.
 /// </remarks>
 public sealed class ShellTabbedPage : TabbedPage
 {
     private readonly Func<bool> _closeOverlay;
     private readonly NavigationPage[] _stacks;
+    private ShellTab _shownAtPress;
 
     /// <summary>
     /// Initialises a new instance.
@@ -39,6 +44,12 @@ public sealed class ShellTabbedPage : TabbedPage
         // A TabbedPage takes the focus, for its keyboard shortcuts: a tap beside a text box would then
         // close the keyboard.
         Focusable = false;
+
+        AddHandler(PointerPressedEvent, OnPointerPressing, RoutingStrategies.Tunnel);
+        AddHandler(TappedEvent, OnTapped);
+
+        // The second of two quick taps, one to show the tab and one to go back to its first page.
+        AddHandler(DoubleTappedEvent, OnTapped);
     }
 
     /// <summary>
@@ -97,5 +108,20 @@ public sealed class ShellTabbedPage : TabbedPage
         SelectedTab = ShellTab.Lists;
 
         return true;
+    }
+
+    /// <summary>
+    /// Remembers which tab was shown before the finger went down: by the time a tap is over, the tab it hit
+    /// is the one that is shown.
+    /// </summary>
+    private void OnPointerPressing(object? sender, PointerPressedEventArgs e) => _shownAtPress = SelectedTab;
+
+    private void OnTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source &&
+            source.FindAncestorOfType<TabItem>(includeSelf: true)?.Content == StackOf(_shownAtPress))
+        {
+            _ = StackOf(_shownAtPress).PopToRootAsync();
+        }
     }
 }

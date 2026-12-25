@@ -63,7 +63,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             Window window = new() { Width = 400, Height = 800, Content = shell };
             window.Show();
             await app.Get<ShellViewModel>().InitializeAsync();
-            await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
             window.UpdateLayout();
 
             SettingsPage page = Assert.IsType<SettingsPage>(shell.Stack.NavigationStack[^1]);
