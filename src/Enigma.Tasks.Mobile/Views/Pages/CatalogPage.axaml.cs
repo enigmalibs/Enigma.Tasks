@@ -1,6 +1,5 @@
 using System;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 
 namespace Enigma.Tasks.Mobile.Views.Pages;
 
@@ -24,11 +23,4 @@ public partial class CatalogPage : ContentPage
         base.OnDataContextChanged(e);
         CommandBar.DataContext = DataContext;
     }
-
-    /// <summary>
-    /// Puts the cursor back in the quick-add box whose "+" was tapped.
-    /// </summary>
-    /// <param name="sender">The "+" button.</param>
-    /// <param name="e">The event data.</param>
-    private void OnQuickAddClick(object? sender, RoutedEventArgs e) => QuickAddFocus.Restore(sender);
 }

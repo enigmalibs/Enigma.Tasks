@@ -153,8 +153,8 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
-    /// The checklist as a phone shows it: rows to tick, and in edit mode the menus and the quick-add
-    /// boxes, with the navigation bar's toggle bound to the page's edit mode.
+    /// The checklist as a phone shows it: rows to tick, and in edit mode the menus and the buttons
+    /// that add an item, with the navigation bar's toggle bound to the page's edit mode.
     /// </summary>
     [Fact]
     public void ChecklistPage_ShowsItsEditControlsOnlyInEditMode()
@@ -175,15 +175,19 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             ToggleButton toggle = shell.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "EditToggle");
 
             Assert.Contains(page.GetVisualDescendants().OfType<CheckBox>(), box => box.IsChecked == true);
-            Assert.DoesNotContain(page.GetVisualDescendants().OfType<TextBox>(), box => box.IsEffectivelyVisible);
+            Assert.Equal(0, CountAddButtons());
 
             toggle.IsChecked = true;
             window.UpdateLayout();
 
             Assert.True(app.Get<ChecklistPageViewModel>().IsEditing);
-            Assert.Contains(page.GetVisualDescendants().OfType<TextBox>(), box => box.IsEffectivelyVisible);
+            Assert.Equal(app.Get<ChecklistPageViewModel>().Categories.Count, CountAddButtons());
+            Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
 
             window.Close();
+
+            int CountAddButtons() => page.GetVisualDescendants().OfType<Button>()
+                .Count(button => button.IsEffectivelyVisible && button.DataContext is CategoryCardViewModel card && button.Command == card.AddItemCommand);
         });
     }
 

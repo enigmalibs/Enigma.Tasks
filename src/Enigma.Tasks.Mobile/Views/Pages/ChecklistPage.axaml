@@ -186,27 +186,17 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- Quick add: type, press Enter or tap "+", type the next one — the box keeps its
-                         focus. The "+" never takes the focus itself, so a tap leaves the cursor and the
-                         phone's keyboard where they are. -->
-                    <Grid ColumnDefinitions="*,Auto" Margin="4,6,0,0" IsVisible="{Binding Page.IsEditing}">
-                      <TextBox Classes="quickadd"
-                               Text="{Binding QuickAddText, Mode=TwoWay}"
-                               PlaceholderText="{x:Static res:Strings.ItemPlaceholder}"
-                               TextInputOptions.ReturnKeyType="Next">
-                        <TextBox.KeyBindings>
-                          <KeyBinding Gesture="Enter" Command="{Binding AddItemCommand}" />
-                        </TextBox.KeyBindings>
-                      </TextBox>
-                      <Button Grid.Column="1"
-                              Classes="icon"
-                              Focusable="False"
-                              Command="{Binding AddItemCommand}"
-                              Click="OnQuickAddClick"
-                              AutomationProperties.Name="{x:Static res:Strings.AddItem}">
-                        <ei:Icon Kind="Plus" Size="{StaticResource IconSizeMedium}" />
-                      </Button>
-                    </Grid>
+                    <Button Classes="outline"
+                            HorizontalAlignment="Stretch"
+                            Margin="4,6,0,0"
+                            IsVisible="{Binding Page.IsEditing}"
+                            Command="{Binding AddItemCommand}"
+                            AutomationProperties.Name="{Binding AddItemLabel}">
+                      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static res:Strings.AddItem}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
                   </StackPanel>
 
                 </StackPanel>

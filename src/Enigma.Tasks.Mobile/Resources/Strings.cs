@@ -133,11 +133,14 @@ public static class Strings
     /// <summary>The title of the dialog that renames an item.</summary>
     public const string RenameItemTitle = "Rename the item";
 
-    /// <summary>The placeholder of an item box.</summary>
-    public const string ItemPlaceholder = "Add an item";
+    /// <summary>The placeholder of an item-name box.</summary>
+    public const string ItemPlaceholder = "Item name";
 
-    /// <summary>The accessible name of the quick-add button.</summary>
-    public const string AddItem = "Add the item";
+    /// <summary>The button that adds an item to a category.</summary>
+    public const string AddItem = "Add an item";
+
+    /// <summary>The accessible name of that button, and the title of the dialog it opens; the category's name goes in.</summary>
+    public const string AddItemTo = "Add an item to {0}";
 
     /// <summary>The menu entry that moves something up.</summary>
     public const string MoveUp = "Move up";

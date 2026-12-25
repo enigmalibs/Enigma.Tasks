@@ -4,8 +4,6 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
-using Avalonia.Input;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -100,7 +98,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
     /// <summary>
     /// The editor is the Checklist page's edit mode with nothing to tick: no checkbox, no progress,
-    /// and every row's menu and trash, every card's quick add, showing from the start.
+    /// and every row's menu and trash, every card's button to add an item, showing from the start.
     /// </summary>
     [Fact]
     public void CatalogEditor_ShowsRowsWithoutACheckbox_AndItsEditingControlsFromTheStart()
@@ -118,42 +116,13 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(["Passport", "Socks", "Shirts"], page.GetVisualDescendants().OfType<TextBlock>()
                 .Where(text => text.Classes.Contains("catalogitem") && text.IsEffectivelyVisible)
                 .Select(text => text.Text));
-            Assert.Equal(2, page.GetVisualDescendants().OfType<TextBox>().Count(box => box.Classes.Contains("quickadd") && box.IsEffectivelyVisible));
+            Assert.Equal(["Add an item to Papers", "Add an item to Clothes"], page.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.IsEffectivelyVisible && button.DataContext is CategoryCardViewModel card && button.Command == card.AddItemCommand)
+                .Select(AutomationProperties.GetName));
+            Assert.Empty(page.GetVisualDescendants().OfType<TextBox>());
             Assert.Contains(page.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && AutomationProperties.GetName(button) == "Actions for Socks");
             Assert.Contains(page.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && AutomationProperties.GetName(button) == "Delete Socks");
             Assert.Contains(page.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && AutomationProperties.GetName(button) == "Actions for Clothes");
-
-            window.Close();
-        });
-    }
-
-    /// <summary>
-    /// The FEATURE-055A behaviour on the catalog editor: tap "+" the way a finger does, and the item
-    /// goes in with the cursor still in the box.
-    /// </summary>
-    [Fact]
-    public void CatalogEditor_TappingPlus_AddsTheItemAndKeepsTheFocusInTheBox()
-    {
-        using TempApp app = new();
-        app.AddCatalog(CatalogsPageViewModelTests.Holidays);
-
-        fixture.RunAsync(async () =>
-        {
-            (Window window, CatalogPage page) = await OpenHolidaysAsync(app);
-            CategoryCardViewModel clothes = app.Get<CatalogPageViewModel>().Categories[1];
-            TextBox box = page.GetVisualDescendants().OfType<TextBox>().Where(text => text.Classes.Contains("quickadd")).ElementAt(1);
-            Button plus = ((Panel)box.Parent!).Children.OfType<Button>().Single();
-
-            box.Focus();
-            window.KeyTextInput("Jumper");
-            Point centre = plus.TranslatePoint(new Point(plus.Bounds.Width / 2, plus.Bounds.Height / 2), window)!.Value;
-            window.MouseDown(centre, MouseButton.Left);
-            window.MouseUp(centre, MouseButton.Left);
-            window.UpdateLayout();
-
-            Assert.Equal("Jumper", clothes.Items[^1].Text);
-            Assert.Equal(string.Empty, box.Text);
-            Assert.Same(box, window.FocusManager!.GetFocusedElement());
 
             window.Close();
         });

@@ -290,12 +290,6 @@
     <Setter Property="Background" Value="{DynamicResource EnigmaPressedBrush}" />
   </Style>
 
-  <!-- The quick-add box: a thumb's height, so it is as easy to hit as the rows above it. -->
-  <Style Selector="TextBox.quickadd">
-    <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-
   <!-- A form's box, as easy to hit as the buttons around it. -->
   <Style Selector="TextBox.field">
     <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />

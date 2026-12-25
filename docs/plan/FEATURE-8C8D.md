@@ -1,6 +1,6 @@
 # FEATURE-8C8D — Phone: add items in a popup
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-25-phone-tabs-french
@@ -51,7 +51,7 @@ fully visible while typing. Closing the keyboard puts everything back.
 ## PHASE02 — A button and a popup to add an item
 
 **Branch:** `feature/feature-8c8d-phase02-add-popup`
-**Status:** TODO
+**Status:** DONE
 
 1. `CategoryCardViewModel.AddItemCommand` asks for the name with `PromptAsync`, then adds the item. `QuickAddText` goes.
 2. `ChecklistPage` and `CatalogPage`: the button replaces the box. `QuickAddFocus` and the `quickadd` style go.
