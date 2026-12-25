@@ -274,6 +274,15 @@ public static class Strings
     /// <summary>The dark theme choice.</summary>
     public static string ThemeDark => Text("Dark", "Sombre");
 
+    /// <summary>The language section's title.</summary>
+    public static string LanguageSection => Text("Language", "Langue");
+
+    /// <summary>The English language, in English whatever the current one: whoever needs it can read it.</summary>
+    public const string English = "English";
+
+    /// <summary>The French language, in French whatever the current one.</summary>
+    public const string French = "Français";
+
     /// <summary>The database section's title.</summary>
     public static string DatabaseSection => Text("Database", "Base de données");
 
@@ -659,6 +668,19 @@ public static class Strings
 
     /// <summary>The message when a list could not be left; {0} is the list, {1} why.</summary>
     public static string LeaveFailed => Text("\"{0}\" could not be left: {1}", "« {0} » n’a pas pu être quitté : {1}");
+
+    /* ------------------------------------------------------- over a text box */
+
+    // What Avalonia offers over a selection, in English unless it is told otherwise.
+
+    /// <summary>Cuts the selected text.</summary>
+    public static string CutText => Text("Cut", "Couper");
+
+    /// <summary>Copies the selected text.</summary>
+    public static string CopyText => Text("Copy", "Copier");
+
+    /// <summary>Pastes the clipboard's text.</summary>
+    public static string PasteText => Text("Paste", "Coller");
 
     /* ------------------------------------------------------- the phone's keystore */
 

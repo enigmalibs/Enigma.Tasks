@@ -8,13 +8,14 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.DependencyInjection;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.Views;
-using Enigma.Tasks.Core.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -124,7 +125,15 @@ public partial class App : Application
         ShellView shell = services.GetRequiredService<ShellView>();
 
         shell.DataContext = viewModel;
-        shell.NavigationHost.Page = services.GetRequiredService<INavigationService>().CreateRoot();
+        INavigationService navigation = services.GetRequiredService<INavigationService>();
+        shell.NavigationHost.Page = navigation.CreateRoot();
+
+        // A page reads its texts when it is built, so another language takes new pages. Only a shell on
+        // screen listens: the settings outlive an activity, and would keep its shell alive.
+        ISettingsService settings = services.GetRequiredService<ISettingsService>();
+        AppLanguage language = Localizer.Current;
+        shell.AttachedToVisualTree += (_, _) => settings.Changed += OnSettingsChanged;
+        shell.DetachedFromVisualTree += (_, _) => settings.Changed -= OnSettingsChanged;
 
         // The system file picker belongs to the activity's top level, which exists only once the
         // shell is on screen — and a re-created activity brings a new one.
@@ -142,6 +151,34 @@ public partial class App : Application
         _ = viewModel.InitializeAsync(settingsWarning);
 
         return shell;
+
+        // Raised on whichever thread wrote the file.
+        void OnSettingsChanged(object? sender, SettingsChangedEventArgs e) => Dispatcher.UIThread.Post(() =>
+        {
+            if (e.Settings.Language != language)
+            {
+                language = e.Settings.Language;
+                ApplyLanguage(language);
+                shell.NavigationHost.Page = CreatePagesAgain(shell, navigation);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Puts the chosen language on everything built from now on. The caller is on the UI thread.
+    /// </summary>
+    /// <param name="language">What the user chose.</param>
+    internal static void ApplyLanguage(AppLanguage language)
+    {
+        Localizer.Current = language;
+
+        if (Current is { } application)
+        {
+            // Fluent's own texts, which it reads from the resources.
+            application.Resources["StringTextFlyoutCutText"] = Strings.CutText;
+            application.Resources["StringTextFlyoutCopyText"] = Strings.CopyText;
+            application.Resources["StringTextFlyoutPasteText"] = Strings.PasteText;
+        }
     }
 
     /// <summary>
@@ -226,6 +263,18 @@ public partial class App : Application
             : ThemeVariant.Light;
     }
 
+    /// <summary>
+    /// Builds the tabs again, with the same one shown: the one the language was changed on.
+    /// </summary>
+    private static ShellTabbedPage CreatePagesAgain(ShellView shell, INavigationService navigation)
+    {
+        ShellTab shown = (shell.NavigationHost.Page as ShellTabbedPage)?.SelectedTab ?? ShellTab.Lists;
+        ShellTabbedPage pages = navigation.CreateRoot();
+        pages.SelectedTab = shown;
+
+        return pages;
+    }
+
     private IServiceProvider Start()
     {
         IHost host = BuildHost();
@@ -234,11 +283,12 @@ public partial class App : Application
 
         IServiceProvider services = host.Services;
 
-        // Before the first view: the theme is a preference, and a screen that paints dark and then
-        // flips to light is a worse first impression than one that starts right. The file is a few
+        // Before the first view: the theme and the language are preferences, and a screen that paints dark
+        // and then flips to light is a worse first impression than one that starts right. The file is a few
         // hundred bytes, and the service never resumes on this thread, so blocking cannot deadlock.
         ISettingsService settings = services.GetRequiredService<ISettingsService>();
         _settingsWarning = settings.LoadAsync().GetAwaiter().GetResult();
+        ApplyLanguage(settings.Current.Language);
         ObserveTheme(settings);
 
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)

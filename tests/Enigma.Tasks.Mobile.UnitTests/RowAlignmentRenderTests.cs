@@ -53,7 +53,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
-    public void ThemeChoices_CentreTheCircleOnTheLabel()
+    public void ThemeAndLanguageChoices_CentreTheCircleOnTheLabel()
     {
         using TempApp app = new();
 
@@ -69,7 +69,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             SettingsPage page = Assert.IsType<SettingsPage>(shell.Stack.NavigationStack[^1]);
             RadioButton[] choices = [.. page.GetVisualDescendants().OfType<RadioButton>().Where(radio => radio.Classes.Contains("setting"))];
 
-            Assert.Equal(3, choices.Length);
+            Assert.Equal(5, choices.Length);
             Assert.All(choices, choice => AssertGlyphCentredOnLabel(choice, "OuterEllipse"));
 
             window.Close();

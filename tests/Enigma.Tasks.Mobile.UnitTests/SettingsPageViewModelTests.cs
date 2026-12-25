@@ -6,15 +6,16 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Enigma.Tasks.Mobile.Navigation;
-using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
-using Enigma.Tasks.Mobile.ViewModels.Pages;
+using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Mobile.Services;
+using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
+using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -55,6 +56,27 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
             "\"theme\": \"Dark\"",
             await File.ReadAllTextAsync(app.Get<ISettingsService>().SettingsPath, TestContext.Current.CancellationToken),
             StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// English until something else is chosen, whatever the phone speaks.
+    /// </summary>
+    [Fact]
+    public async Task ChoosingFrench_SavesItAndMovesTheRadioButtons()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+        Assert.Equal((true, false), (page.IsEnglish, page.IsFrench));
+        List<string?> changed = [];
+        page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        page.IsFrench = true;
+        page.IsEnglish = false;
+        await page.LastChange;
+
+        Assert.Equal((false, true), (page.IsEnglish, page.IsFrench));
+        Assert.Equal(AppLanguage.French, app.Get<ISettingsService>().Current.Language);
+        Assert.Superset(new HashSet<string?> { nameof(page.IsEnglish), nameof(page.IsFrench) }, changed.ToHashSet());
     }
 
     /// <summary>

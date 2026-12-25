@@ -99,7 +99,7 @@ completion records live in `docs/done/`.
 | FEATURE-9793     | English and French                      | IN PROGRESS | docs/plan/FEATURE-9793.md     |
 | - PHASE01        | Language setting and Core texts         | DONE        | (in FEATURE-9793.md)          |
 | - PHASE02        | Phone texts in French                   | DONE        | (in FEATURE-9793.md)          |
-| - PHASE03        | Phone: choose the language              | TODO        | (in FEATURE-9793.md)          |
+| - PHASE03        | Phone: choose the language              | DONE        | (in FEATURE-9793.md)          |
 | - PHASE04        | Desktop texts in French                 | TODO        | (in FEATURE-9793.md)          |
 | - PHASE05        | Desktop: choose the language            | TODO        | (in FEATURE-9793.md)          |
 | FEATURE-7207     | Release 3.1.0                           | TODO        | docs/plan/FEATURE-7207.md     |

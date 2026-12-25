@@ -69,7 +69,7 @@ changed.
 ## PHASE03 — Phone: choose the language
 
 **Branch:** `feature/feature-9793-phase03-phone-setting`
-**Status:** TODO
+**Status:** DONE
 
 1. `App`: the language is applied before the first view, then on each change, which builds the tabs again and stays on
    Settings.

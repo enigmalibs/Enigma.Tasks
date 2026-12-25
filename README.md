@@ -239,6 +239,7 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
   the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
 
+- **Language**, in *Settings*, is English until you choose *Français*, whatever language the phone is in.
 - **Database**, in *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
   database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
   three things as the desktop; everything said in *Remote database* above holds here too. The password is
@@ -347,7 +348,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 898 tests
+dotnet test --solution Enigma.Tasks.slnx       # 903 tests
 ```
 
 ```

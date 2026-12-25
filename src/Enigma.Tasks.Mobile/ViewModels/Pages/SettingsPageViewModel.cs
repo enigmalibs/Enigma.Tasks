@@ -5,10 +5,11 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Settings;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -30,7 +31,7 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="settings">Where the theme is remembered.</param>
+    /// <param name="settings">Where the theme and the language are remembered.</param>
     /// <param name="navigation">Opens the Remote database page.</param>
     /// <param name="switcher">Says which database is in use, and changes it.</param>
     /// <param name="notifications">Where a database that cannot be read is reported.</param>
@@ -97,6 +98,24 @@ public sealed class SettingsPageViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the application is in English.
+    /// </summary>
+    public bool IsEnglish
+    {
+        get => _settings.Current.Language == AppLanguage.English;
+        set => Choose(value, AppLanguage.English);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the application is in French.
+    /// </summary>
+    public bool IsFrench
+    {
+        get => _settings.Current.Language == AppLanguage.French;
+        set => Choose(value, AppLanguage.French);
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the lists are in the remote database. Setting it takes effect
     /// at once, connection or not: the way to the form that would repair the connection is only shown while
     /// it is on.
@@ -142,7 +161,7 @@ public sealed class SettingsPageViewModel : ObservableObject
         typeof(SettingsPageViewModel).Assembly.GetName().Version?.ToString(3) ?? "?");
 
     /// <summary>
-    /// Gets the task of the last theme change, so a caller — a test — can wait for the file to be
+    /// Gets the task of the last change of theme or language, so a caller — a test — can wait for the file to be
     /// written.
     /// </summary>
     internal Task LastChange { get; private set; } = Task.CompletedTask;
@@ -182,6 +201,25 @@ public sealed class SettingsPageViewModel : ObservableObject
         }
 
         LastChange = ChooseAsync(theme);
+    }
+
+    private void Choose(bool selected, AppLanguage language)
+    {
+        if (!selected || _settings.Current.Language == language)
+        {
+            return;
+        }
+
+        LastChange = ChooseAsync(language);
+    }
+
+    // The pages are built again once the settings have changed: see App.
+    private async Task ChooseAsync(AppLanguage language)
+    {
+        await _settings.UpdateAsync(settings => settings with { Language = language });
+
+        OnPropertyChanged(nameof(IsEnglish));
+        OnPropertyChanged(nameof(IsFrench));
     }
 
     private async Task ChooseAsync(ThemePreference theme)

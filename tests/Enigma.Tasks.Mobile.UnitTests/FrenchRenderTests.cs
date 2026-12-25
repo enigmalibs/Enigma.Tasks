@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
@@ -18,7 +20,8 @@ using Xunit;
 namespace Enigma.Tasks.Mobile.UnitTests;
 
 /// <summary>
-/// The whole application in French, on the narrowest phone: French is longer than English.
+/// The whole application in French, on the narrowest phone, since French is longer than English; and the
+/// change from one language to the other.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class FrenchRenderTests : IDisposable
@@ -30,19 +33,15 @@ public sealed class FrenchRenderTests : IDisposable
     private readonly HeadlessAvaloniaFixture _fixture;
 
     /// <summary>
-    /// Initialises a new instance, in French.
+    /// Initialises a new instance.
     /// </summary>
     /// <param name="fixture">The headless platform.</param>
-    public FrenchRenderTests(HeadlessAvaloniaFixture fixture)
-    {
-        _fixture = fixture;
-        Localizer.Current = AppLanguage.French;
-    }
+    public FrenchRenderTests(HeadlessAvaloniaFixture fixture) => _fixture = fixture;
 
     /// <summary>
     /// Back to English, for the tests that come after.
     /// </summary>
-    public void Dispose() => Localizer.Current = AppLanguage.English;
+    public void Dispose() => _fixture.Run(() => App.ApplyLanguage(AppLanguage.English));
 
     [Fact]
     public void EveryText_IsInBothLanguages()
@@ -50,6 +49,8 @@ public sealed class FrenchRenderTests : IDisposable
             typeof(Strings),
             nameof(Strings.AppName),
             nameof(Strings.Ok),
+            nameof(Strings.English),
+            nameof(Strings.French),
             nameof(Strings.VersionLine),
             nameof(Strings.RemoteSummary),
             nameof(Strings.RemoteConnectionExample)));
@@ -120,7 +121,7 @@ public sealed class FrenchRenderTests : IDisposable
         {
             Window window = await ShowAsync(app);
             await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
-            Assert.Superset(new HashSet<string> { "Thème", "Sur ce téléphone", "Tout exporter" }, Check(window));
+            Assert.Superset(new HashSet<string> { "Thème", "Langue", "English", "Français", "Sur ce téléphone", "Tout exporter" }, Check(window));
 
             app.Get<SettingsPageViewModel>().UseRemote = true;
             await app.Get<SettingsPageViewModel>().LastSwitch;
@@ -180,7 +181,6 @@ public sealed class FrenchRenderTests : IDisposable
     [Fact]
     public void WhatTheViewModelsSay_FollowsTheLanguage()
     {
-        Localizer.Current = AppLanguage.English;
         using TempApp app = new();
         app.AddCatalog(Rome);
 
@@ -204,8 +204,113 @@ public sealed class FrenchRenderTests : IDisposable
         });
     }
 
-    private static async Task<Window> ShowAsync(TempApp app)
+    /// <summary>
+    /// A tap on "Français", then one on "English".
+    /// </summary>
+    [Fact]
+    public void ChoosingALanguage_ChangesTheTabsAndThePageAtOnce_AndStaysOnTheSettings()
     {
+        using TempApp app = new();
+        app.AddList(Rome);
+
+        _fixture.RunAsync(async () =>
+        {
+            Window window = await ShowAsync(app, AppLanguage.English);
+            ShellView shell = Assert.IsType<ShellView>(window.Content);
+            await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
+            window.UpdateLayout();
+            Assert.Superset(new HashSet<string> { "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
+
+            await ChooseAsync("Français");
+            Assert.Equal(ShellTab.Settings, shell.Tabs.SelectedTab);
+            Assert.Superset(new HashSet<string> { "Listes", "Catalogues", "Paramètres", "Langue" }, Check(window));
+
+            // Every tab leads somewhere again.
+            shell.Tabs.SelectedTab = ShellTab.Lists;
+            Assert.Contains("Actions pour Rome", Check(window));
+            await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
+            Assert.Equal(2, shell.Stack.StackDepth);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
+
+            await ChooseAsync("English");
+            Assert.Superset(new HashSet<string> { "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
+
+            window.Close();
+
+            async Task ChooseAsync(string name)
+            {
+                window.UpdateLayout();
+                Choice(name).IsChecked = true;
+                await app.Get<SettingsPageViewModel>().LastChange;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.Equal([name], Choices().Where(choice => choice.IsChecked is true).Select(choice => choice.Content));
+            }
+
+            RadioButton Choice(string name) => Choices().Single(choice => Equals(choice.Content, name));
+
+            IEnumerable<RadioButton> Choices()
+                => shell.Stack.GetVisualDescendants().OfType<RadioButton>().Where(choice => choice.GroupName == "language");
+        });
+    }
+
+    /// <summary>
+    /// Another setting builds nothing again: what is open would close.
+    /// </summary>
+    [Fact]
+    public void AnotherSetting_LeavesThePagesAlone_AndAShellThatIsGoneIsLeftAlone()
+    {
+        using TempApp app = new();
+
+        _fixture.RunAsync(async () =>
+        {
+            Window window = await ShowAsync(app, AppLanguage.English);
+            ShellView shell = Assert.IsType<ShellView>(window.Content);
+            ShellTabbedPage pages = shell.Tabs;
+
+            await app.Get<ISettingsService>().UpdateAsync(settings => settings with { Theme = ThemePreference.Light });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(pages, shell.Tabs);
+
+            window.Content = null;
+            await app.Get<ISettingsService>().UpdateAsync(settings => settings with { Language = AppLanguage.French });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(pages, shell.Tabs);
+
+            window.Close();
+        });
+    }
+
+    /// <summary>
+    /// What Avalonia itself shows over a selected text.
+    /// </summary>
+    [Theory]
+    [InlineData(AppLanguage.English, "Cut", "Copy", "Paste")]
+    [InlineData(AppLanguage.French, "Couper", "Copier", "Coller")]
+    public void TheMenuOfATextBox_FollowsTheLanguage(AppLanguage language, params string[] expected)
+        => _fixture.Run(() =>
+        {
+            App.ApplyLanguage(language);
+            TextBox box = new() { Text = "Rome" };
+            Window window = new() { Width = 320, Height = 640, Content = box };
+            window.Show();
+            MenuFlyout menu = Assert.IsType<MenuFlyout>(box.ContextFlyout);
+
+            menu.ShowAt(box);
+            window.UpdateLayout();
+
+            Assert.Equal(expected, menu.Items.OfType<MenuItem>().Select(item => item.Header));
+
+            menu.Hide();
+            window.Close();
+        });
+
+    private static async Task<Window> ShowAsync(TempApp app, AppLanguage language = AppLanguage.French)
+    {
+        // As at the start, once the settings are read.
+        await app.Get<ISettingsService>().UpdateAsync(settings => settings with { Language = language });
+        App.ApplyLanguage(language);
         ShellView shell = App.CreateShell(app.Services);
         Window window = new() { Width = 320, Height = 640, Content = shell };
         window.Show();
