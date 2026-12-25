@@ -4,12 +4,12 @@ using System.Globalization;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Workspace;
+using static Enigma.Tasks.Core.Localization.Localizer;
 
 namespace Enigma.Tasks.Desktop.Resources;
 
 /// <summary>
-/// The sentences that take a value — kept beside <see cref="Strings"/>, in the same one place a
-/// translation would touch.
+/// The sentences that take a value — kept beside <see cref="Strings"/>, in both languages too.
 /// </summary>
 public static class Messages
 {
@@ -19,17 +19,17 @@ public static class Messages
     /// <param name="entry">The list that was added.</param>
     /// <returns>The sentence.</returns>
     public static string Imported(WorkspaceEntry entry)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"\"{entry.List.Name}\" was added to your lists.");
+        => Text(
+            $"\"{entry.List.Name}\" was added to your lists.",
+            $"« {entry.List.Name} » a été ajoutée à vos listes.");
 
     /// <summary>Says that a catalog was added.</summary>
     /// <param name="entry">The new catalog.</param>
     /// <returns>The message.</returns>
     public static string CatalogImported(WorkspaceEntry entry)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"\"{entry.List.Name}\" was added to your catalogs.");
+        => Text(
+            $"\"{entry.List.Name}\" was added to your catalogs.",
+            $"« {entry.List.Name} » a été ajouté à vos catalogues.");
 
     /// <summary>
     /// Says how many lists a drop added.
@@ -37,7 +37,12 @@ public static class Messages
     /// <param name="count">How many were added.</param>
     /// <returns>The sentence.</returns>
     public static string ImportedSeveral(int count)
-        => string.Create(CultureInfo.CurrentCulture, $"{count} lists were added to your lists.");
+        => Count(
+            count,
+            $"{count} list was added to your lists.",
+            $"{count} lists were added to your lists.",
+            $"{count} liste a été ajoutée à vos listes.",
+            $"{count} listes ont été ajoutées à vos listes.");
 
     /// <summary>
     /// Says a list was written somewhere.
@@ -45,7 +50,7 @@ public static class Messages
     /// <param name="path">Where it went.</param>
     /// <returns>The sentence.</returns>
     public static string Exported(string path)
-        => string.Create(CultureInfo.CurrentCulture, $"Saved to \"{path}\".");
+        => Text($"Saved to \"{path}\".", $"Enregistré dans « {path} ».");
 
     /// <summary>
     /// Says a list was copied.
@@ -53,7 +58,7 @@ public static class Messages
     /// <param name="entry">The copy.</param>
     /// <returns>The sentence.</returns>
     public static string Duplicated(WorkspaceEntry entry)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{entry.List.Name}\" was created.");
+        => Text($"\"{entry.List.Name}\" was created.", $"« {entry.List.Name} » a été créé.");
 
     /// <summary>
     /// Says a list was deleted.
@@ -61,7 +66,7 @@ public static class Messages
     /// <param name="name">Its name.</param>
     /// <returns>The sentence.</returns>
     public static string Deleted(string name)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" was deleted.");
+        => Text($"\"{name}\" was deleted.", $"« {name} » a été supprimé.");
 
     /// <summary>
     /// Warns what deleting a list would take with it.
@@ -70,21 +75,26 @@ public static class Messages
     /// <param name="items">How many items it holds.</param>
     /// <returns>The sentence.</returns>
     public static string ConfirmDeleteList(string name, int items)
-        => items switch
-        {
-            0 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" is empty. It will be deleted."),
-            1 => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds 1 item. The whole list will be deleted."),
-            _ => string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds {items} items. The whole list will be deleted."),
-        };
+        => items == 0
+            ? Text($"\"{name}\" is empty. It will be deleted.", $"« {name} » est vide. La liste sera supprimée.")
+            : Count(
+                items,
+                $"\"{name}\" holds {items} item. The whole list will be deleted.",
+                $"\"{name}\" holds {items} items. The whole list will be deleted.",
+                $"« {name} » contient {items} élément. Toute la liste sera supprimée.",
+                $"« {name} » contient {items} éléments. Toute la liste sera supprimée.");
 
     /// <summary>What deleting a catalog takes with it.</summary>
     /// <param name="name">The catalog's name.</param>
     /// <param name="items">How many items it holds.</param>
     /// <returns>The message.</returns>
     public static string ConfirmDeleteCatalog(string name, int items)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"\"{name}\" holds {items} {(items == 1 ? "item" : "items")}. The lists made from it are not affected.");
+        => Count(
+            items,
+            $"\"{name}\" holds {items} item. The lists made from it are not affected.",
+            $"\"{name}\" holds {items} items. The lists made from it are not affected.",
+            $"« {name} » contient {items} élément. Les listes qui en viennent ne changent pas.",
+            $"« {name} » contient {items} éléments. Les listes qui en viennent ne changent pas.");
 
     /// <summary>
     /// Says an item was deleted, and how to get it back.
@@ -92,7 +102,7 @@ public static class Messages
     /// <param name="text">Its label.</param>
     /// <returns>The sentence.</returns>
     public static string ItemDeleted(string text)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{text}\" deleted. Ctrl+Z to undo.");
+        => Text($"\"{text}\" deleted. Ctrl+Z to undo.", $"« {text} » supprimé. Ctrl+Z pour annuler.");
 
     /// <summary>
     /// Says a category was deleted, and how to get it back.
@@ -100,7 +110,9 @@ public static class Messages
     /// <param name="name">Its name.</param>
     /// <returns>The sentence.</returns>
     public static string CategoryDeleted(string name)
-        => string.Create(CultureInfo.CurrentCulture, $"Category \"{name}\" deleted. Ctrl+Z to undo.");
+        => Text(
+            $"Category \"{name}\" deleted. Ctrl+Z to undo.",
+            $"Catégorie « {name} » supprimée. Ctrl+Z pour annuler.");
 
     /// <summary>
     /// Says something deleted was put back.
@@ -108,7 +120,7 @@ public static class Messages
     /// <param name="label">What came back.</param>
     /// <returns>The sentence.</returns>
     public static string Restored(string label)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{label}\" is back.");
+        => Text($"\"{label}\" is back.", $"« {label} » a été rétabli.");
 
     /// <summary>
     /// Warns what deleting a category would take with it.
@@ -117,9 +129,12 @@ public static class Messages
     /// <param name="items">How many items it holds.</param>
     /// <returns>The sentence.</returns>
     public static string ConfirmDeleteCategory(string name, int items)
-        => items == 1
-            ? string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds 1 item. It will be deleted with the category.")
-            : string.Create(CultureInfo.CurrentCulture, $"\"{name}\" holds {items} items. They will be deleted with the category.");
+        => Count(
+            items,
+            $"\"{name}\" holds {items} item. It will be deleted with the category.",
+            $"\"{name}\" holds {items} items. They will be deleted with the category.",
+            $"« {name} » contient {items} élément. Il sera supprimé avec la catégorie.",
+            $"« {name} » contient {items} éléments. Ils seront supprimés avec la catégorie.");
 
     /// <summary>
     /// The "12 / 94" a progress indicator shows.
@@ -134,26 +149,36 @@ public static class Messages
     /// <param name="count">The number of items.</param>
     /// <returns>The message.</returns>
     public static string Items(int count)
-        => string.Create(CultureInfo.CurrentCulture, $"{count} {(count == 1 ? "item" : "items")}");
+        => Count(count, $"{count} item", $"{count} items", $"{count} élément", $"{count} éléments");
 
     /// <summary>The pick page's heading when it adds to a list.</summary>
     /// <param name="listName">The list's name.</param>
     /// <returns>The heading.</returns>
     public static string AddTo(string listName)
-        => string.Create(CultureInfo.CurrentCulture, $"Add to \"{listName}\"");
+        => Text($"Add to \"{listName}\"", $"Ajouter à « {listName} »");
 
     /// <summary>Says how many items went into a list.</summary>
     /// <param name="count">The number of items.</param>
     /// <param name="listName">The list's name.</param>
     /// <returns>The message.</returns>
     public static string ItemsAdded(int count, string listName)
-        => string.Create(CultureInfo.CurrentCulture, $"{Items(count)} added to \"{listName}\".");
+        => Count(
+            count,
+            $"{count} item added to \"{listName}\".",
+            $"{count} items added to \"{listName}\".",
+            $"{count} élément ajouté à « {listName} ».",
+            $"{count} éléments ajoutés à « {listName} ».");
 
     /// <summary>How many items are picked in a catalog.</summary>
     /// <param name="count">The number of items.</param>
     /// <returns>The message.</returns>
     public static string Picked(int count)
-        => string.Create(CultureInfo.CurrentCulture, $"{Items(count)} picked");
+        => Count(
+            count,
+            $"{count} item picked",
+            $"{count} items picked",
+            $"{count} élément choisi",
+            $"{count} éléments choisis");
 
     /// <summary>
     /// Says how a list is made up.
@@ -162,9 +187,12 @@ public static class Messages
     /// <param name="items">How many items it has.</param>
     /// <returns>The sentence.</returns>
     public static string Composition(int categories, int items)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"{categories} {(categories == 1 ? "category" : "categories")} · {items} {(items == 1 ? "item" : "items")}");
+        => Count(
+            categories,
+            $"{categories} category",
+            $"{categories} categories",
+            $"{categories} catégorie",
+            $"{categories} catégories") + " · " + Items(items);
 
     /// <summary>
     /// Names the file, or the list, something went wrong with, and says what.
@@ -173,11 +201,10 @@ public static class Messages
     /// <param name="message">What the model layer reported, already in the interface's language.</param>
     /// <returns>The sentence.</returns>
     /// <remarks>
-    /// The four places that report a file problem used to format this themselves, which is how a
-    /// French fragment survives a translation of everything else. There is one of them now.
+    /// The four places that report a file problem all go through this one.
     /// </remarks>
     public static string FileProblem(string fileName, string message)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{fileName}\": {message}");
+        => Text($"\"{fileName}\": {message}", $"« {fileName} » : {message}");
 
     /// <summary>
     /// Says that the lists were read again after a save was refused.
@@ -185,7 +212,7 @@ public static class Messages
     /// <param name="message">Why it was refused, as a sentence.</param>
     /// <returns>The sentences.</returns>
     public static string Reloaded(string message)
-        => string.Create(CultureInfo.CurrentCulture, $"{message} The lists were read again.");
+        => Text($"{message} The lists were read again.", $"{message} Les listes ont été relues.");
 
     /// <summary>
     /// Adds "and N more" to a problem reported for the first of several files.
@@ -194,9 +221,12 @@ public static class Messages
     /// <param name="others">How many other files had a problem — at least one.</param>
     /// <returns>The sentence.</returns>
     public static string MoreFiles(string head, int others)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"{head} (and {others} more {(others == 1 ? "file" : "files")})");
+        => Count(
+            others,
+            $"{head} (and {others} more file)",
+            $"{head} (and {others} more files)",
+            $"{head} (et {others} autre fichier)",
+            $"{head} (et {others} autres fichiers)");
 
     /// <summary>
     /// Says which connection is saved.
@@ -227,9 +257,8 @@ public static class Messages
 
         if (import.Ignored.Count > 0)
         {
-            sentences.Add(string.Create(
-                CultureInfo.CurrentCulture,
-                $"Not carried over: {string.Join(", ", import.Ignored)}."));
+            string ignored = string.Join(", ", import.Ignored);
+            sentences.Add(Text($"Not carried over: {ignored}.", $"Non repris : {ignored}."));
         }
 
         return sentences.Count == 0 ? null : string.Join(' ', sentences);
@@ -241,7 +270,19 @@ public static class Messages
     /// <param name="reason">Why not, as a sentence.</param>
     /// <returns>The sentences.</returns>
     public static string RemoteNotRemoved(string reason)
-        => string.Create(CultureInfo.CurrentCulture, $"Nothing was removed: the password is still stored. {reason}");
+        => Text(
+            $"Nothing was removed: the password is still stored. {reason}",
+            $"Rien n’a été retiré : le mot de passe est toujours enregistré. {reason}");
+
+    /// <summary>
+    /// Says that the keyring refused, when it does not say why itself.
+    /// </summary>
+    /// <param name="command">The program that was run.</param>
+    /// <param name="exitCode">What it returned.</param>
+    /// <returns>The sentence.</returns>
+    public static string KeyringFailed(string command, int exitCode) => Text(
+        $"{command} failed with exit code {exitCode}.",
+        $"{command} a échoué avec le code {exitCode}.");
 
     /// <summary>
     /// Says what a backup holds.
@@ -251,7 +292,9 @@ public static class Messages
     /// <param name="fileName">The file's name, not its whole path.</param>
     /// <returns>The sentence.</returns>
     public static string BackupExported(int lists, int catalogs, string fileName)
-        => string.Create(CultureInfo.CurrentCulture, $"{BackupCounts(lists, catalogs)} written to \"{fileName}\".");
+        => Text(
+            $"{BackupCounts(lists, catalogs)} written to \"{fileName}\".",
+            $"{BackupCounts(lists, catalogs)} enregistrés dans « {fileName} ».");
 
     /// <summary>
     /// Says what a backup added.
@@ -260,12 +303,12 @@ public static class Messages
     /// <param name="catalogs">How many catalogs.</param>
     /// <returns>The sentence.</returns>
     public static string BackupImported(int lists, int catalogs)
-        => string.Create(CultureInfo.CurrentCulture, $"{BackupCounts(lists, catalogs)} added.");
+        => Text($"{BackupCounts(lists, catalogs)} added.", $"{BackupCounts(lists, catalogs)} ajoutés.");
 
     private static string BackupCounts(int lists, int catalogs)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"{lists} {(lists == 1 ? "list" : "lists")} and {catalogs} {(catalogs == 1 ? "catalog" : "catalogs")}");
+        => Count(lists, $"{lists} list", $"{lists} lists", $"{lists} liste", $"{lists} listes") +
+            Text(" and ", " et ") +
+            Count(catalogs, $"{catalogs} catalog", $"{catalogs} catalogs", $"{catalogs} catalogue", $"{catalogs} catalogues");
 
     /// <summary>
     /// Asks who to share a list or a catalog with. This sentence and those below suit both.
@@ -273,7 +316,7 @@ public static class Messages
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
     public static string ShareWith(string list)
-        => string.Create(CultureInfo.CurrentCulture, $"Share \"{list}\" with — type their name");
+        => Text($"Share \"{list}\" with — type their name", $"Partager « {list} » avec — saisissez son nom");
 
     /// <summary>
     /// Says who a list is shared with, now that somebody was added.
@@ -282,7 +325,9 @@ public static class Messages
     /// <param name="members">Who it is shared with.</param>
     /// <returns>The text.</returns>
     public static string SharedWith(string list, IReadOnlyList<string> members)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is now shared with {string.Join(", ", members)}.");
+        => Text(
+            $"\"{list}\" is now shared with {string.Join(", ", members)}.",
+            $"« {list} » est maintenant partagé avec {string.Join(", ", members)}.");
 
     /// <summary>
     /// Says that somebody already had a list.
@@ -291,7 +336,7 @@ public static class Messages
     /// <param name="name">The name, as typed.</param>
     /// <returns>The text.</returns>
     public static string AlreadyShared(string list, string name)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is already shared with {name}.");
+        => Text($"\"{list}\" is already shared with {name}.", $"« {list} » est déjà partagé avec {name}.");
 
     /// <summary>
     /// Says that nobody has a name, and what it takes to have one.
@@ -299,9 +344,9 @@ public static class Messages
     /// <param name="name">The name, as typed.</param>
     /// <returns>The text.</returns>
     public static string ShareUnknown(string name)
-        => string.Create(
-            CultureInfo.CurrentCulture,
-            $"Nobody called \"{name}\" uses this database yet. They appear once they have opened Enigma.Tasks with that name on the same remote database.");
+        => Text(
+            $"Nobody called \"{name}\" uses this database yet. They appear once they have opened Enigma.Tasks with that name on the same remote database.",
+            $"Personne ne s’appelle « {name} » dans cette base de données. Un nom y apparaît quand cette personne a ouvert Enigma.Tasks sous ce nom, sur la même base de données distante.");
 
     /// <summary>
     /// The caption of one's own list that others have too.
@@ -309,7 +354,7 @@ public static class Messages
     /// <param name="members">Who it is shared with.</param>
     /// <returns>The text.</returns>
     public static string SharedWithCaption(IReadOnlyList<string> members)
-        => string.Create(CultureInfo.CurrentCulture, $"Shared with {string.Join(", ", members)}");
+        => Text($"Shared with {string.Join(", ", members)}", $"Partagé avec {string.Join(", ", members)}");
 
     /// <summary>
     /// The caption of somebody else's list.
@@ -335,7 +380,7 @@ public static class Messages
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
     public static string StopSharingTitle(string list)
-        => string.Create(CultureInfo.CurrentCulture, $"Stop sharing \"{list}\"?");
+        => Text($"Stop sharing \"{list}\"?", $"Ne plus partager « {list} » ?");
 
     /// <summary>
     /// Says what taking a list back does.
@@ -343,7 +388,9 @@ public static class Messages
     /// <param name="members">Who it is shared with.</param>
     /// <returns>The text.</returns>
     public static string StopSharingMessage(IReadOnlyList<string> members)
-        => string.Create(CultureInfo.CurrentCulture, $"{string.Join(", ", members)} will no longer see it. It stays with you.");
+        => Text(
+            $"{string.Join(", ", members)} will no longer see it. It stays with you.",
+            $"Plus d’accès pour {string.Join(", ", members)}. Vous le gardez.");
 
     /// <summary>
     /// Says that a list could not be taken back, being somebody else's or gone.
@@ -351,7 +398,7 @@ public static class Messages
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
     public static string NotYours(string list)
-        => string.Create(CultureInfo.CurrentCulture, $"\"{list}\" is not yours any more.");
+        => Text($"\"{list}\" is not yours any more.", $"« {list} » n’est plus à vous.");
 
     /// <summary>
     /// Asks before a list is left.
@@ -359,7 +406,7 @@ public static class Messages
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
     public static string LeaveTitle(string list)
-        => string.Create(CultureInfo.CurrentCulture, $"Leave \"{list}\"?");
+        => Text($"Leave \"{list}\"?", $"Quitter « {list} » ?");
 
     /// <summary>
     /// Says what leaving a list does.
@@ -367,7 +414,9 @@ public static class Messages
     /// <param name="owner">Who it belongs to.</param>
     /// <returns>The text.</returns>
     public static string LeaveMessage(string owner)
-        => string.Create(CultureInfo.CurrentCulture, $"You will no longer see it. It stays with {owner}, who shared it.");
+        => Text(
+            $"You will no longer see it. It stays with {owner}, who shared it.",
+            $"Vous ne le verrez plus. {owner}, qui l’a partagé, le garde.");
 
     /// <summary>
     /// Says that a list was left.
@@ -375,5 +424,5 @@ public static class Messages
     /// <param name="list">The list's name.</param>
     /// <returns>The text.</returns>
     public static string Left(string list)
-        => string.Create(CultureInfo.CurrentCulture, $"You left \"{list}\".");
+        => Text($"You left \"{list}\".", $"Vous avez quitté « {list} ».");
 }

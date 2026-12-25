@@ -19,6 +19,7 @@ namespace Enigma.Tasks.Desktop.Navigation;
 public sealed class ShellNavigation : IShellNavigation
 {
     private readonly Dictionary<ShellPage, NavigationItem> _items = [];
+    private readonly Dictionary<NavigationItem, Func<string>> _names = [];
     private readonly IServiceProvider _services;
 
     /// <summary>
@@ -48,7 +49,7 @@ public sealed class ShellNavigation : IShellNavigation
         Add(
             navigation.Items,
             ShellPage.Checklist,
-            Strings.PageChecklist,
+            () => Strings.PageChecklist,
             PhosphorIcon.ListChecks,
             typeof(ChecklistPageView),
             typeof(ChecklistPageViewModel));
@@ -56,7 +57,7 @@ public sealed class ShellNavigation : IShellNavigation
         Add(
             navigation.Items,
             ShellPage.Lists,
-            Strings.PageLists,
+            () => Strings.PageLists,
             PhosphorIcon.Cards,
             typeof(ListsPageView),
             typeof(ListsPageViewModel));
@@ -64,7 +65,7 @@ public sealed class ShellNavigation : IShellNavigation
         Add(
             navigation.Items,
             ShellPage.Catalogs,
-            Strings.PageCatalogs,
+            () => Strings.PageCatalogs,
             PhosphorIcon.Books,
             typeof(CatalogsPageView),
             typeof(CatalogsPageViewModel));
@@ -72,7 +73,7 @@ public sealed class ShellNavigation : IShellNavigation
         Add(
             navigation.FooterItems,
             ShellPage.Settings,
-            Strings.PageSettings,
+            () => Strings.PageSettings,
             PhosphorIcon.Gear,
             typeof(SettingsPageView),
             typeof(SettingsPageViewModel));
@@ -106,23 +107,39 @@ public sealed class ShellNavigation : IShellNavigation
         }
     }
 
+    /// <inheritdoc />
+    public void ShowLanguage()
+    {
+        foreach ((NavigationItem item, Func<string> name) in _names)
+        {
+            item.Header = name();
+        }
+
+        if (Service.SelectedItem is { } selected)
+        {
+            // Not awaited, as in GoTo. The same entry stays selected: it is found by the page's type.
+            _ = Service.NavigateToAsync(Service.PageFactory(selected));
+        }
+    }
+
     private void Add(
         ICollection<NavigationItem> target,
         ShellPage page,
-        string header,
+        Func<string> name,
         PhosphorIcon icon,
         Type pageType,
         Type viewModelType)
     {
         NavigationItem item = new()
         {
-            Header = header,
+            Header = name(),
             IconData = PhosphorIconSet.Instance.GetGlyph(icon, PhosphorWeight.Regular).ToGeometry(),
             PageType = pageType,
             PageViewModelType = viewModelType,
         };
 
         _items[page] = item;
+        _names[item] = name;
         target.Add(item);
     }
 }

@@ -187,6 +187,14 @@ public sealed class ShellViewModelTests
 
         Assert.Null(lists.Current);
         Assert.Equal([ShellPage.Lists], ((RecordingNavigation)app.Get<INavigationService>()).Resets);
+
+        IActiveCatalogService catalogs = app.Get<IActiveCatalogService>();
+        catalogs.Open(catalogs.Entries[0]);
+        await elsewhere.DeleteAsync(catalogs.Current!.Id, TestContext.Current.CancellationToken);
+        await shell.RefreshAsync();
+
+        Assert.Null(catalogs.Current);
+        Assert.Equal([ShellPage.Lists, ShellPage.Catalogs], ((RecordingNavigation)app.Get<INavigationService>()).Resets);
     }
 
     [Fact]

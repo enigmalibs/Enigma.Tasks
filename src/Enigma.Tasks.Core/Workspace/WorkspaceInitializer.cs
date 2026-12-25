@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
@@ -79,7 +80,7 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
         {
             problems.Add(new WorkspaceProblem(
                 setAside,
-                "This database was made by an earlier version of the application and is kept here. A new, empty one was started."));
+                CoreText.DatabaseSetAside));
         }
 
         // Not only after an import: if the application stopped between the two, this is where the
@@ -95,7 +96,7 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
         // while it explains an empty application, and not at every start for ever after.
         return (await _repository.GetAllAsync(ListKind.List, cancellationToken).ConfigureAwait(false)).Count > 0
             ? problems
-            : [.. problems, new WorkspaceProblem(folder, "This folder cannot be found. Its lists will be imported once it is back.")];
+            : [.. problems, new WorkspaceProblem(folder, CoreText.FolderMissing)];
     }
 
     private static AppSettings Follow(AppSettings settings, LegacyImportResult lists, LegacyImportResult? catalogs)

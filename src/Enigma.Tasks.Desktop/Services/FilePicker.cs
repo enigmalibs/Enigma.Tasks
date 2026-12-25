@@ -17,19 +17,19 @@ namespace Enigma.Tasks.Desktop.Services;
 /// </summary>
 public sealed class FilePicker : IFilePicker
 {
-    private static readonly FilePickerFileType ListFiles = new(Strings.FileTypeLists)
+    private static FilePickerFileType ListFiles => new(Strings.FileTypeLists)
     {
         Patterns = ["*.json", "*.md", "*.markdown", "*.txt"],
         MimeTypes = ["application/json", "text/markdown", "text/plain"],
     };
 
-    private static readonly FilePickerFileType JsonFiles = new(Strings.FileTypeJson)
+    private static FilePickerFileType JsonFiles => new(Strings.FileTypeJson)
     {
         Patterns = ["*.json"],
         MimeTypes = ["application/json"],
     };
 
-    private static readonly FilePickerFileType MarkdownFiles = new(Strings.FileTypeMarkdown)
+    private static FilePickerFileType MarkdownFiles => new(Strings.FileTypeMarkdown)
     {
         Patterns = ["*.md", "*.markdown"],
         MimeTypes = ["text/markdown"],

@@ -173,7 +173,7 @@ Uninstalling deletes the lists, so, once:
 2. Uninstall the old app — long-press its icon → *Uninstall*, or
    `adb uninstall io.github.enigmalibs.mobiletasks`.
 3. Install the release-signed `.apk` (step 5).
-4. Lists → ⋮ → *Import lists* → pick the exported files; several can be picked at once.
+4. Lists → *Import lists* (the arrow into a page) → pick the exported files; several can be picked at once.
 
 Every later release signed with the same key updates in place, lists included.
 

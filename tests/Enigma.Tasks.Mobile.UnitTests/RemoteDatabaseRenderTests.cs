@@ -38,7 +38,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             window.Show();
             await app.Get<ShellViewModel>().InitializeAsync();
 
-            await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
             window.UpdateLayout();
             SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
             Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));
@@ -109,7 +109,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             window.UpdateLayout();
             Assert.Equal("hunter2", form.Password);
 
-            await navigation.GoBackAsync();
+            await navigation.GoBackAsync(ShellTab.Settings);
             window.UpdateLayout();
             Assert.Equal(("", "", ""), (form.ProfileName, form.ConnectionText, form.Password));
 
@@ -122,5 +122,5 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
         });
     }
 
-    private static object Top(ShellView shell) => ((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1];
+    private static object Top(ShellView shell) => shell.Stack.NavigationStack[^1];
 }

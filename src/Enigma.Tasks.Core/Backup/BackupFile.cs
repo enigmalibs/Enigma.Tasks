@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Serialization;
 
 namespace Enigma.Tasks.Core.Backup;
@@ -39,7 +40,7 @@ public static class BackupFile
     /// <summary>
     /// The file name to suggest.
     /// </summary>
-    public const string SuggestedName = "Enigma.Tasks backup.json";
+    public static string SuggestedName => CoreText.BackupFileName;
 
     // As the list files are written, so that a list looks the same in both.
     private static readonly JsonWriterOptions WriterOptions = new()
@@ -97,7 +98,7 @@ public static class BackupFile
         }
         catch (JsonException)
         {
-            throw Refuse("backup-not-json", "This file is not JSON.");
+            throw Refuse("backup-not-json", CoreText.BackupNotJson);
         }
 
         using (document)
@@ -106,8 +107,8 @@ public static class BackupFile
             CheckHeader(root);
 
             return new BackupContent(
-                ReadLists(root, "lists", "List", json),
-                ReadLists(root, "catalogs", "Catalog", json));
+                ReadLists(root, "lists", CoreText.ListOfBackup, json),
+                ReadLists(root, "catalogs", CoreText.CatalogOfBackup, json));
         }
     }
 
@@ -136,7 +137,7 @@ public static class BackupFile
         if (!root.TryGetProperty("format", out JsonElement format))
         {
             throw root.TryGetProperty("categories", out _)
-                ? Refuse("backup-is-a-list", "This file is one list, not a backup: import it from the lists page.")
+                ? Refuse("backup-is-a-list", CoreText.BackupIsAList)
                 : NotABackup();
         }
 
@@ -158,13 +159,15 @@ public static class BackupFile
         // Before the rest is looked at: a newer version may well hold something else than arrays.
         if (!version.TryGetDouble(out double number) || number > Version)
         {
-            throw Refuse(
-                "backup-from-the-future",
-                "This backup was written by a newer version of the application.");
+            throw Refuse("backup-from-the-future", CoreText.BackupTooNew);
         }
     }
 
-    private static List<TaskList> ReadLists(JsonElement root, string property, string label, ListJsonSerializer json)
+    private static List<TaskList> ReadLists(
+        JsonElement root,
+        string property,
+        Func<int, string, string> describe,
+        ListJsonSerializer json)
     {
         if (!root.TryGetProperty(property, out JsonElement entries))
         {
@@ -189,9 +192,7 @@ public static class BackupFile
                 throw new ListValidationException(new ListValidationError(
                     exception.Errors[0].Code,
                     string.Create(CultureInfo.InvariantCulture, $"{property}[{lists.Count}]"),
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"{label} {lists.Count + 1} of the backup: {exception.Message}")));
+                    describe(lists.Count + 1, exception.Message)));
             }
         }
 
@@ -199,7 +200,7 @@ public static class BackupFile
     }
 
     private static ListValidationException NotABackup()
-        => Refuse("backup-not-a-backup", "This file is not an Enigma.Tasks backup.");
+        => Refuse("backup-not-a-backup", CoreText.NotABackup);
 
     private static ListValidationException Refuse(string code, string message)
         => new(new ListValidationError(code, string.Empty, message));

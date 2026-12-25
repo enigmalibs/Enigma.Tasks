@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
 
@@ -15,9 +16,6 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
     /// The name the password is kept under in the <see cref="ISecretStore"/>.
     /// </summary>
     public const string PasswordSecretName = "remote-database-password";
-
-    private const string EnterPassword = "Enter the password for this server.";
-    private const string AskedAgain = "It will be asked again after a restart.";
 
     private readonly ISettingsService _settings;
     private readonly ISecretStore _secrets;
@@ -109,7 +107,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
             .ConfigureAwait(false);
 
         return known is null
-            ? new RemoteConnectionResult(RemoteConnectionFailure.PasswordRequired, unknown ?? EnterPassword)
+            ? new RemoteConnectionResult(RemoteConnectionFailure.PasswordRequired, unknown ?? CoreText.PasswordNeeded)
             : await _tester
                 .TestAsync(PostgresConnectionString.Build(settings, known.Password), cancellationToken)
                 .ConfigureAwait(false);
@@ -166,7 +164,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
 
         if (Current is not { } saved)
         {
-            return (null, EnterPassword);
+            return (null, CoreText.PasswordNeeded);
         }
 
         ServerPassword? known = GetSession();
@@ -175,18 +173,18 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
         {
             if (!saved.PasswordSaved)
             {
-                return (null, EnterPassword);
+                return (null, CoreText.PasswordNeeded);
             }
 
             known = await ReadStoredAsync(cancellationToken).ConfigureAwait(false);
 
             if (known is null)
             {
-                return (null, "The saved password could not be read back. Enter it again.");
+                return (null, CoreText.PasswordUnreadable);
             }
         }
 
-        return known.MayBeSentTo(settings) ? (known, null) : (null, EnterPassword);
+        return known.MayBeSentTo(settings) ? (known, null) : (null, CoreText.PasswordNeeded);
     }
 
     private async Task<ServerPassword?> ReadStoredAsync(CancellationToken cancellationToken)
@@ -211,7 +209,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
     {
         if (!_secrets.IsPersistent)
         {
-            return NowhereSafe();
+            return CoreText.NowhereSafe;
         }
 
         try
@@ -222,7 +220,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
         }
         catch (SecretStoreException exception)
         {
-            return $"The password could not be kept: {exception.Message} {AskedAgain}";
+            return CoreText.PasswordNotSaved(exception.Message);
         }
     }
 
@@ -233,10 +231,8 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
             return null;
         }
 
-        return _secrets.IsPersistent ? $"The password is not kept. {AskedAgain}" : NowhereSafe();
+        return _secrets.IsPersistent ? CoreText.PasswordNotKept : CoreText.NowhereSafe;
     }
-
-    private static string NowhereSafe() => $"This system has nowhere safe to keep the password. {AskedAgain}";
 
     private ServerPassword? GetSession()
     {

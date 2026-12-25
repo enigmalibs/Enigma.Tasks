@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.Services.Secrets;
 
@@ -96,7 +97,7 @@ public sealed class SecretToolSecretStore : ISecretStore
             string firstLine = result.StandardError.Trim().Split('\n')[0].Trim();
 
             throw new SecretStoreException(
-                firstLine.Length > 0 ? firstLine : $"{Command} failed with exit code {result.ExitCode}.");
+                firstLine.Length > 0 ? firstLine : Messages.KeyringFailed(Command, result.ExitCode));
         }
     }
 
@@ -115,12 +116,12 @@ public sealed class SecretToolSecretStore : ISecretStore
         catch (Win32Exception exception)
         {
             throw new SecretStoreException(
-                "secret-tool is not installed (package libsecret, or libsecret-tools on Debian and Ubuntu).",
+                Strings.KeyringNotInstalled,
                 exception);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new SecretStoreException("The keyring did not answer.", exception);
+            throw new SecretStoreException(Strings.KeyringNoAnswer, exception);
         }
     }
 }

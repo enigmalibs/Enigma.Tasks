@@ -90,3 +90,16 @@ completion records live in `docs/done/`.
 | - PHASE03        | The Windows MSI build script            | DONE   | (in FEATURE-B17A.md)          |
 | FEATURE-2274     | Release 3.0.0                           | DONE   | docs/plan/FEATURE-2274.md     |
 | BUG-C71C         | Phone: Settings cut off in portrait     | DONE   | docs/plan/BUG-C71C.md         |
+| FEATURE-AB63     | Phone: tabs at the bottom               | DONE   | docs/plan/FEATURE-AB63.md     |
+| - PHASE01        | Three tabs, each with its pages         | DONE   | (in FEATURE-AB63.md)          |
+| - PHASE02        | Lighter menus, tap again to go back     | DONE   | (in FEATURE-AB63.md)          |
+| FEATURE-8C8D     | Phone: add items in a popup             | DONE   | docs/plan/FEATURE-8C8D.md     |
+| - PHASE01        | Keep typed text above the keyboard      | DONE   | (in FEATURE-8C8D.md)          |
+| - PHASE02        | A button and a popup to add an item     | DONE   | (in FEATURE-8C8D.md)          |
+| FEATURE-9793     | English and French                      | DONE   | docs/plan/FEATURE-9793.md     |
+| - PHASE01        | Language setting and Core texts         | DONE   | (in FEATURE-9793.md)          |
+| - PHASE02        | Phone texts in French                   | DONE   | (in FEATURE-9793.md)          |
+| - PHASE03        | Phone: choose the language              | DONE   | (in FEATURE-9793.md)          |
+| - PHASE04        | Desktop texts in French                 | DONE   | (in FEATURE-9793.md)          |
+| - PHASE05        | Desktop: choose the language            | DONE   | (in FEATURE-9793.md)          |
+| FEATURE-7207     | Release 3.1.0                           | DONE   | docs/plan/FEATURE-7207.md     |

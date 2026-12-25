@@ -14,7 +14,7 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Mobile.ViewModels;
 
 /// <summary>
-/// Backs the shell around the navigation stack: the dialog overlay, the snackbar, and the one-time
+/// Backs the shell around the pages: the dialog overlay, the snackbar, and the one-time
 /// start-up work that has somewhere to report a problem only once the shell is on screen.
 /// </summary>
 public sealed class ShellViewModel : ObservableObject
@@ -141,7 +141,7 @@ public sealed class ShellViewModel : ObservableObject
                 return;
 
             default:
-                Notifications.Show(Format(Strings.SomeFilesUnreadable, problems.Count));
+                Notifications.Show(Strings.SomeFilesUnreadable(problems.Count));
                 return;
         }
     }
@@ -169,11 +169,13 @@ public sealed class ShellViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Goes back to the Lists page when what was open before a read is not there any more: its page has
-    /// nothing left to show.
+    /// Sends a tab back to its first page when what was open in it before a read is not there any more:
+    /// its page has nothing left to show.
     /// </summary>
     private Task LeaveWhatIsGoneAsync(IActiveListService source, bool wasOpen)
-        => wasOpen && source.Current is null ? _navigation.ResetToAsync(ShellPage.Lists) : Task.CompletedTask;
+        => wasOpen && source.Current is null
+            ? _navigation.ResetToAsync(ReferenceEquals(source, _catalogs) ? ShellPage.Catalogs : ShellPage.Lists)
+            : Task.CompletedTask;
 
     private static string Format(string format, params object[] arguments)
         => string.Format(CultureInfo.CurrentCulture, format, arguments);

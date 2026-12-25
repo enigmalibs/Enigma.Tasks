@@ -129,25 +129,72 @@ public sealed class ChecklistPageViewModelTests
     }
 
     /// <summary>
-    /// Adding an item keeps the very same card — and with it the quick-add box's focus — instead of
+    /// Adding an item keeps the very same card — and with it the place the page is scrolled to — instead of
     /// rebuilding the page.
     /// </summary>
     [Fact]
-    public async Task QuickAdd_AddsTheItemAndKeepsTheCard()
+    public async Task AddItem_AsksForItsNameAndKeepsTheCard()
     {
         using TempApp app = new(RecordingNavigation.Register);
         ChecklistPageViewModel page = await OpenJudithAsync(app);
         CategoryCardViewModel card = page.Categories[0];
+        DialogService dialog = app.Get<DialogService>();
 
-        Assert.False(card.AddItemCommand.CanExecute(null));
-        card.QuickAddText = "  Bonnet  ";
-        card.AddItemCommand.Execute(null);
+        Task adding = card.AddItemCommand.ExecuteAsync(null);
+        Assert.Equal(("Add an item to Habits", string.Empty, "Add"), (dialog.Title, dialog.InputText, dialog.ConfirmText));
+        dialog.InputText = "  Bonnet  ";
+        dialog.ConfirmCommand.Execute(null);
+        await adding;
 
         Assert.Same(card, page.Categories[0]);
         Assert.Equal("Bonnet", card.Items[^1].Text);
         Assert.Equal(19, card.Items.Count);
-        Assert.Equal(string.Empty, card.QuickAddText);
         Assert.Equal("80 / 95", page.ProgressText);
+    }
+
+    [Theory]
+    [InlineData("Bonnet", false)]
+    [InlineData("", true)]
+    [InlineData("   ", true)]
+    public async Task AddItem_CancelledOrWithoutAName_AddsNothing(string typed, bool confirm)
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        DialogService dialog = app.Get<DialogService>();
+
+        Task adding = page.Categories[0].AddItemCommand.ExecuteAsync(null);
+        dialog.InputText = typed;
+
+        if (confirm)
+        {
+            dialog.ConfirmCommand.Execute(null);
+        }
+
+        // Without a name the dialog does not confirm: it stays open, and Cancel is the way out.
+        dialog.CancelCommand.Execute(null);
+        await adding;
+
+        Assert.False(dialog.IsOpen);
+        Assert.Equal(18, page.Categories[0].Items.Count);
+    }
+
+    /// <summary>
+    /// The list is read again when the application comes back to the foreground, dialog open or not.
+    /// </summary>
+    [Fact]
+    public async Task AddItem_AfterTheListWasReadAgain_StillAddsIt()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        DialogService dialog = app.Get<DialogService>();
+
+        Task adding = page.Categories[0].AddItemCommand.ExecuteAsync(null);
+        await app.Get<IActiveListService>().ReloadAsync(TestContext.Current.CancellationToken);
+        dialog.InputText = "Bonnet";
+        dialog.ConfirmCommand.Execute(null);
+        await adding;
+
+        Assert.Equal("Bonnet", page.Categories[0].Items[^1].Text);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Storage;
 
@@ -13,7 +14,7 @@ namespace Enigma.Tasks.Core.Storage;
 public static class Profiles
 {
     /// <summary>
-    /// The one person the local file belongs to.
+    /// The one person the local file belongs to. Stored in the file, so the same in every language.
     /// </summary>
     public const string Local = "Me";
 
@@ -31,17 +32,17 @@ public static class Profiles
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return "Enter your name.";
+            return CoreText.NameMissing;
         }
 
         string trimmed = name.Trim();
 
         if (trimmed.Length > MaxNameLength)
         {
-            return "A name can be 40 characters at most.";
+            return CoreText.NameTooLong(MaxNameLength);
         }
 
-        return trimmed.Any(char.IsControl) ? "A name cannot contain line breaks or control characters." : null;
+        return trimmed.Any(char.IsControl) ? CoreText.NameNotPrintable : null;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Core.Settings;
@@ -61,7 +62,7 @@ public sealed class SettingsService : ISettingsService
 
             if (JsonNode.Parse(json) is not JsonObject file)
             {
-                return "The saved preferences are empty; the default values are used.";
+                return CoreText.SettingsEmpty;
             }
 
             Current = Read(file);
@@ -70,8 +71,7 @@ public sealed class SettingsService : ISettingsService
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            return "The saved preferences could not be read back (" + exception.Message +
-                "); the default values are used.";
+            return CoreText.SettingsUnreadable(exception.Message);
         }
     }
 

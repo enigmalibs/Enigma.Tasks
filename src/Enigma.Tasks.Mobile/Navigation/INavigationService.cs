@@ -8,38 +8,38 @@ namespace Enigma.Tasks.Mobile.Navigation;
 public interface INavigationService
 {
     /// <summary>
-    /// Builds a fresh navigation stack rooted at the Lists page, and makes it the one navigated.
+    /// Builds the tabs, each with a fresh navigation stack on its first page, and makes them the ones
+    /// navigated. The Lists tab is shown.
     /// </summary>
-    /// <returns>The stack, for the shell to host.</returns>
+    /// <returns>The tabs, for the shell to host.</returns>
     /// <remarks>Called once per activity: Android can re-create the activity, and each gets its own tree.</remarks>
-    ShellNavigationPage CreateRoot();
+    ShellTabbedPage CreateRoot();
 
     /// <summary>
-    /// Shows a page on top of the current one.
+    /// Shows a page, in the tab it belongs to: on top of that tab's current one, or, when it is the tab's
+    /// first page, by going back to it.
     /// </summary>
     /// <param name="page">Which page.</param>
     /// <returns>A task that completes once the page is shown.</returns>
     Task PushAsync(ShellPage page);
 
     /// <summary>
-    /// Goes back to the previous page.
+    /// Goes back one or several pages, with a single transition.
     /// </summary>
-    /// <returns>A task that completes once the page is gone.</returns>
-    Task GoBackAsync();
-
-    /// <summary>
-    /// Goes back several pages at once, with a single transition.
-    /// </summary>
-    /// <param name="pages">How many pages to leave; never the root.</param>
+    /// <param name="tab">
+    /// The tab the page to leave is in. The user may have gone to another one while whatever leads back
+    /// was running, and must stay there.
+    /// </param>
+    /// <param name="pages">How many pages to leave; never the tab's first one.</param>
     /// <returns>A task that completes once the pages are gone.</returns>
-    Task GoBackAsync(int pages);
+    Task GoBackAsync(ShellTab tab, int pages = 1);
 
     /// <summary>
-    /// Shows a page directly above the root, dropping every page in between — how a flow of several
-    /// pages ends, so Back from the page it lands on returns to the Lists page. Given the Lists page, it
-    /// goes back to the root.
+    /// Leaves a page directly above its tab's first one, dropping every page in between — how a flow of
+    /// several pages ends, so Back from the page it lands on returns to the first. Given a tab's first
+    /// page, it goes back to it. The tab that is shown stays shown.
     /// </summary>
     /// <param name="page">Which page.</param>
-    /// <returns>A task that completes once the page is shown and the stack is trimmed.</returns>
+    /// <returns>A task that completes once the page is there and the stack is trimmed.</returns>
     Task ResetToAsync(ShellPage page);
 }

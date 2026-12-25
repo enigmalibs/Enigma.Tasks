@@ -63,7 +63,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
         Assert.Equal("Habits", Assert.Single(Assert.Single(content.Lists).Categories).Name);
         Assert.Equal("Enigma.Tasks backup.json", picker.SuggestedName);
         Assert.True(file.IsDisposed);
-        Assert.Equal(["1 lists and 0 catalogs exported."], Shown(app));
+        Assert.Equal(["1 list and 0 catalogs exported."], Shown(app));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
 
         Assert.Equal(["Here", "One", "Three", "Two"], Names(app));
         Assert.Equal(["Holidays"], app.Get<IActiveCatalogService>().Entries.Select(entry => entry.List.Name));
-        Assert.Equal(["3 lists and 1 catalogs added."], Shown(app));
+        Assert.Equal(["3 lists and 1 catalog added."], Shown(app));
         Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed));
     }
 
@@ -149,7 +149,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
 
         Assert.Equal(["Here", "Three"], Names(app));
         string shown = Assert.Single(Shown(app));
-        Assert.StartsWith("1 lists and 0 catalogs added.", shown, System.StringComparison.Ordinal);
+        Assert.StartsWith("1 list and 0 catalogs added.", shown, System.StringComparison.Ordinal);
         Assert.Contains("list.json could not be imported: ", shown, System.StringComparison.Ordinal);
         Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed));
     }
@@ -182,9 +182,9 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
             Window window = new() { Width = 400, Height = 1100, Content = shell };
             window.Show();
             await app.Get<ShellViewModel>().InitializeAsync();
-            await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
             window.UpdateLayout();
-            SettingsPage page = Assert.IsType<SettingsPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+            SettingsPage page = Assert.IsType<SettingsPage>(shell.Stack.NavigationStack[^1]);
 
             Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
             TextBlock hint = page.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.BackupHint);

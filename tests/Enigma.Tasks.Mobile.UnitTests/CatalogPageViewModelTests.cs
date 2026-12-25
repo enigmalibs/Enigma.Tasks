@@ -67,19 +67,17 @@ public sealed class CatalogPageViewModelTests
     }
 
     [Fact]
-    public async Task QuickAdd_AppendsAnUntickedItem()
+    public async Task AddItem_AppendsAnUntickedItem()
     {
         using TempApp app = new(RecordingNavigation.Register);
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
         CategoryCardViewModel clothes = page.Categories[1];
 
-        clothes.QuickAddText = "Jumper";
-        clothes.AddItemCommand.Execute(null);
+        await AddItemAsync(app, clothes, "Jumper");
 
         Assert.Equal(["Socks", "Shirts", "Jumper"], clothes.Items.Select(row => row.Text));
         Assert.False(clothes.Items[^1].Item.Done);
         Assert.Equal(3, clothes.ItemCount);
-        Assert.Equal(string.Empty, clothes.QuickAddText);
     }
 
     [Fact]
@@ -210,8 +208,7 @@ public sealed class CatalogPageViewModelTests
     {
         using TempApp app = new(RecordingNavigation.Register);
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
-        page.Categories[1].QuickAddText = "Jumper";
-        page.Categories[1].AddItemCommand.Execute(null);
+        await AddItemAsync(app, page.Categories[1], "Jumper");
         page.Categories[0].Items[0].DeleteCommand.Execute(null);
         IActiveCatalogService catalogs = app.Get<IActiveCatalogService>();
 
@@ -236,12 +233,20 @@ public sealed class CatalogPageViewModelTests
         int checklistCategories = app.Get<ChecklistPageViewModel>().Categories.Count;
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
 
-        page.Categories[1].QuickAddText = "Jumper";
-        page.Categories[1].AddItemCommand.Execute(null);
+        await AddItemAsync(app, page.Categories[1], "Jumper");
 
         Assert.Equal(before, ListProgress.Of(lists.Current!.List).Total);
         Assert.Equal(checklistCategories, app.Get<ChecklistPageViewModel>().Categories.Count);
         Assert.False(app.Get<IListEditor>().CanUndo);
+    }
+
+    private static async Task AddItemAsync(TempApp app, CategoryCardViewModel category, string name)
+    {
+        DialogService dialog = app.Get<DialogService>();
+        Task adding = category.AddItemCommand.ExecuteAsync(null);
+        dialog.InputText = name;
+        dialog.ConfirmCommand.Execute(null);
+        await adding;
     }
 
     private static async Task<CatalogPageViewModel> OpenHolidaysAsync(TempApp app)

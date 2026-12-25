@@ -241,7 +241,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
             _notifications.Show(string.Join(
                 ' ',
                 new[] { result.Message ?? Strings.RemoteSaved, Warn(import), unread }.Where(sentence => !string.IsNullOrEmpty(sentence))));
-            await _navigation.GoBackAsync();
+            await _navigation.GoBackAsync(ShellTab.Settings);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -286,7 +286,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
                 await _switcher.ReloadAsync(cancellationToken);
             }
 
-            await _navigation.GoBackAsync();
+            await _navigation.GoBackAsync(ShellTab.Settings);
         }
         catch (SecretStoreException exception)
         {

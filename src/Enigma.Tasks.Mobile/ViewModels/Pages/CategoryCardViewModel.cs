@@ -30,7 +30,7 @@ public sealed class CategoryCardViewModel : ObservableObject
         IsCollapsed = collapsed;
 
         ToggleCollapsedCommand = new AsyncRelayCommand(() => page.ToggleCollapsedAsync(this));
-        AddItemCommand = new RelayCommand(OnAddItem, () => !string.IsNullOrWhiteSpace(QuickAddText));
+        AddItemCommand = new AsyncRelayCommand(OnAddItemAsync);
         RenameCommand = new AsyncRelayCommand(OnRenameAsync);
         DeleteCommand = new AsyncRelayCommand(OnDeleteAsync);
         MoveUpCommand = new RelayCommand(() => page.Editor.MoveCategory(Category, -1));
@@ -61,6 +61,7 @@ public sealed class CategoryCardViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(ActionsLabel));
+                OnPropertyChanged(nameof(AddItemLabel));
             }
         }
     } = string.Empty;
@@ -106,24 +107,14 @@ public sealed class CategoryCardViewModel : ObservableObject
     public bool IsExpanded => !IsCollapsed;
 
     /// <summary>
-    /// Gets or sets the text typed into the card's quick-add box.
-    /// </summary>
-    public string QuickAddText
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                AddItemCommand.NotifyCanExecuteChanged();
-            }
-        }
-    } = string.Empty;
-
-    /// <summary>
     /// Gets the accessible name of the card's menu button.
     /// </summary>
     public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.CategoryActionsFor, Name);
+
+    /// <summary>
+    /// Gets the accessible name of the button that adds an item, and the title of the dialog it opens.
+    /// </summary>
+    public string AddItemLabel => string.Format(CultureInfo.CurrentCulture, Strings.AddItemTo, Name);
 
     /// <summary>
     /// Gets the command that folds or unfolds the card.
@@ -131,9 +122,9 @@ public sealed class CategoryCardViewModel : ObservableObject
     public AsyncRelayCommand ToggleCollapsedCommand { get; }
 
     /// <summary>
-    /// Gets the command that adds the quick-add box's text as an item.
+    /// Gets the command that asks for a name and adds the item at the end of the category.
     /// </summary>
-    public RelayCommand AddItemCommand { get; }
+    public AsyncRelayCommand AddItemCommand { get; }
 
     /// <summary>
     /// Gets the command that renames the category.
@@ -182,12 +173,14 @@ public sealed class CategoryCardViewModel : ObservableObject
         IsComplete = progress.IsComplete;
     }
 
-    private void OnAddItem()
+    private async Task OnAddItemAsync()
     {
-        string text = QuickAddText;
+        string? text = await Page.Dialogs.PromptAsync(AddItemLabel, null, Strings.Add, Strings.ItemPlaceholder);
 
-        QuickAddText = string.Empty;
-        Page.Editor.AddItem(Category, text);
+        if (text is not null)
+        {
+            Page.Editor.AddItem(Category, text);
+        }
     }
 
     private async Task OnRenameAsync()
@@ -207,7 +200,7 @@ public sealed class CategoryCardViewModel : ObservableObject
         {
             bool confirmed = await Page.Dialogs.ConfirmAsync(
                 string.Format(CultureInfo.CurrentCulture, Strings.DeleteCategoryTitle, Name),
-                string.Format(CultureInfo.CurrentCulture, Strings.DeleteCategoryMessage, Category.Items.Count),
+                Strings.DeleteCategoryMessage(Category.Items.Count),
                 Strings.Delete,
                 destructive: true);
 

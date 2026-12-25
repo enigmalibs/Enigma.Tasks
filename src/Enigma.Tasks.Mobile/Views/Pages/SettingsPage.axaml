@@ -32,6 +32,22 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
+        <TextBlock Classes="title" Text="{x:Static res:Strings.LanguageSection}" Margin="4,0" />
+        <Border Classes="card" Padding="8">
+          <StackPanel>
+            <RadioButton Classes="setting"
+                         GroupName="language"
+                         Content="{x:Static res:Strings.English}"
+                         IsChecked="{Binding IsEnglish, Mode=TwoWay}" />
+            <RadioButton Classes="setting"
+                         GroupName="language"
+                         Content="{x:Static res:Strings.French}"
+                         IsChecked="{Binding IsFrench, Mode=TwoWay}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
         <TextBlock Classes="title" Text="{x:Static res:Strings.DatabaseSection}" Margin="4,0" />
         <!-- An import adds lists one by one to the database in use: it must stay the same one meanwhile. -->
         <Border Classes="card" IsEnabled="{Binding !Backup.IsBusy}">

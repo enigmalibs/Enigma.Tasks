@@ -90,7 +90,7 @@ public sealed class NewListFromCatalogRenderTests(HeadlessAvaloniaFixture fixtur
         fixture.RunAsync(async () =>
         {
             (Window window, PickItemsPage page) = await OpenPickerAsync(app);
-            ShellNavigationPage root = (ShellNavigationPage)((ShellView)window.Content!).NavigationHost.Page!;
+            NavigationPage root = ((ShellView)window.Content!).Stack;
             Assert.Equal(3, root.StackDepth);
             Button create = page.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "ConfirmButton");
             Assert.False(create.IsEffectivelyEnabled);
@@ -104,7 +104,7 @@ public sealed class NewListFromCatalogRenderTests(HeadlessAvaloniaFixture fixtur
             ChecklistPage checklist = Assert.IsType<ChecklistPage>(root.NavigationStack[1]);
             Assert.Equal("Holidays", checklist.Header);
 
-            await app.Get<INavigationService>().GoBackAsync();
+            await app.Get<INavigationService>().GoBackAsync(ShellTab.Lists);
             window.UpdateLayout();
 
             Assert.Equal(1, root.StackDepth);
@@ -132,7 +132,7 @@ public sealed class NewListFromCatalogRenderTests(HeadlessAvaloniaFixture fixtur
         await app.Get<ChooseCatalogPageViewModel>().Cards[0].ChooseCommand.ExecuteAsync(null);
         window.UpdateLayout();
 
-        ShellNavigationPage root = (ShellNavigationPage)shell.NavigationHost.Page!;
+        NavigationPage root = shell.Stack;
         Assert.IsType<ChooseCatalogPage>(root.NavigationStack[1]);
 
         return (window, Assert.IsType<PickItemsPage>(root.NavigationStack[^1]));

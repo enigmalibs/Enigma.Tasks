@@ -24,6 +24,7 @@ namespace Enigma.Tasks.Mobile.UnitTests;
 /// </summary>
 public sealed class RemoteDatabasePageViewModelTests : IDisposable
 {
+    private const string NotChecked = "The server's identity will not be checked: see SSL Mode in the connection string.";
     private const string NeonUri =
         "postgresql://alex:p%40ss%3Bword@ep-cool-darkness-a1b2c3d4-pooler.eu-central-1.aws.neon.tech/neondb" +
         "?sslmode=require&channel_binding=require";
@@ -81,8 +82,8 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
 
     [Theory]
     [InlineData("postgres://u@h/d?sslmode=require", null)]
-    [InlineData("postgres://u@h/d?sslmode=disable", Strings.RemoteServerNotChecked)]
-    [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", Strings.RemoteServerNotChecked + " Not carried over: foo.")]
+    [InlineData("postgres://u@h/d?sslmode=disable", NotChecked)]
+    [InlineData("postgres://u@h/d?sslmode=disable&foo=bar", NotChecked + " Not carried over: foo.")]
     [InlineData("Host=h;Database=d;Username=u;SSL Password=KEYPASS", "Not carried over: SSL Password.")]
     public void Pasting_WarnsAboutAnUncheckedServerAndWhatItLeftOut(string text, string? warning)
     {

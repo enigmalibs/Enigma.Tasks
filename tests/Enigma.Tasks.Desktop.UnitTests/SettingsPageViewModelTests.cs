@@ -1,16 +1,17 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
-using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// The preferences: the theme, and where everything is.
+/// The preferences: the theme, the language, and where everything is.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class SettingsPageViewModelTests
@@ -47,6 +48,21 @@ public sealed class SettingsPageViewModelTests
 
             await WaitUntil(() => context.App.Settings.Current.Theme == ThemePreference.Light);
             Assert.Equal(ThemePreference.Light, context.Page.SelectedTheme.Value);
+        });
+    }
+
+    [Fact]
+    public void ChoosingALanguage_RemembersIt()
+    {
+        Run(async context =>
+        {
+            Assert.Equal(["English", "Français"], context.Page.Languages.Select(option => option.Label));
+            Assert.Equal(AppLanguage.English, context.Page.SelectedLanguage.Value);
+
+            context.Page.SelectedLanguage = context.Page.Languages[1];
+
+            await WaitUntil(() => context.App.Settings.Current.Language == AppLanguage.French);
+            Assert.Equal(AppLanguage.French, context.Page.SelectedLanguage.Value);
         });
     }
 

@@ -7,6 +7,7 @@ using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Xunit;
@@ -44,6 +45,7 @@ public sealed class DatabaseSwitcherTests
         Assert.Equal(DatabaseKind.Remote, app.Get<IDatabaseSwitcher>().Current);
         Assert.Equal(["There"], app.Get<IActiveListService>().Entries.Select(entry => entry.List.Name));
         Assert.Null(app.Get<IActiveListService>().Current);
+        Assert.Equal([ShellPage.Lists, ShellPage.Catalogs], ((RecordingNavigation)app.Get<INavigationService>()).Resets);
         Assert.Equal(["Catalog there"], app.Get<IActiveCatalogService>().Entries.Select(entry => entry.List.Name));
 
         Assert.Null(await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Local, Token));

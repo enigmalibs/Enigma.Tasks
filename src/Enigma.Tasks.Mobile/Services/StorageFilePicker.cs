@@ -23,7 +23,7 @@ public sealed class StorageFilePicker : IFilePicker
     /// <summary>
     /// The list file type: what export proposes and what import shows first.
     /// </summary>
-    private static readonly FilePickerFileType JsonList = new(Strings.JsonFileType)
+    private static FilePickerFileType JsonList => new(Strings.JsonFileType)
     {
         Patterns = ["*" + ListFileName.JsonExtension],
         MimeTypes = ["application/json"],

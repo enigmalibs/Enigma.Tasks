@@ -45,6 +45,11 @@
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
   </Style>
 
+  <!-- The tabs. What shows under the bar is the strip Android draws its gesture handle on. -->
+  <Style Selector="TabbedPage">
+    <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+  </Style>
+
   <!-- The one place a page says what it is, inside its content. -->
   <Style Selector="TextBlock.pagetitle">
     <Setter Property="FontSize" Value="22" />
@@ -283,12 +288,6 @@
 
   <Style Selector="Button.outline:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource EnigmaPressedBrush}" />
-  </Style>
-
-  <!-- The quick-add box: a thumb's height, so it is as easy to hit as the rows above it. -->
-  <Style Selector="TextBox.quickadd">
-    <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <!-- A form's box, as easy to hit as the buttons around it. -->

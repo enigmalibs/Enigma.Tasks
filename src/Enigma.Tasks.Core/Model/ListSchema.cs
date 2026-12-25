@@ -1,3 +1,5 @@
+using Enigma.Tasks.Core.Resources;
+
 namespace Enigma.Tasks.Core.Model;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace Enigma.Tasks.Core.Model;
 /// changed without changing the file format. The three default names are not: they are the
 /// wording this application substitutes for a missing or blank name, they are written into a
 /// file as ordinary names, and a file carrying either application's defaults opens unchanged in
-/// the other. They are in English because the interface is.
+/// the other. They are in the language of the interface, and stay as they are when it changes.
 /// </remarks>
 public static class ListSchema
 {
@@ -20,15 +22,15 @@ public static class ListSchema
     /// <summary>
     /// The name given to a list that has none.
     /// </summary>
-    public const string DefaultListName = "New list";
+    public static string DefaultListName => CoreText.DefaultListName;
 
     /// <summary>
     /// The name given to a category that has none.
     /// </summary>
-    public const string DefaultCategoryName = "New category";
+    public static string DefaultCategoryName => CoreText.DefaultCategoryName;
 
     /// <summary>
     /// The category items get when a Markdown file lists them before its first heading.
     /// </summary>
-    public const string LooseCategoryName = "Uncategorized";
+    public static string LooseCategoryName => CoreText.LooseCategoryName;
 }

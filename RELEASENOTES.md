@@ -1,3 +1,34 @@
+# Enigma.Tasks v3.1.0 Release Notes
+
+Both applications speak French as well as English, and the Android one is easier to move around in and to type in.
+
+## New Features
+
+- **English and French**, on the desktop and on the phone: *Settings* → *Language*. It is English until you choose
+  *Français*, whatever the system's language, and the choice changes everything on screen at once.
+- **A bar at the bottom of the phone's screen** goes to the three main pages, *Lists*, *Catalogs* and *Settings*, from
+  anywhere. Each one stays where you left it, and a second tap goes back to its first page. *Import lists* is now a
+  button at the top of the Lists page, whose **⋮** menu is gone.
+- **The phone adds an item in a popup**: *Add an item*, at the end of each category of a catalog, and of a list in edit
+  mode, asks for its name.
+
+## Bug Fixes
+
+- **The phone's keyboard no longer covers what you type.** Popups stay above it, and pages scroll to the box being typed
+  in.
+- **Counts are written as they are said**: "1 list" instead of "1 lists", in the messages of an export or an import.
+
+## Dependencies
+
+- None changed. Avalonia 12.2, Enigma.Avalonia.Desktop 1.3 and the .NET 11 packages are held back for a release of their
+  own.
+
+## Compatibility
+
+- Lists, catalogs, databases and exported files are the same as in 3.0. The names you gave to your lists, categories and
+  items are never translated.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+
 # Enigma.Tasks v3.0.1 Release Notes
 
 Settings can be reached again on a phone held upright, and the remote database with it. The desktop application is the
