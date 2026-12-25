@@ -152,7 +152,7 @@ public sealed class ItemRowTrashRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     private static ChecklistPage Page(Window window)
-        => Assert.IsType<ChecklistPage>(((ShellNavigationPage)((ShellView)window.Content!).NavigationHost.Page!).NavigationStack[^1]);
+        => Assert.IsType<ChecklistPage>(((ShellView)window.Content!).Stack.NavigationStack[^1]);
 
     /// <summary>
     /// Every item row on screen — folded cards' rows are not — with its two buttons.

@@ -109,7 +109,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             window.UpdateLayout();
             Assert.Equal("hunter2", form.Password);
 
-            await navigation.GoBackAsync();
+            await navigation.GoBackAsync(ShellTab.Settings);
             window.UpdateLayout();
             Assert.Equal(("", "", ""), (form.ProfileName, form.ConnectionText, form.Password));
 
@@ -122,5 +122,5 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
         });
     }
 
-    private static object Top(ShellView shell) => ((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1];
+    private static object Top(ShellView shell) => shell.Stack.NavigationStack[^1];
 }

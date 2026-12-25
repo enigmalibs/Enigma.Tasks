@@ -108,7 +108,7 @@ public sealed class QuickAddFocusRenderTests(HeadlessAvaloniaFixture fixture)
         app.Get<ChecklistPageViewModel>().IsEditing = true;
         window.UpdateLayout();
 
-        Assert.IsType<ChecklistPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+        Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
 
         return window;
     }

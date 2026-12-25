@@ -1,6 +1,6 @@
 # FEATURE-AB63 — Phone: tabs at the bottom
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-25-phone-tabs-french
@@ -42,7 +42,7 @@ number the run prints.
 ## PHASE01 — Three tabs, each with its pages
 
 **Branch:** `feature/feature-ab63-phase01-tabs`
-**Status:** TODO
+**Status:** DONE
 
 1. `Navigation/ShellTab.cs` (Lists, Catalogs, Settings) and `Navigation/ShellTabbedPage.cs`, a `TabbedPage` with the bar
    at the bottom and the back button's order. It replaces `ShellNavigationPage`: the stacks are plain

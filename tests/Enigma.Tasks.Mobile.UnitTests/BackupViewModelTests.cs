@@ -184,7 +184,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ShellViewModel>().InitializeAsync();
             await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
             window.UpdateLayout();
-            SettingsPage page = Assert.IsType<SettingsPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+            SettingsPage page = Assert.IsType<SettingsPage>(shell.Stack.NavigationStack[^1]);
 
             Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
             TextBlock hint = page.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.BackupHint);

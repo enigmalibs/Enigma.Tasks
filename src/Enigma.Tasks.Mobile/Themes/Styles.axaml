@@ -45,6 +45,11 @@
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
   </Style>
 
+  <!-- The tabs. What shows under the bar is the strip Android draws its gesture handle on. -->
+  <Style Selector="TabbedPage">
+    <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+  </Style>
+
   <!-- The one place a page says what it is, inside its content. -->
   <Style Selector="TextBlock.pagetitle">
     <Setter Property="FontSize" Value="22" />

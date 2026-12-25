@@ -97,7 +97,7 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
             (Window window, ShellView shell) = await ShowAsync(bob);
             await bob.Get<ListsPageViewModel>().NewListFromCatalogCommand.ExecuteAsync(null);
             window.UpdateLayout();
-            ChooseCatalogPage page = Assert.IsType<ChooseCatalogPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+            ChooseCatalogPage page = Assert.IsType<ChooseCatalogPage>(shell.Stack.NavigationStack[^1]);
 
             TextBlock caption = Assert.IsType<TextBlock>(FindCaption(page));
             Assert.Equal("Shared by Anna", caption.Text);
@@ -111,7 +111,7 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
         (Window window, ShellView shell) = await ShowAsync(app);
         await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
         window.UpdateLayout();
-        CatalogsPage page = Assert.IsType<CatalogsPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+        CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
         Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
 
         StackPanel bar = shell.GetVisualDescendants()
@@ -168,7 +168,7 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
         window.Show();
         await app.Get<ShellViewModel>().InitializeAsync();
         window.UpdateLayout();
-        ListsPage page = Assert.IsType<ListsPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+        ListsPage page = Assert.IsType<ListsPage>(shell.Stack.NavigationStack[^1]);
         Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
 
         TextBlock caption = Assert.IsType<TextBlock>(FindCaption(page));

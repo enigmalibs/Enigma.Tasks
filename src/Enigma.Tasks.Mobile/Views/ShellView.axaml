@@ -7,10 +7,10 @@
              Foreground="{DynamicResource EnigmaForegroundBrush}"
              TopLevel.AutoSafeAreaPadding="False">
 
-  <!-- The navigation stack, with the two things drawn over every page: the snackbar and the dialog.
+  <!-- The tabs and their pages, with the two things drawn over all of them: the snackbar and the dialog.
 
        Safe-area insets are handled exactly once each: the navigation page pads its bar for the status
-       bar and its pages for the gesture bar, and the overlay layer gets the same insets from the
+       bar, the tabs keep theirs above the gesture bar, and the overlay layer gets the same insets from the
        code-behind. The top level's own automatic padding is turned off above — left on, it pads this
        whole view as well, and the bar ends up below an empty strip with the inset added a second
        time. -->
@@ -20,10 +20,12 @@
 
     <Panel x:Name="OverlayLayer">
 
-      <Border Classes="snackbar"
+      <!-- Above the tabs, which are 65 high with their hairline: a message must not hide them. -->
+      <Border x:Name="Snackbar"
+              Classes="snackbar"
               IsVisible="{Binding Notifications.IsVisible}"
               VerticalAlignment="Bottom"
-              Margin="16,0,16,16">
+              Margin="16,0,16,81">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="{Binding Notifications.Message}"
                      TextWrapping="Wrap"

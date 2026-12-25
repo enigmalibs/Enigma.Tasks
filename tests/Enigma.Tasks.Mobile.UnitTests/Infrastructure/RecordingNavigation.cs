@@ -23,7 +23,7 @@ public sealed class RecordingNavigation : INavigationService
     public int Backs { get; private set; }
 
     /// <summary>
-    /// Gets every page a flow ended on, in order: each one replaced everything above the root.
+    /// Gets every page a flow ended on, in order: each one replaced everything above its tab's first page.
     /// </summary>
     public List<ShellPage> Resets { get; } = [];
 
@@ -35,7 +35,7 @@ public sealed class RecordingNavigation : INavigationService
         => services.AddSingleton<INavigationService, RecordingNavigation>();
 
     /// <inheritdoc />
-    public ShellNavigationPage CreateRoot() => throw new NotSupportedException("No navigation stack in a ViewModel test.");
+    public ShellTabbedPage CreateRoot() => throw new NotSupportedException("No navigation stack in a ViewModel test.");
 
     /// <inheritdoc />
     public Task PushAsync(ShellPage page)
@@ -46,15 +46,7 @@ public sealed class RecordingNavigation : INavigationService
     }
 
     /// <inheritdoc />
-    public Task GoBackAsync()
-    {
-        Backs++;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public Task GoBackAsync(int pages)
+    public Task GoBackAsync(ShellTab tab, int pages = 1)
     {
         Backs += pages;
 

@@ -42,7 +42,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            ChecklistPage page = Assert.IsType<ChecklistPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+            ChecklistPage page = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
             CheckBox[] rows = [.. page.GetVisualDescendants().OfType<CheckBox>().Where(box => box.Classes.Contains("row") && box.IsEffectivelyVisible)];
 
             Assert.NotEmpty(rows);
@@ -66,7 +66,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().SettingsCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            SettingsPage page = Assert.IsType<SettingsPage>(((ShellNavigationPage)shell.NavigationHost.Page!).NavigationStack[^1]);
+            SettingsPage page = Assert.IsType<SettingsPage>(shell.Stack.NavigationStack[^1]);
             RadioButton[] choices = [.. page.GetVisualDescendants().OfType<RadioButton>().Where(radio => radio.Classes.Contains("setting"))];
 
             Assert.Equal(3, choices.Length);

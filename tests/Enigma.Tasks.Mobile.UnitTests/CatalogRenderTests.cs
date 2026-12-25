@@ -71,7 +71,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            CatalogsPage page = Assert.IsType<CatalogsPage>(Root(shell).NavigationStack[^1]);
+            CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
             Assert.Equal("Catalogs", page.Header);
             Assert.Contains(VisibleTexts(page), text => text == "No catalogs yet");
             Assert.Contains(page.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && Equals(button.Content, "New catalog"));
@@ -94,7 +94,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().CatalogsCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            CatalogsPage page = Assert.IsType<CatalogsPage>(Root(shell).NavigationStack[^1]);
+            CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
             string?[] texts = [.. VisibleTexts(page)];
 
             Assert.Contains("Holidays", texts);
@@ -187,13 +187,11 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
         await app.Get<CatalogsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
         window.UpdateLayout();
 
-        ShellNavigationPage root = Root(shell);
-        Assert.Equal(3, root.StackDepth);
+        NavigationPage root = shell.Stack;
+        Assert.Equal(2, root.StackDepth);
 
         return (window, Assert.IsType<CatalogPage>(root.NavigationStack[^1]));
     }
-
-    private static ShellNavigationPage Root(ShellView shell) => (ShellNavigationPage)shell.NavigationHost.Page!;
 
     private static IEnumerable<string?> VisibleTexts(Visual page)
         => page.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text);

@@ -46,7 +46,7 @@ public sealed class AddFromCatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(Root(shell).NavigationStack[^1]);
+            ChecklistPage checklist = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
             Button pageMenu = checklist.GetVisualDescendants().OfType<Button>()
                 .Concat(shell.GetVisualDescendants().OfType<Button>())
                 .First(button => AutomationProperties.GetName(button) == "More actions" && button.Flyout is not null);
@@ -75,7 +75,7 @@ public sealed class AddFromCatalogRenderTests(HeadlessAvaloniaFixture fixture)
             (Window window, ShellView shell) = await ShowAsync(app);
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
-            ShellNavigationPage root = Root(shell);
+            NavigationPage root = shell.Stack;
             ChecklistPage checklist = Assert.IsType<ChecklistPage>(root.NavigationStack[^1]);
 
             await app.Get<ChecklistPageViewModel>().AddFromCatalogCommand.ExecuteAsync(null);
@@ -121,8 +121,6 @@ public sealed class AddFromCatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
         return (window, shell);
     }
-
-    private static ShellNavigationPage Root(ShellView shell) => (ShellNavigationPage)shell.NavigationHost.Page!;
 
     /// <summary>
     /// Opens a button's menu as a tap does — its entries take the button's data context only then —
