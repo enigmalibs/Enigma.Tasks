@@ -89,14 +89,20 @@ public sealed class Library
     }
 
     /// <summary>
-    /// Writes what is still waiting to be saved.
+    /// Writes what is still waiting to be saved, the catalogs also when the lists could not be.
     /// </summary>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>A task that completes once nothing is waiting.</returns>
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
-        await Lists.FlushAsync(cancellationToken).ConfigureAwait(true);
-        await Catalogs.FlushAsync(cancellationToken).ConfigureAwait(true);
+        try
+        {
+            await Lists.FlushAsync(cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            await Catalogs.FlushAsync(cancellationToken).ConfigureAwait(true);
+        }
     }
 
     /// <summary>

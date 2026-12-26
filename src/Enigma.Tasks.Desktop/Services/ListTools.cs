@@ -33,7 +33,7 @@ public class ListTools
     /// <summary>
     /// Gets which lists there are, and which one is open.
     /// </summary>
-    public IActiveListService Entries { get; }
+    public IKnownLists Entries { get; }
 
     /// <summary>
     /// Gets what can be done to a whole list.

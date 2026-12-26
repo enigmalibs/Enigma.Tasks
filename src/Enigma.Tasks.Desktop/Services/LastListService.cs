@@ -22,7 +22,7 @@ public sealed class LastListService : ActiveListService
     /// <param name="settings">Remembers which list was open.</param>
     /// <param name="background">Watches what is not waited for.</param>
     public LastListService(
-        IWorkspaceStore store,
+        IListReader store,
         SaveScheduler scheduler,
         ISettingsService settings,
         BackgroundTasks background)

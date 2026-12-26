@@ -9,11 +9,11 @@ namespace Enigma.Tasks.Core.Services;
 /// be put back.
 /// </summary>
 /// <remarks>
-/// Every method works on the list <see cref="IActiveListService.Current"/> points at, applies the
+/// Every method works on the list <see cref="IKnownLists.Current"/> points at, applies the
 /// change through the model's <c>ListOperations</c>, and schedules a save. A method that returns
 /// <see langword="false"/> or <see langword="null"/> changed nothing at all.
 /// </remarks>
-public interface IListEditor
+public interface IListEditor : IListMover
 {
     /// <summary>
     /// Raised after any change beyond a single tick — what was shown has to be rebuilt.
@@ -100,39 +100,6 @@ public interface IListEditor
     /// <param name="item">The item.</param>
     /// <returns><see langword="true"/> when it was removed.</returns>
     bool RemoveItem(TaskItem item);
-
-    /// <summary>
-    /// Moves a category up or down by one.
-    /// </summary>
-    /// <param name="category">The category.</param>
-    /// <param name="delta">-1 for up, 1 for down.</param>
-    /// <returns><see langword="true"/> when the order actually changed.</returns>
-    bool MoveCategory(TaskCategory category, int delta);
-
-    /// <summary>
-    /// Moves an item up or down by one, hopping into the neighbouring category at a bound.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="delta">-1 for up, 1 for down.</param>
-    /// <returns><see langword="true"/> when something actually moved.</returns>
-    bool MoveItem(TaskItem item, int delta);
-
-    /// <summary>
-    /// Moves a category onto a drop slot.
-    /// </summary>
-    /// <param name="category">The category.</param>
-    /// <param name="slotIndex">The gap it goes to, counted while the category is still at its old place.</param>
-    /// <returns><see langword="true"/> when the order actually changed.</returns>
-    bool MoveCategoryToSlot(TaskCategory category, int slotIndex);
-
-    /// <summary>
-    /// Moves an item onto a drop slot, of its own category or of another one.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="to">The category it goes to.</param>
-    /// <param name="slotIndex">The gap it goes to, counted while the item is still at its old place.</param>
-    /// <returns><see langword="true"/> when something actually moved.</returns>
-    bool MoveItemToSlot(TaskItem item, TaskCategory to, int slotIndex);
 
     /// <summary>
     /// Puts back the last thing deleted.

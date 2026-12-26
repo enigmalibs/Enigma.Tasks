@@ -38,11 +38,11 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </remarks>
 public class ChecklistPageViewModel : PageViewModelBase
 {
-    private readonly IActiveListService _lists;
+    private readonly IKnownLists _lists;
     private readonly ISettingsService _settings;
     private readonly IListEditor _editor;
     private readonly IContentDialogService _dialogs;
-    private readonly IListActions _actions;
+    private readonly IEntryActions _actions;
     private readonly BackgroundTasks _background;
 
     /// <summary>

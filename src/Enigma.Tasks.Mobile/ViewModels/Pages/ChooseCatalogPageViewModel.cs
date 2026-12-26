@@ -16,7 +16,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </summary>
 public sealed class ChooseCatalogPageViewModel : ObservableObject
 {
-    private readonly IActiveCatalogService _catalogs;
+    private readonly IKnownCatalogs _catalogs;
     private readonly IPickSession _session;
 
     /// <summary>
@@ -25,7 +25,7 @@ public sealed class ChooseCatalogPageViewModel : ObservableObject
     /// <param name="catalogs">The catalogs to choose from.</param>
     /// <param name="session">The pick session a choice moves on.</param>
     /// <param name="navigation">Opens the Catalogs page from the empty state.</param>
-    public ChooseCatalogPageViewModel(IActiveCatalogService catalogs, IPickSession session, INavigationService navigation)
+    public ChooseCatalogPageViewModel(IKnownCatalogs catalogs, IPickSession session, INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(session);

@@ -29,7 +29,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// </summary>
     public static readonly TimeSpan DefaultDelay = TimeSpan.FromMilliseconds(400);
 
-    private readonly IWorkspaceStore _store;
+    private readonly IListWriter _writer;
     private readonly TimeSpan _delay;
     private readonly TimeProvider _time;
     private readonly Lock _gate = new();
@@ -39,17 +39,17 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="store">Where the lists are written.</param>
+    /// <param name="writer">Where the lists are written.</param>
     /// <param name="delay">
     /// How long to wait for the changes to stop. The default coalesces a burst of typing without
     /// being long enough to lose anything that matters.
     /// </param>
     /// <param name="time">The clock the wait goes by, the system's unless told otherwise.</param>
-    public SaveScheduler(IWorkspaceStore store, TimeSpan? delay = null, TimeProvider? time = null)
+    public SaveScheduler(IListWriter writer, TimeSpan? delay = null, TimeProvider? time = null)
     {
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(writer);
 
-        _store = store;
+        _writer = writer;
         _delay = delay ?? DefaultDelay;
         _time = time ?? TimeProvider.System;
     }
@@ -203,7 +203,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
 
         try
         {
-            await _store.SaveAsync(entry, cancellationToken).ConfigureAwait(false);
+            await _writer.SaveAsync(entry, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

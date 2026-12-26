@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Workspace;
@@ -19,33 +18,8 @@ namespace Enigma.Tasks.Core.Services;
 /// It lives on the UI thread, and so do its events, but for the one that says otherwise.
 /// </para>
 /// </remarks>
-public interface IActiveListService
+public interface IActiveListService : IKnownLists, IListOrder
 {
-    /// <summary>
-    /// Gets the lists in the workspace, in the user's order; by name until one is moved.
-    /// </summary>
-    IReadOnlyList<WorkspaceEntry> Entries { get; }
-
-    /// <summary>
-    /// Gets the list being edited, if any.
-    /// </summary>
-    WorkspaceEntry? Current { get; }
-
-    /// <summary>
-    /// Raised when a list is added, removed, renamed or moved.
-    /// </summary>
-    event EventHandler? EntriesChanged;
-
-    /// <summary>
-    /// Raised when a different list is opened.
-    /// </summary>
-    event EventHandler? CurrentChanged;
-
-    /// <summary>
-    /// Raised when a list's contents changed, with the list that did.
-    /// </summary>
-    event EventHandler<WorkspaceEntry>? Touched;
-
     /// <summary>
     /// Raised when a scheduled save failed.
     /// </summary>
@@ -78,12 +52,6 @@ public interface IActiveListService
     void Clear();
 
     /// <summary>
-    /// Opens a list.
-    /// </summary>
-    /// <param name="entry">The list to open, or <see langword="null"/> to close the current one.</param>
-    void Open(WorkspaceEntry? entry);
-
-    /// <summary>
     /// Adds a list the store has just written to what the application knows about.
     /// </summary>
     /// <param name="entry">The new list.</param>
@@ -99,22 +67,6 @@ public interface IActiveListService
     /// Re-sorts the lists and announces it — after a rename, which moves a list that is sorted by name.
     /// </summary>
     void Resort();
-
-    /// <summary>
-    /// Moves a list up or down by one, and remembers the order on this device.
-    /// </summary>
-    /// <param name="entry">The list to move.</param>
-    /// <param name="delta">-1 for up, 1 for down.</param>
-    /// <returns><see langword="true"/> when the order actually changed.</returns>
-    bool Move(WorkspaceEntry entry, int delta);
-
-    /// <summary>
-    /// Moves a list onto a drop slot, and remembers the order on this device.
-    /// </summary>
-    /// <param name="entry">The list to move.</param>
-    /// <param name="slotIndex">The gap it goes to, counted while the list is still at its old place.</param>
-    /// <returns><see langword="true"/> when the order actually changed.</returns>
-    bool MoveToSlot(WorkspaceEntry entry, int slotIndex);
 
     /// <summary>
     /// Notes that a list's contents changed, so it is written shortly.

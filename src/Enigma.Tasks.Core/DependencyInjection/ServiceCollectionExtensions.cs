@@ -77,6 +77,7 @@ public static class ServiceCollectionExtensions
                 provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
                 provider.GetRequiredService<SqliteDatabase>()));
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
+            services.AddSingleton<IListReader>(provider => provider.GetRequiredService<IWorkspaceStore>());
             services.AddSingleton<ICatalogStore, CatalogStore>();
             services.AddSingleton<IBackupService, BackupService>();
             services.AddSingleton(TimeProvider.System);
@@ -89,6 +90,7 @@ public static class ServiceCollectionExtensions
 
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<IKnownCatalogs>(provider => provider.GetRequiredService<IActiveCatalogService>());
             services.AddSingleton<Library>();
             services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<ConnectionEditor>();

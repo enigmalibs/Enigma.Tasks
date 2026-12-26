@@ -19,7 +19,7 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </summary>
 public abstract class OverviewPageViewModel : PageViewModelBase
 {
-    private readonly IActiveListService _entries;
+    private readonly IKnownLists _entries;
     private readonly IListActions _actions;
     private readonly IContentDialogService _dialogs;
 

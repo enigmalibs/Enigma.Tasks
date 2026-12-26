@@ -15,32 +15,32 @@ public sealed class SaveSchedulerTests
     private static readonly TimeSpan Delay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan Almost = Delay - TimeSpan.FromMilliseconds(1);
 
-    private readonly RecordingWorkspaceStore _store = new();
+    private readonly RecordingListWriter _writer = new();
     private readonly ManualTime _time = new();
 
     [Fact]
     public async Task Schedule_WritesOnceTheChangesStop()
     {
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
         WorkspaceEntry entry = Entry("a");
 
         scheduler.Schedule(entry);
         _time.Advance(Almost);
         Assert.True(scheduler.HasPending);
-        Assert.Empty(_store.Saved);
+        Assert.Empty(_writer.Saved);
 
         _time.Advance(TimeSpan.FromMilliseconds(1));
 
-        await _store.Started.WaitAsync(TestContext.Current.CancellationToken);
+        await _writer.Started.WaitAsync(TestContext.Current.CancellationToken);
         Assert.False(scheduler.HasPending);
         await scheduler.FlushAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["a: Essai"], _store.Saved);
+        Assert.Equal(["a: Essai"], _writer.Saved);
     }
 
     [Fact]
     public async Task Schedule_StartsTheWaitAgainAtEachChange()
     {
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
         WorkspaceEntry entry = Entry("a");
 
         scheduler.Schedule(entry);
@@ -50,13 +50,13 @@ public sealed class SaveSchedulerTests
 
         Assert.True(scheduler.HasPending);
         Assert.Equal(1, _time.Waiting);
-        Assert.Empty(_store.Saved);
+        Assert.Empty(_writer.Saved);
     }
 
     [Fact]
     public async Task Schedule_CoalescesABurstIntoOneWrite()
     {
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
         WorkspaceEntry entry = Entry("a");
 
         scheduler.Schedule(entry);
@@ -66,51 +66,51 @@ public sealed class SaveSchedulerTests
         Assert.True(scheduler.HasPending);
         await scheduler.FlushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(["a: Essai"], _store.Saved);
+        Assert.Equal(["a: Essai"], _writer.Saved);
         Assert.False(scheduler.HasPending);
     }
 
     [Fact]
     public async Task Schedule_KeepsSeveralListsApart()
     {
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
 
         scheduler.Schedule(Entry("a"));
         scheduler.Schedule(Entry("b"));
 
         await scheduler.FlushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, _store.Saved.Count);
-        Assert.Contains("a: Essai", _store.Saved);
-        Assert.Contains("b: Essai", _store.Saved);
+        Assert.Equal(2, _writer.Saved.Count);
+        Assert.Contains("a: Essai", _writer.Saved);
+        Assert.Contains("b: Essai", _writer.Saved);
     }
 
     [Fact]
     public async Task FlushAsync_WithNothingWaiting_DoesNothing()
     {
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
 
         await scheduler.FlushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Empty(_store.Saved);
+        Assert.Empty(_writer.Saved);
     }
 
     [Fact]
     public async Task DisposeAsync_WritesWhatIsStillWaiting()
     {
-        SaveScheduler scheduler = new(_store, Delay, _time);
+        SaveScheduler scheduler = new(_writer, Delay, _time);
         scheduler.Schedule(Entry("a"));
 
         await scheduler.DisposeAsync();
 
-        Assert.Equal(["a: Essai"], _store.Saved);
+        Assert.Equal(["a: Essai"], _writer.Saved);
     }
 
     [Fact]
     public async Task AFailedWrite_IsReportedRatherThanThrownAtWhoeverWasTyping()
     {
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
-        _store.Failure = new UnauthorizedAccessException("lecture seule");
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
+        _writer.Failure = new UnauthorizedAccessException("lecture seule");
         TaskCompletionSource<WorkspaceSaveFailedEventArgs> failed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         scheduler.SaveFailed += (_, e) => failed.SetResult(e);
 
@@ -126,13 +126,13 @@ public sealed class SaveSchedulerTests
     public async Task AWriteUnderWay_IsNotDisturbedByFurtherChanges()
     {
         TaskCompletionSource hold = new();
-        _store.Hold = hold.Task;
-        await using SaveScheduler scheduler = new(_store, Delay, _time);
+        _writer.Hold = hold.Task;
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
         WorkspaceEntry entry = Entry("a");
 
         scheduler.Schedule(entry);
         _time.Advance(Delay);
-        await _store.Started.WaitAsync(TestContext.Current.CancellationToken);
+        await _writer.Started.WaitAsync(TestContext.Current.CancellationToken);
         entry.List.Name = "Later";
         scheduler.Schedule(entry);
 
@@ -143,7 +143,7 @@ public sealed class SaveSchedulerTests
         await flush;
 
         // The first one finished, on what the list was then, before the second one started.
-        Assert.Equal(["a: Essai", "a: Later"], _store.Saved);
+        Assert.Equal(["a: Essai", "a: Later"], _writer.Saved);
     }
 
     private static WorkspaceEntry Entry(string id) => new(id, new TaskList("Essai"));

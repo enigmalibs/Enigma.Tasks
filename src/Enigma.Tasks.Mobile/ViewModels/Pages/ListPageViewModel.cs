@@ -21,7 +21,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A singleton bound to <see cref="IActiveListService.Current"/>: opening another list rebuilds it, so every
+/// A singleton bound to <see cref="IKnownLists.Current"/>: opening another list rebuilds it, so every
 /// page Android builds shows the list that is open. A structural change syncs the cards in place instead, so
 /// the text box being typed into keeps its focus and the keyboard stays up.
 /// </para>
@@ -32,7 +32,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </remarks>
 public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IReorderTarget
 {
-    private readonly IActiveListService _lists;
+    private readonly IKnownLists _lists;
     private readonly IListActions _actions;
     private readonly ISettingsService _settings;
     private readonly BackgroundTasks _background;

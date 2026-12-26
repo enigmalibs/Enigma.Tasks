@@ -20,14 +20,14 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 public sealed class PickItemsPageViewModel : PageViewModelBase
 {
     private readonly IPickSession _session;
-    private readonly IActiveCatalogService _catalogs;
+    private readonly IKnownCatalogs _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="session">What the visit starts from, and where it goes next.</param>
     /// <param name="catalogs">The catalogs to pick from.</param>
-    public PickItemsPageViewModel(IPickSession session, IActiveCatalogService catalogs)
+    public PickItemsPageViewModel(IPickSession session, IKnownCatalogs catalogs)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(catalogs);

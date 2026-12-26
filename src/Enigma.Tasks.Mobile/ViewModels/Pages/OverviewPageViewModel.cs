@@ -23,7 +23,8 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </remarks>
 public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
 {
-    private readonly IActiveListService _entries;
+    private readonly IKnownLists _entries;
+    private readonly IListOrder _order;
     private readonly IListActions _actions;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
@@ -41,6 +42,7 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
         ArgumentNullException.ThrowIfNull(navigation);
 
         _entries = tools.Entries;
+        _order = tools.Order;
         _actions = tools.Actions;
         _dialogs = dialogs;
         _navigation = navigation;
@@ -140,7 +142,7 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
 
     /// <inheritdoc />
     public bool Drop(object dragged, int slotIndex)
-        => dragged is CardViewModel card && _entries.MoveToSlot(card.Entry, slotIndex);
+        => dragged is CardViewModel card && _order.MoveToSlot(card.Entry, slotIndex);
 
     /// <summary>
     /// Opens the page of a card.
@@ -187,7 +189,7 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// </summary>
     /// <param name="card">The card.</param>
     /// <param name="delta">-1 for up, 1 for down.</param>
-    internal void Move(CardViewModel card, int delta) => _entries.Move(card.Entry, delta);
+    internal void Move(CardViewModel card, int delta) => _order.Move(card.Entry, delta);
 
     /// <summary>
     /// Asks for somebody's name and shares with them.

@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -9,6 +8,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Tasks.Core.DependencyInjection;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
@@ -21,7 +21,6 @@ using Enigma.Tasks.Mobile.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Enigma.Tasks.Core.Diagnostics;
 
 namespace Enigma.Tasks.Mobile;
 
@@ -373,17 +372,10 @@ public partial class App : Application
     {
         if (e.Kind == ActivationKind.Background && _host?.Services is { } services)
         {
-            if (services.GetService<IActiveListService>() is { } lists)
+            if (services.GetService<Library>() is { } library)
             {
-                await FlushAsync(lists);
-            }
-
-            if (services.GetService<IActiveCatalogService>() is { } catalogs)
-            {
-                await FlushAsync(catalogs);
+                await library.FlushAsync();
             }
         }
     }
-
-    private static Task FlushAsync(IActiveListService lists) => lists.FlushAsync();
 }

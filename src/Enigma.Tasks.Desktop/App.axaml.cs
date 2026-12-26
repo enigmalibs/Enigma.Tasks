@@ -296,27 +296,13 @@ public partial class App : Application
         {
             Task.Run(async () =>
             {
-                await FlushAsync(host.Services);
+                if (host.Services.GetService<Library>() is { } library)
+                {
+                    await library.FlushAsync();
+                }
+
                 await host.StopAsync();
             }).GetAwaiter().GetResult();
-        }
-    }
-
-    private static async Task FlushAsync(IServiceProvider services)
-    {
-        try
-        {
-            if (services.GetService<IActiveListService>() is { } lists)
-            {
-                await lists.FlushAsync();
-            }
-        }
-        finally
-        {
-            if (services.GetService<IActiveCatalogService>() is { } catalogs)
-            {
-                await catalogs.FlushAsync();
-            }
         }
     }
 }

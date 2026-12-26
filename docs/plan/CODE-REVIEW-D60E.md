@@ -371,7 +371,7 @@ Acceptance:
 
 ## PHASE20 — [Low] Narrower interfaces
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase20-interfaces`
 **Finding:** SOLID-05

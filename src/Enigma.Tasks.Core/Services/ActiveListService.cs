@@ -17,7 +17,7 @@ namespace Enigma.Tasks.Core.Services;
 /// </remarks>
 public class ActiveListService : IActiveListService
 {
-    private readonly IWorkspaceStore _store;
+    private readonly IListReader _store;
     private readonly SaveScheduler _scheduler;
     private readonly ISettingsService _settings;
     private readonly BackgroundTasks _background;
@@ -34,7 +34,7 @@ public class ActiveListService : IActiveListService
     /// <param name="settings">Remembers the order the user put the lists in.</param>
     /// <param name="background">Watches what is not waited for.</param>
     public ActiveListService(
-        IWorkspaceStore store,
+        IListReader store,
         SaveScheduler scheduler,
         ISettingsService settings,
         BackgroundTasks background)

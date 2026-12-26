@@ -15,7 +15,7 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </remarks>
 public sealed class ReorderDrag
 {
-    private readonly IListEditor _editor;
+    private readonly IListMover _mover;
     private readonly IList<CategoryCardViewModel> _cards;
 
     private object? _dragged;
@@ -25,14 +25,14 @@ public sealed class ReorderDrag
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="editor">Moves what is dropped.</param>
+    /// <param name="mover">Moves what is dropped.</param>
     /// <param name="cards">The page's cards, in the order they are shown.</param>
-    public ReorderDrag(IListEditor editor, IList<CategoryCardViewModel> cards)
+    public ReorderDrag(IListMover mover, IList<CategoryCardViewModel> cards)
     {
-        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(mover);
         ArgumentNullException.ThrowIfNull(cards);
 
-        _editor = editor;
+        _mover = mover;
         _cards = cards;
     }
 
@@ -139,7 +139,7 @@ public sealed class ReorderDrag
         {
             (ItemRowViewModel row, ItemRowViewModel over) => DropOnRow(row, over, below),
             (ItemRowViewModel row, CategoryCardViewModel card) =>
-                _editor.MoveItemToSlot(row.Item, card.Category, card.Items.Count),
+                _mover.MoveItemToSlot(row.Item, card.Category, card.Items.Count),
             (CategoryCardViewModel card, CategoryCardViewModel over) => DropOnCard(card, over, below),
             _ => false,
         };
@@ -186,14 +186,14 @@ public sealed class ReorderDrag
         // is exactly the convention MoveItemToSlot expects.
         int slot = destination.Items.IndexOf(over) + (below ? 1 : 0);
 
-        return _editor.MoveItemToSlot(row.Item, destination.Category, slot);
+        return _mover.MoveItemToSlot(row.Item, destination.Category, slot);
     }
 
     private bool DropOnCard(CategoryCardViewModel card, CategoryCardViewModel over, bool below)
     {
         int index = _cards.IndexOf(over);
 
-        return index >= 0 && _editor.MoveCategoryToSlot(card.Category, index + (below ? 1 : 0));
+        return index >= 0 && _mover.MoveCategoryToSlot(card.Category, index + (below ? 1 : 0));
     }
 
     private void ClearIndicators()

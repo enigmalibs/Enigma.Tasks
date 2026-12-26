@@ -14,7 +14,7 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </summary>
 public sealed class CatalogsPageViewModel : OverviewPageViewModel
 {
-    private readonly IListActions _actions;
+    private readonly INewListActions _actions;
     private readonly IPickSession _picking;
 
     /// <summary>
