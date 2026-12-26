@@ -385,7 +385,7 @@ Acceptance:
 
 ## PHASE21 — [Low] No process-wide platform hook
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase21-statics`
 **Finding:** SOLID-06

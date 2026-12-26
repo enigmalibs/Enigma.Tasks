@@ -113,7 +113,9 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
         ArgumentNullException.ThrowIfNull(function);
 
         TResult result = default!;
-        Run(() => result = function());
+        // In braces: an assignment has a value, and without them this would be a call of itself.
+        Run(() => { result = function(); });
+
         return result;
     }
 

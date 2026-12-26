@@ -62,13 +62,14 @@ public partial class App : Application
             // dark and then flips to light is a worse first impression than one that starts right.
             ISettingsService settings = services.GetRequiredService<ISettingsService>();
             settings.LoadAsync().GetAwaiter().GetResult();
-            ApplyLanguage(settings.Current.Language);
+            LanguageSwitcher switcher = services.GetRequiredService<LanguageSwitcher>();
+            ApplyLanguage(switcher, settings.Current.Language);
             ObserveTheme(settings);
 
             MainWindow window = services.GetRequiredService<MainWindow>();
             MainWindowViewModel viewModel = services.GetRequiredService<MainWindowViewModel>();
             window.DataContext = viewModel;
-            ObserveLanguage(settings, viewModel);
+            ObserveLanguage(settings, switcher, viewModel);
 
             RegisterHosts(services, window);
 
@@ -161,18 +162,19 @@ public partial class App : Application
     /// Changes the language of everything on screen whenever the preference changes.
     /// </summary>
     /// <param name="settings">What the application remembers.</param>
+    /// <param name="switcher">Changes the language.</param>
     /// <param name="viewModel">What is on screen.</param>
     /// <remarks>Marshals to the UI thread for the reasons given at <see cref="ObserveTheme"/>.</remarks>
-    internal static void ObserveLanguage(ISettingsService settings, MainWindowViewModel viewModel)
+    internal static void ObserveLanguage(ISettingsService settings, LanguageSwitcher switcher, MainWindowViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(viewModel);
 
         settings.Changed += (_, e) => Dispatcher.UIThread.Post(() =>
         {
-            if (e.Settings.Language != Localizer.Current)
+            if (ApplyLanguage(switcher, e.Settings.Language))
             {
-                ApplyLanguage(e.Settings.Language);
                 viewModel.ShowLanguage();
             }
         });
@@ -181,14 +183,18 @@ public partial class App : Application
     /// <summary>
     /// Puts the chosen language on everything built from now on. The caller is on the UI thread.
     /// </summary>
+    /// <param name="switcher">Changes the language.</param>
     /// <param name="language">What the user chose.</param>
-    internal static void ApplyLanguage(AppLanguage language)
+    /// <returns><see langword="true"/> when it was another one until now.</returns>
+    internal static bool ApplyLanguage(LanguageSwitcher switcher, AppLanguage language)
     {
-        Localizer.Current = language;
+        ArgumentNullException.ThrowIfNull(switcher);
+
+        bool changed = switcher.Use(language);
 
         if (Current is not { } application)
         {
-            return;
+            return changed;
         }
 
         foreach ((string key, string french) in ThemeTexts.French)
@@ -202,6 +208,8 @@ public partial class App : Application
                 application.Resources.Remove(key);
             }
         }
+
+        return changed;
     }
 
     /// <summary>

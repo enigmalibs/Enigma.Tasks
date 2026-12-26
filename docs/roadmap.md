@@ -131,7 +131,7 @@ completion records live in `docs/done/`.
 | - PHASE18        | [Medium] Tests wait for signals          | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE19        | [Medium] No unexplained null-forgiving ! | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE20        | [Low] Narrower interfaces                | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE21        | [Low] No process-wide platform hook      | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE21        | [Low] No process-wide platform hook      | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE22        | [Low] Register what services create      | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE23        | [Low] Name the colours                   | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE24        | [Low] Find the tab strip once            | TODO        | (in CODE-REVIEW-D60E.md)      |

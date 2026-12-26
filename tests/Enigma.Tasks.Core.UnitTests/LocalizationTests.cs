@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Backup;
@@ -27,7 +26,7 @@ public sealed class LocalizationTests : IDisposable
     /// <summary>
     /// Back to English, for the tests that come after.
     /// </summary>
-    public void Dispose() => Localizer.Current = AppLanguage.English;
+    public void Dispose() => new LanguageSwitcher().Use(AppLanguage.English);
 
     [Fact]
     public void EveryText_IsInBothLanguages()
@@ -39,7 +38,7 @@ public sealed class LocalizationTests : IDisposable
         Assert.Equal(AppLanguage.English, Localizer.Current);
         Assert.Equal("Yes : \"no\"", Localizer.Text("Yes : \"no\"", "Oui"));
 
-        Localizer.Current = AppLanguage.French;
+        new LanguageSwitcher().Use(AppLanguage.French);
         Assert.Equal("Oui", Localizer.Text("Yes", "Oui"));
     }
 
@@ -53,7 +52,7 @@ public sealed class LocalizationTests : IDisposable
     [InlineData("Host=… postgres://a:b", "Host=… postgres://a:b")]
     public void Text_KeepsFrenchSignsWithTheirWord(string written, string shown)
     {
-        Localizer.Current = AppLanguage.French;
+        new LanguageSwitcher().Use(AppLanguage.French);
 
         Assert.Equal(shown, Localizer.Text("English", written));
     }
@@ -69,14 +68,14 @@ public sealed class LocalizationTests : IDisposable
     {
         Assert.Equal(english, Localizer.Count(count, "one", "many", "une", "plusieurs"));
 
-        Localizer.Current = AppLanguage.French;
+        new LanguageSwitcher().Use(AppLanguage.French);
         Assert.Equal(french, Localizer.Count(count, "one", "many", "une", "plusieurs"));
     }
 
     [Fact]
     public void InFrench_ARefusedFile_SaysWhyInFrench_WithTheSameCode()
     {
-        Localizer.Current = AppLanguage.French;
+        new LanguageSwitcher().Use(AppLanguage.French);
 
         using JsonDocument document = JsonDocument.Parse("""{ "categories": [ { "name": "A", "items": [ {} ] } ] }""");
         ListValidationError error = Assert.Single(ListValidator.Validate(document.RootElement).Errors);
@@ -87,7 +86,7 @@ public sealed class LocalizationTests : IDisposable
     [Fact]
     public void InFrench_TheDatabasesAndTheConnection_SpeakFrench()
     {
-        Localizer.Current = AppLanguage.French;
+        new LanguageSwitcher().Use(AppLanguage.French);
 
         Assert.StartsWith("Cette base de données n’a pas encore les tables", PostgresDatabase.CheckVersion(null), StringComparison.Ordinal);
         Assert.Equal("Le serveur n’a pas répondu à temps.", PostgresConnectionTester.Describe(new TimeoutException()).Message);
@@ -100,7 +99,7 @@ public sealed class LocalizationTests : IDisposable
     [Fact]
     public async Task InFrench_NewNames_AreInFrench()
     {
-        Localizer.Current = AppLanguage.French;
+        new LanguageSwitcher().Use(AppLanguage.French);
         using TempWorkspace workspace = new();
         WorkspaceEntry entry = await workspace.Store.CreateAsync("Vacances", TestContext.Current.CancellationToken);
 

@@ -46,17 +46,6 @@ public partial class App : Application
     private IHost? _host;
     private string? _settingsWarning;
 
-    /// <summary>
-    /// Gets or sets what the platform's head adds to the container, after the application's own
-    /// registrations so that its win. Set before Avalonia starts.
-    /// </summary>
-    /// <remarks>
-    /// Static because Avalonia constructs this class itself: there is no constructor to hand anything to,
-    /// and a value set before the builder runs cannot arrive too late. It is only a hand-over;
-    /// <see cref="BuildHost"/> reads it once and passes it on as a parameter.
-    /// </remarks>
-    public static Action<IServiceCollection>? PlatformServices { get; set; }
-
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -87,15 +76,28 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Adds what only the platform has, after the application's own registrations so that its win.
+    /// </summary>
+    /// <param name="services">The collection to register into.</param>
+    /// <remarks>
+    /// Avalonia constructs this class itself, so there is no constructor to hand anything to: a platform's head
+    /// starts a class of its own, derived from this one.
+    /// </remarks>
+    protected virtual void AddPlatformServices(IServiceCollection services)
+    {
+    }
+
+    /// <summary>
     /// Builds the application host. Exposed so the tests can assert the container resolves
     /// everything the shell needs.
     /// </summary>
     /// <returns>The built, unstarted host.</returns>
-    internal static IHost BuildHost()
+    internal IHost BuildHost()
     {
         HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
 
-        ConfigureServices(builder.Services, PlatformServices);
+        ConfigureServices(builder.Services);
+        AddPlatformServices(builder.Services);
 
         return builder.Build();
     }
@@ -104,15 +106,13 @@ public partial class App : Application
     /// Registers everything the application needs.
     /// </summary>
     /// <param name="services">The collection to register into.</param>
-    /// <param name="platform">What the platform's head adds, last so that its registrations win.</param>
-    internal static void ConfigureServices(IServiceCollection services, Action<IServiceCollection>? platform = null)
+    internal static void ConfigureServices(IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         // A phone follows its own light and dark setting until told otherwise.
         services.AddTasksCore(AppPaths.Defaults(), new AppSettings { Theme = ThemePreference.System });
         services.AddTasksMobile();
-        platform?.Invoke(services);
     }
 
     /// <summary>
@@ -162,7 +162,7 @@ public partial class App : Application
             if (e.Settings.Language != language)
             {
                 language = e.Settings.Language;
-                ApplyLanguage(language);
+                ApplyLanguage(services.GetRequiredService<LanguageSwitcher>(), language);
                 shell.NavigationHost.Page = CreatePagesAgain(shell, navigation);
             }
         });
@@ -171,10 +171,13 @@ public partial class App : Application
     /// <summary>
     /// Puts the chosen language on everything built from now on. The caller is on the UI thread.
     /// </summary>
+    /// <param name="switcher">Changes the language.</param>
     /// <param name="language">What the user chose.</param>
-    internal static void ApplyLanguage(AppLanguage language)
+    internal static void ApplyLanguage(LanguageSwitcher switcher, AppLanguage language)
     {
-        Localizer.Current = language;
+        ArgumentNullException.ThrowIfNull(switcher);
+
+        switcher.Use(language);
 
         if (Current is { } application)
         {
@@ -316,7 +319,7 @@ public partial class App : Application
         // hundred bytes, and the service never resumes on this thread, so blocking cannot deadlock.
         ISettingsService settings = services.GetRequiredService<ISettingsService>();
         _settingsWarning = settings.LoadAsync().GetAwaiter().GetResult();
-        ApplyLanguage(settings.Current.Language);
+        ApplyLanguage(services.GetRequiredService<LanguageSwitcher>(), settings.Current.Language);
         ObserveTheme(settings);
 
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)

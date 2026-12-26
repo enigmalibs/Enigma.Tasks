@@ -59,7 +59,7 @@ public sealed class FrenchRenderTests : IDisposable
     /// </summary>
     public void Dispose()
     {
-        _avalonia.Run(() => App.ApplyLanguage(AppLanguage.English));
+        _avalonia.Run(() => App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.English));
         Directory.Delete(_installation, recursive: true);
     }
 
@@ -237,7 +237,7 @@ public sealed class FrenchRenderTests : IDisposable
             Application application = Application.Current!;
             Dictionary<string, string> english = Read();
 
-            App.ApplyLanguage(AppLanguage.French);
+            App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.French);
             Assert.Equal(ThemeTexts.French, Read());
             Assert.Equal(["OK", "Type"], ThemeTexts.French.Where(text => english[text.Key] == text.Value).Select(text => text.Value));
 
@@ -251,7 +251,7 @@ public sealed class FrenchRenderTests : IDisposable
             menu.Hide();
             window.Close();
 
-            App.ApplyLanguage(AppLanguage.English);
+            App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.English);
             Assert.Equal(english, Read());
 
             Dictionary<string, string> Read() => ThemeTexts.French.Keys.ToDictionary(
@@ -279,11 +279,11 @@ public sealed class FrenchRenderTests : IDisposable
             ISettingsService settings = provider.GetRequiredService<ISettingsService>();
             Task saved = settings.UpdateAsync(current => current with { Language = language });
             UiPump.Until(() => saved.IsCompleted);
-            App.ApplyLanguage(language);
+            App.ApplyLanguage(new LanguageSwitcher(), language);
             MainWindowViewModel viewModel = provider.GetRequiredService<MainWindowViewModel>();
             MainWindow window = provider.GetRequiredService<MainWindow>();
             window.DataContext = viewModel;
-            App.ObserveLanguage(settings, viewModel);
+            App.ObserveLanguage(settings, new LanguageSwitcher(), viewModel);
             App.RegisterHosts(provider, window);
             (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
             window.Show();

@@ -1,6 +1,7 @@
 using System;
 using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Identity;
+using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
@@ -98,6 +99,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<BackgroundTasks>();
             services.AddSingleton<LastResort>();
+            services.AddSingleton<LanguageSwitcher>();
 
             return services;
         }

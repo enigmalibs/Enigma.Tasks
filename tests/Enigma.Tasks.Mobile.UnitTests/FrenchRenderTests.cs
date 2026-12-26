@@ -41,7 +41,7 @@ public sealed class FrenchRenderTests : IDisposable
     /// <summary>
     /// Back to English, for the tests that come after.
     /// </summary>
-    public void Dispose() => _fixture.Run(() => App.ApplyLanguage(AppLanguage.English));
+    public void Dispose() => _fixture.Run(() => App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.English));
 
     [Fact]
     public void EveryText_IsInBothLanguages()
@@ -193,7 +193,7 @@ public sealed class FrenchRenderTests : IDisposable
                 ("2 items", "Delete", "New list", "Create"),
                 (card.DetailText, card.DeleteLabel, picker.Title, picker.ConfirmText));
 
-            Localizer.Current = AppLanguage.French;
+            new LanguageSwitcher().Use(AppLanguage.French);
 
             Assert.Equal(
                 ("2 éléments", "Supprimer", "Nouvelle liste", "Créer"),
@@ -291,7 +291,7 @@ public sealed class FrenchRenderTests : IDisposable
     public void TheMenuOfATextBox_FollowsTheLanguage(AppLanguage language, params string[] expected)
         => _fixture.Run(() =>
         {
-            App.ApplyLanguage(language);
+            App.ApplyLanguage(new LanguageSwitcher(), language);
             TextBox box = new() { Text = "Rome" };
             Window window = new() { Width = 320, Height = 640, Content = box };
             window.Show();
@@ -310,7 +310,7 @@ public sealed class FrenchRenderTests : IDisposable
     {
         // As at the start, once the settings are read.
         await app.Get<ISettingsService>().UpdateAsync(settings => settings with { Language = language });
-        App.ApplyLanguage(language);
+        App.ApplyLanguage(new LanguageSwitcher(), language);
         ShellView shell = App.CreateShell(app.Services);
         Window window = new() { Width = 320, Height = 640, Content = shell };
         window.Show();

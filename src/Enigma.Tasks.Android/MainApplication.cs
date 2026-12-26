@@ -2,15 +2,11 @@ using Android.App;
 using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
-using Enigma.Tasks.Core.Security;
-using Enigma.Tasks.Core.Settings;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Android;
 
 /// <summary>
-/// The Android application object, which starts Avalonia with the shared <see cref="Mobile.App"/>.
+/// The Android application object, which starts Avalonia with <see cref="AndroidApp"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,11 +19,11 @@ namespace Enigma.Tasks.Android;
 /// Every <c>using</c> sits above the namespace declaration on purpose: inside
 /// <c>Enigma.Tasks.Android</c>, an inline <c>Android.…</c> name would resolve against this very
 /// namespace. At file scope it resolves in the global namespace. The shared application class is
-/// written <c>Mobile.App</c>: <c>App</c> alone is the <c>Android.App</c> namespace.
+/// written <c>Mobile.App</c> in this project: <c>App</c> alone is the <c>Android.App</c> namespace.
 /// </para>
 /// </remarks>
 [Application]
-public class MainApplication : AvaloniaAndroidApplication<Mobile.App>
+public class MainApplication : AvaloniaAndroidApplication<AndroidApp>
 {
     /// <summary>
     /// Initialises a new instance.
@@ -41,21 +37,12 @@ public class MainApplication : AvaloniaAndroidApplication<Mobile.App>
     }
 
     /// <summary>
-    /// Adds the Inter font the Enigma theme is designed around to Avalonia's set-up, and the phone's
-    /// protected storage and its log to the application's services.
+    /// Adds the Inter font the Enigma theme is designed around to Avalonia's set-up.
     /// </summary>
     /// <param name="builder">The builder Avalonia prepared for Android.</param>
     /// <returns>The builder.</returns>
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
-        Mobile.App.PlatformServices = services =>
-        {
-            services.AddSingleton<ILoggerProvider, LogcatLoggerProvider>();
-            services.AddSingleton<ISecretStore>(provider => new FileSecretStore(
-                provider.GetRequiredService<DataLocation>().SecretsPath,
-                new AndroidKeystoreProtector()));
-        };
-
         return base.CustomizeAppBuilder(builder)
             .WithInterFont();
     }

@@ -111,7 +111,9 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
         ArgumentNullException.ThrowIfNull(function);
 
         TResult result = default!;
-        Run(() => result = function());
+        // In braces: an assignment has a value, and without them this would be a call of itself.
+        Run(() => { result = function(); });
+
         return result;
     }
 
@@ -136,7 +138,7 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
             // Skia rather than the headless no-op renderer: it costs nothing here and it is what
             // makes CaptureRenderedFrame produce real pixels, so a snapshot test can assert the
             // window actually drew something.
-            AppBuilder.Configure<global::Enigma.Tasks.Mobile.App>()
+            AppBuilder.Configure<HeadApp>()
                 .UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
