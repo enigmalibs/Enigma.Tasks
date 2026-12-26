@@ -115,7 +115,7 @@ completion records live in `docs/done/`.
 | - PHASE02        | [High] Never wait for the InfoBar        | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE03        | [High] No task fails in silence          | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE04        | [Medium] Log what fails                  | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE05        | [Medium] Last-resort error handlers      | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE05        | [Medium] Last-resort error handlers      | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE06        | [Medium] One rule for expected failures  | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE07        | [Medium] Shared registrations, DB switch | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE08        | [Medium] One active-list service         | TODO        | (in CODE-REVIEW-D60E.md)      |

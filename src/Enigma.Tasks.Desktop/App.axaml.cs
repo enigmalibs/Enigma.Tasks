@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.DependencyInjection;
 using Enigma.Tasks.Desktop.Resources;
@@ -52,6 +53,10 @@ public partial class App : Application
 
             IServiceProvider services = host.Services;
 
+            LastResort lastResort = services.GetRequiredService<LastResort>();
+            lastResort.Subscribe();
+            Dispatcher.UIThread.UnhandledException += CatchWith(lastResort);
+
             // Before the window: the theme and the language are preferences, and a window that paints
             // dark and then flips to light is a worse first impression than one that starts right.
             ISettingsService settings = services.GetRequiredService<ISettingsService>();
@@ -75,6 +80,26 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Says what to do with an exception that nothing caught on the UI thread: log it, say so, and go on.
+    /// </summary>
+    /// <param name="lastResort">Logs it and tells the user.</param>
+    /// <returns>The handler, for the dispatcher.</returns>
+    /// <remarks>
+    /// Going on is the lesser evil. What is on screen is still there, and what was changed is saved from memory a
+    /// moment later: an application that closed instead would lose it.
+    /// </remarks>
+    internal static DispatcherUnhandledExceptionEventHandler CatchWith(LastResort lastResort)
+    {
+        ArgumentNullException.ThrowIfNull(lastResort);
+
+        return (_, e) =>
+        {
+            lastResort.Handle(e.Exception);
+            e.Handled = true;
+        };
     }
 
     /// <summary>

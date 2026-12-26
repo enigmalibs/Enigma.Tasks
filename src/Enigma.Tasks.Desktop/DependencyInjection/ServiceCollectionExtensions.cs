@@ -123,6 +123,7 @@ public static class ServiceCollectionExtensions
                 provider.GetRequiredService<DataLocation>().LogPath));
             services.AddSingleton<IFailureReporter, InfoBarFailureReporter>();
             services.AddSingleton<BackgroundTasks>();
+            services.AddSingleton<LastResort>();
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IShellNavigation, ShellNavigation>();
             services.AddSingleton<IFilePicker, FilePicker>();

@@ -185,6 +185,26 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Says what to do with an exception that nothing caught on the UI thread: log it, say so, and go on.
+    /// </summary>
+    /// <param name="lastResort">Logs it and tells the user.</param>
+    /// <returns>The handler, for the dispatcher.</returns>
+    /// <remarks>
+    /// Going on is the lesser evil. What is on screen is still there, and what was changed is saved from memory a
+    /// moment later: an application that closed instead would lose it.
+    /// </remarks>
+    internal static DispatcherUnhandledExceptionEventHandler CatchWith(LastResort lastResort)
+    {
+        ArgumentNullException.ThrowIfNull(lastResort);
+
+        return (_, e) =>
+        {
+            lastResort.Handle(e.Exception);
+            e.Handled = true;
+        };
+    }
+
+    /// <summary>
     /// Paints the application in the preferred theme, now, whenever the preference changes, and —
     /// while the preference is System — whenever the phone switches between light and dark mode.
     /// </summary>
@@ -285,6 +305,10 @@ public partial class App : Application
         _host = host;
 
         IServiceProvider services = host.Services;
+
+        LastResort lastResort = services.GetRequiredService<LastResort>();
+        lastResort.Subscribe();
+        Dispatcher.UIThread.UnhandledException += CatchWith(lastResort);
 
         // Before the first view: the theme and the language are preferences, and a screen that paints dark
         // and then flips to light is a worse first impression than one that starts right. The file is a few

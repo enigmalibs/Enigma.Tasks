@@ -154,7 +154,7 @@ Acceptance:
 
 ## PHASE05 — [Medium] Last-resort error handlers
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase05-last-resort`
 **Finding:** EXC-02

@@ -98,6 +98,7 @@ public static class ServiceCollectionExtensions
             services.AddLogging();
             services.AddSingleton<IFailureReporter, NotificationFailureReporter>();
             services.AddSingleton<BackgroundTasks>();
+            services.AddSingleton<LastResort>();
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<ListCatalogActions>();
             services.AddSingleton<IListActions>(provider => provider.GetRequiredService<ListCatalogActions>());
