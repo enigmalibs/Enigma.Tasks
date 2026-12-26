@@ -56,7 +56,7 @@ public sealed class SettingsServiceTests
                 Theme = ThemePreference.System,
                 LastListId = "list-1",
                 EditMode = true,
-            }).WithCollapsed("list-1", ["c-1", "c-2"]),
+            }).WithCollapsed("list-1", ["c-1", "c-2"]).WithListOrder(["list-2", "list-1"]),
             TestContext.Current.CancellationToken);
 
         SettingsService reopened = new(workspace.Location);
@@ -67,6 +67,7 @@ public sealed class SettingsServiceTests
         Assert.True(reopened.Current.EditMode);
         Assert.Equal(["c-1", "c-2"], reopened.Current.CollapsedIn("list-1"));
         Assert.Empty(reopened.Current.CollapsedIn("list-2"));
+        Assert.Equal(["list-2", "list-1"], reopened.Current.ListOrder);
     }
 
     [Fact]
@@ -190,5 +191,14 @@ public sealed class SettingsServiceTests
 
         Assert.Single(settings.CollapsedCategories);
         Assert.Empty(settings.WithCollapsed("list-1", []).CollapsedCategories);
+    }
+
+    [Fact]
+    public void WithListOrder_KeepsThePlacesOfWhatItDoesNotName()
+    {
+        AppSettings settings = new AppSettings().WithListOrder(["here-1", "here-2"]).WithListOrder(["there-2", "there-1"]);
+
+        Assert.Equal(["there-2", "there-1", "here-1", "here-2"], settings.ListOrder);
+        Assert.Equal(["here-2", "here-1", "there-2", "there-1"], settings.WithListOrder(["here-2", "here-1"]).ListOrder);
     }
 }

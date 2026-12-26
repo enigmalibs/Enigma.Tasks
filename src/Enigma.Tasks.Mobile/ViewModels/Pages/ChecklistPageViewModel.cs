@@ -30,7 +30,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// the catalogs), questions, and the folded cards remembered between runs.
 /// </para>
 /// </remarks>
-public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage
+public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, IReorderTarget
 {
     private readonly IActiveListService _lists;
     private readonly IListCatalogActions _actions;
@@ -176,6 +176,23 @@ public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage
 
     /// <inheritdoc />
     void IListEditorPage.RefreshProgress() => RefreshProgress();
+
+    /// <inheritdoc />
+    public bool CanTake(object dragged) => dragged is CategoryCardViewModel;
+
+    /// <inheritdoc />
+    public bool Drop(object dragged, int slotIndex)
+        => dragged is CategoryCardViewModel card && Editor.MoveCategoryToSlot(card.Category, slotIndex);
+
+    /// <inheritdoc />
+    /// <remarks>The cards fold: an open category is often taller than the screen.</remarks>
+    public void SetDragging(bool dragging)
+    {
+        foreach (CategoryCardViewModel card in Categories)
+        {
+            card.IsMakingRoom = dragging;
+        }
+    }
 
     /// <summary>
     /// Gets the dialogs the cards and rows ask through.

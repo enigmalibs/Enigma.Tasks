@@ -12,7 +12,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// <summary>
 /// One category of the open list or catalog: its card, its rows, and what can be done to it.
 /// </summary>
-public sealed class CategoryCardViewModel : ObservableObject
+public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
 {
     /// <summary>
     /// Initialises a new instance.
@@ -97,6 +97,28 @@ public sealed class CategoryCardViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(IsExpanded));
+                OnPropertyChanged(nameof(ShowsItems));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the card is unfolded.
+    /// </summary>
+    public bool IsExpanded => !IsCollapsed;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the card is down to its heading while a category is dragged,
+    /// folded or not. It is not remembered.
+    /// </summary>
+    public bool IsMakingRoom
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowsItems));
             }
         }
     }
@@ -104,7 +126,7 @@ public sealed class CategoryCardViewModel : ObservableObject
     /// <summary>
     /// Gets a value indicating whether the card shows its rows.
     /// </summary>
-    public bool IsExpanded => !IsCollapsed;
+    public bool ShowsItems => IsExpanded && !IsMakingRoom;
 
     /// <summary>
     /// Gets the accessible name of the card's menu button.
@@ -150,6 +172,14 @@ public sealed class CategoryCardViewModel : ObservableObject
     /// Gets the command that unticks every item of the category.
     /// </summary>
     public RelayCommand UntickCommand { get; }
+
+    /// <inheritdoc />
+    /// <remarks>A row of any card: that is how an item goes to another category.</remarks>
+    public bool CanTake(object dragged) => dragged is ItemRowViewModel;
+
+    /// <inheritdoc />
+    public bool Drop(object dragged, int slotIndex)
+        => dragged is ItemRowViewModel row && Page.Editor.MoveItemToSlot(row.Item, Category, slotIndex);
 
     /// <summary>
     /// Re-reads the category after a structural change, keeping the rows of items still there.

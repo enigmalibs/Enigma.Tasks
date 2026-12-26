@@ -17,7 +17,7 @@ namespace Enigma.Tasks.Mobile.Services;
 public interface IActiveListService
 {
     /// <summary>
-    /// Gets the lists in the workspace, ordered by name.
+    /// Gets the lists in the workspace, in the user's order; by name until one is moved.
     /// </summary>
     IReadOnlyList<WorkspaceEntry> Entries { get; }
 
@@ -27,7 +27,7 @@ public interface IActiveListService
     WorkspaceEntry? Current { get; }
 
     /// <summary>
-    /// Raised when a list is added, removed or renamed.
+    /// Raised when a list is added, removed, renamed or moved.
     /// </summary>
     event EventHandler? EntriesChanged;
 
@@ -89,10 +89,25 @@ public interface IActiveListService
     void Forget(WorkspaceEntry entry);
 
     /// <summary>
-    /// Re-sorts the lists and announces it — after a rename, which is the one change that moves a
-    /// list without adding or removing one.
+    /// Re-sorts the lists and announces it — after a rename, which moves a list that is sorted by name.
     /// </summary>
     void Resort();
+
+    /// <summary>
+    /// Moves a list up or down by one, and remembers the order on this phone.
+    /// </summary>
+    /// <param name="entry">The list to move.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    /// <returns><see langword="true"/> when the order actually changed.</returns>
+    bool Move(WorkspaceEntry entry, int delta);
+
+    /// <summary>
+    /// Moves a list onto a drop slot, and remembers the order on this phone.
+    /// </summary>
+    /// <param name="entry">The list to move.</param>
+    /// <param name="slotIndex">The gap it goes to, counted while the list is still at its old place.</param>
+    /// <returns><see langword="true"/> when the order actually changed.</returns>
+    bool MoveToSlot(WorkspaceEntry entry, int slotIndex);
 
     /// <summary>
     /// Notes that a list's contents changed, so it is written shortly.

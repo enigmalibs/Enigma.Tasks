@@ -36,6 +36,8 @@ public sealed class ListCardViewModel : ObservableObject
         ShareCommand = new AsyncRelayCommand(() => page.ShareAsync(this));
         StopSharingCommand = new AsyncRelayCommand(() => page.StopSharingAsync(this));
         ExportCommand = new AsyncRelayCommand(() => page.ExportAsync(this));
+        MoveUpCommand = new RelayCommand(() => page.Move(this, -1));
+        MoveDownCommand = new RelayCommand(() => page.Move(this, 1));
         DeleteCommand = new AsyncRelayCommand(() => page.DeleteAsync(this));
 
         Refresh();
@@ -150,6 +152,16 @@ public sealed class ListCardViewModel : ObservableObject
     /// Gets the command that exports the list as a JSON file.
     /// </summary>
     public AsyncRelayCommand ExportCommand { get; }
+
+    /// <summary>
+    /// Gets the command that moves the list up.
+    /// </summary>
+    public RelayCommand MoveUpCommand { get; }
+
+    /// <summary>
+    /// Gets the command that moves the list down.
+    /// </summary>
+    public RelayCommand MoveDownCommand { get; }
 
     /// <summary>
     /// Gets the command that deletes the list, or leaves it when it is somebody else's, after asking.

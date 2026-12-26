@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Enigma.Tasks.Core.Localization;
 
 namespace Enigma.Tasks.Core.Settings;
@@ -57,6 +59,16 @@ public sealed record AppSettings
         = new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>
+    /// Gets the order the user put their lists and catalogs in, by identity. Those it does not name come
+    /// after, by name.
+    /// </summary>
+    /// <remarks>
+    /// One sequence for both kinds, and for both databases: an identity is only ever used once, and only
+    /// what is shown together is compared.
+    /// </remarks>
+    public IReadOnlyList<string> ListOrder { get; init; } = [];
+
+    /// <summary>
     /// Gets which database the lists are in.
     /// </summary>
     public DatabaseKind Database { get; init; } = DatabaseKind.Local;
@@ -95,4 +107,19 @@ public sealed record AppSettings
     /// <returns>The folded category identifiers, empty when none are.</returns>
     public IReadOnlyList<string> CollapsedIn(string listId)
         => CollapsedCategories.TryGetValue(listId, out IReadOnlyList<string>? ids) ? ids : [];
+
+    /// <summary>
+    /// Returns these settings with some lists, or some catalogs, in another order.
+    /// </summary>
+    /// <param name="ids">Their identities, in the order they should be shown.</param>
+    /// <returns>
+    /// The new settings. What <paramref name="ids"/> does not name keeps its order: the other kind, and what
+    /// is in the other database.
+    /// </returns>
+    public AppSettings WithListOrder(IReadOnlyCollection<string> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        return this with { ListOrder = [.. ids.Union(ListOrder)] };
+    }
 }

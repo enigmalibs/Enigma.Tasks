@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:views="using:Enigma.Tasks.Mobile.Views"
              xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
              x:Class="Enigma.Tasks.Mobile.Views.Pages.CatalogPage"
              x:DataType="vm:CatalogPageViewModel"
@@ -37,139 +38,147 @@
   </NavigationPage.TopCommandBar>
 
   <Grid>
-    <ScrollViewer IsVisible="{Binding HasCategories}">
-      <StackPanel Margin="16,12,16,96" Spacing="12">
+    <!-- Hold a heading or a row to drag it to another place. -->
+    <views:ReorderArea IsVisible="{Binding HasCategories}">
+      <ScrollViewer>
+        <StackPanel Margin="16,12,16,96" Spacing="12">
 
-        <ItemsControl ItemsSource="{Binding Categories}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:CategoryCardViewModel">
-              <Border Classes="card" Padding="0" Margin="0,0,0,12">
-                <StackPanel>
+          <ItemsControl ItemsSource="{Binding Categories}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CategoryCardViewModel">
+                <Border Classes="card" Padding="0" Margin="0,0,0,12">
+                  <StackPanel>
 
-                  <!-- The heading folds the card; the corner button carries the rest. -->
-                  <Grid ColumnDefinitions="*,Auto">
-                    <Button Classes="cardheader" Command="{Binding ToggleCollapsedCommand}">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Panel VerticalAlignment="Center">
-                          <ei:Icon Kind="CaretDown" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsExpanded}" />
-                          <ei:Icon Kind="CaretRight" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsCollapsed}" />
-                        </Panel>
-                        <TextBlock Grid.Column="1"
-                                   Classes="title"
-                                   Text="{Binding Name}"
-                                   VerticalAlignment="Center"
-                                   Margin="10,0,8,0" />
-                        <TextBlock Grid.Column="2"
-                                   Classes="caption"
-                                   Text="{Binding ItemCount}"
-                                   VerticalAlignment="Center" />
-                      </Grid>
-                    </Button>
-                    <Button Grid.Column="1"
-                            Classes="icon"
-                            Margin="0,0,4,0"
-                            AutomationProperties.Name="{Binding ActionsLabel}">
-                      <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
-                      <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                          <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <Separator />
-                          <MenuItem Header="{x:Static res:Strings.Delete}" Command="{Binding DeleteCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="Trash" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                        </MenuFlyout>
-                      </Button.Flyout>
-                    </Button>
-                  </Grid>
+                    <!-- The heading folds the card; the corner button carries the rest. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                      <Button Classes="cardheader"
+                              Command="{Binding ToggleCollapsedCommand}"
+                              views:ReorderArea.IsGrip="True">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <Panel VerticalAlignment="Center">
+                            <ei:Icon Kind="CaretDown" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsExpanded}" />
+                            <ei:Icon Kind="CaretRight" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsCollapsed}" />
+                          </Panel>
+                          <TextBlock Grid.Column="1"
+                                     Classes="title"
+                                     Text="{Binding Name}"
+                                     VerticalAlignment="Center"
+                                     Margin="10,0,8,0" />
+                          <TextBlock Grid.Column="2"
+                                     Classes="caption"
+                                     Text="{Binding ItemCount}"
+                                     VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                      <Button Grid.Column="1"
+                              Classes="icon"
+                              Margin="0,0,4,0"
+                              AutomationProperties.Name="{Binding ActionsLabel}">
+                        <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="{x:Static res:Strings.Delete}" Command="{Binding DeleteCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="Trash" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </Grid>
 
-                  <StackPanel IsVisible="{Binding IsExpanded}" Margin="8,0,8,8">
-                    <ItemsControl ItemsSource="{Binding Items}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ItemRowViewModel">
-                          <!-- The checklist row's layout without its checkbox: the text, the menu,
-                               then the trash closing the row. -->
-                          <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="{StaticResource TouchTargetSize}">
-                            <TextBlock Classes="catalogitem" Text="{Binding Text}" />
-                            <Button Grid.Column="1"
-                                    Classes="icon"
-                                    AutomationProperties.Name="{Binding ActionsLabel}">
-                              <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
-                              <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                  <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
-                                    <MenuItem.Icon>
-                                      <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
-                                    </MenuItem.Icon>
-                                  </MenuItem>
-                                  <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
-                                    <MenuItem.Icon>
-                                      <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
-                                    </MenuItem.Icon>
-                                  </MenuItem>
-                                  <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
-                                    <MenuItem.Icon>
-                                      <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
-                                    </MenuItem.Icon>
-                                  </MenuItem>
-                                </MenuFlyout>
-                              </Button.Flyout>
-                            </Button>
-                            <Button Grid.Column="2"
-                                    Classes="icon"
-                                    Command="{Binding DeleteCommand}"
-                                    AutomationProperties.Name="{Binding DeleteLabel}">
-                              <ei:Icon Kind="Trash" Size="{StaticResource IconSizeMedium}" />
-                            </Button>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <StackPanel IsVisible="{Binding ShowsItems}" Margin="8,0,8,8">
+                      <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ItemRowViewModel">
+                            <!-- The checklist row's layout without its checkbox: the text, the menu,
+                                 then the trash closing the row. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="{StaticResource TouchTargetSize}">
+                              <!-- The background is what a finger can hold beside the text. -->
+                              <Border Background="Transparent" views:ReorderArea.IsGrip="True">
+                                <TextBlock Classes="catalogitem" Text="{Binding Text}" />
+                              </Border>
+                              <Button Grid.Column="1"
+                                      Classes="icon"
+                                      AutomationProperties.Name="{Binding ActionsLabel}">
+                                <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
+                                <Button.Flyout>
+                                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
+                                      <MenuItem.Icon>
+                                        <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
+                                      </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
+                                      <MenuItem.Icon>
+                                        <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
+                                      </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
+                                      <MenuItem.Icon>
+                                        <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
+                                      </MenuItem.Icon>
+                                    </MenuItem>
+                                  </MenuFlyout>
+                                </Button.Flyout>
+                              </Button>
+                              <Button Grid.Column="2"
+                                      Classes="icon"
+                                      Command="{Binding DeleteCommand}"
+                                      AutomationProperties.Name="{Binding DeleteLabel}">
+                                <ei:Icon Kind="Trash" Size="{StaticResource IconSizeMedium}" />
+                              </Button>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
 
-                    <Button Classes="outline"
-                            HorizontalAlignment="Stretch"
-                            Margin="4,6,0,0"
-                            Command="{Binding AddItemCommand}"
-                            AutomationProperties.Name="{Binding AddItemLabel}">
-                      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                        <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
-                        <TextBlock Text="{x:Static res:Strings.AddItem}" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
+                      <Button Classes="outline"
+                              HorizontalAlignment="Stretch"
+                              Margin="4,6,0,0"
+                              Command="{Binding AddItemCommand}"
+                              AutomationProperties.Name="{Binding AddItemLabel}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                          <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
+                          <TextBlock Text="{x:Static res:Strings.AddItem}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+
                   </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+          <Button Classes="outline"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding AddCategoryCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+              <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
+              <TextBlock Text="{x:Static res:Strings.AddCategory}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
 
-        <Button Classes="outline"
-                HorizontalAlignment="Stretch"
-                Command="{Binding AddCategoryCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
-            <TextBlock Text="{x:Static res:Strings.AddCategory}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-
-      </StackPanel>
-    </ScrollViewer>
+        </StackPanel>
+      </ScrollViewer>
+    </views:ReorderArea>
 
     <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
       <ei:Icon Kind="ListPlus"
