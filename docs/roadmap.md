@@ -127,7 +127,7 @@ completion records live in `docs/done/`.
 | - PHASE14        | [Medium] Desktop: one overview view      | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE15        | [Medium] Split the checklist ViewModel   | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE16        | [Medium] Fewer services per constructor  | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE17        | [Medium] Drive time in the tests         | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE17        | [Medium] Drive time in the tests         | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE18        | [Medium] Tests wait for signals          | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE19        | [Medium] No unexplained null-forgiving ! | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE20        | [Low] Narrower interfaces                | TODO        | (in CODE-REVIEW-D60E.md)      |

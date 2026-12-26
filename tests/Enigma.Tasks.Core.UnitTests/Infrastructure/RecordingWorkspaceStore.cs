@@ -18,6 +18,7 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
 {
     private readonly Lock _gate = new();
     private readonly List<string> _saved = [];
+    private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     /// Gets or sets what <see cref="SaveAsync"/> should throw, if anything.
@@ -28,6 +29,11 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
     /// Gets or sets what <see cref="SaveAsync"/> waits for before it finishes, if anything.
     /// </summary>
     public Task? Hold { get; set; }
+
+    /// <summary>
+    /// Gets a task that completes once a write has started.
+    /// </summary>
+    public Task Started => _started.Task;
 
     /// <summary>
     /// Gets the lists written so far, in order, each as "id: name".
@@ -46,6 +52,8 @@ public sealed class RecordingWorkspaceStore : IWorkspaceStore
     /// <inheritdoc />
     public async Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default)
     {
+        _started.TrySetResult();
+
         if (Failure is { } failure)
         {
             throw failure;

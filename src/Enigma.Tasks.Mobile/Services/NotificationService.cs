@@ -15,14 +15,27 @@ namespace Enigma.Tasks.Mobile.Services;
 /// </remarks>
 public sealed class NotificationService : ObservableObject, INotificationService
 {
+    /// <summary>
+    /// How long a plain message stays.
+    /// </summary>
+    internal static readonly TimeSpan MessageDuration = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// How long a message with an action stays.
+    /// </summary>
+    internal static readonly TimeSpan ActionDuration = TimeSpan.FromSeconds(8);
+
+    private readonly TimeProvider _time;
     private CancellationTokenSource? _timer;
     private Action? _action;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    public NotificationService()
+    /// <param name="time">The clock a message stays by, the system's unless told otherwise.</param>
+    public NotificationService(TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
         ActionCommand = new RelayCommand(OnAction);
         DismissCommand = new RelayCommand(Dismiss);
     }
@@ -67,16 +80,6 @@ public sealed class NotificationService : ObservableObject, INotificationService
     /// </summary>
     public RelayCommand DismissCommand { get; }
 
-    /// <summary>
-    /// Gets or sets how long a plain message stays.
-    /// </summary>
-    internal TimeSpan MessageDuration { get; set; } = TimeSpan.FromSeconds(4);
-
-    /// <summary>
-    /// Gets or sets how long a message with an action stays.
-    /// </summary>
-    internal TimeSpan ActionDuration { get; set; } = TimeSpan.FromSeconds(8);
-
     /// <inheritdoc />
     public void Show(string message, string? actionText = null, Action? action = null)
     {
@@ -104,7 +107,7 @@ public sealed class NotificationService : ObservableObject, INotificationService
     {
         try
         {
-            await Task.Delay(delay, timer.Token);
+            await Task.Delay(delay, _time, timer.Token);
         }
         catch (OperationCanceledException)
         {

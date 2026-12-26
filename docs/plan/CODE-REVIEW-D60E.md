@@ -329,7 +329,7 @@ Acceptance:
 
 ## PHASE17 — [Medium] Drive time in the tests
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase17-time-provider`
 **Finding:** TEST-01, first part

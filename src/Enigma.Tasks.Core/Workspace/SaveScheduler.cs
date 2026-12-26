@@ -24,8 +24,14 @@ namespace Enigma.Tasks.Core.Workspace;
 /// </remarks>
 public sealed class SaveScheduler : IAsyncDisposable, IDisposable
 {
+    /// <summary>
+    /// How long a list waits for its changes to stop, unless told otherwise.
+    /// </summary>
+    public static readonly TimeSpan DefaultDelay = TimeSpan.FromMilliseconds(400);
+
     private readonly IWorkspaceStore _store;
     private readonly TimeSpan _delay;
+    private readonly TimeProvider _time;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
     private Task _writes = Task.CompletedTask;
@@ -38,12 +44,14 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// How long to wait for the changes to stop. The default coalesces a burst of typing without
     /// being long enough to lose anything that matters.
     /// </param>
-    public SaveScheduler(IWorkspaceStore store, TimeSpan? delay = null)
+    /// <param name="time">The clock the wait goes by, the system's unless told otherwise.</param>
+    public SaveScheduler(IWorkspaceStore store, TimeSpan? delay = null, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(store);
 
         _store = store;
-        _delay = delay ?? TimeSpan.FromMilliseconds(400);
+        _delay = delay ?? DefaultDelay;
+        _time = time ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -160,7 +168,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
         {
             // Back on the thread that scheduled it, when it has a context: the one that changes the
             // list, and so the one that can copy it.
-            await Task.Delay(_delay, pending.Cancellation.Token).ConfigureAwait(true);
+            await Task.Delay(_delay, _time, pending.Cancellation.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {

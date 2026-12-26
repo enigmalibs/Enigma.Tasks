@@ -79,7 +79,10 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
             services.AddSingleton<ICatalogStore, CatalogStore>();
             services.AddSingleton<IBackupService, BackupService>();
-            services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton(provider => new SaveScheduler(
+                provider.GetRequiredService<IWorkspaceStore>(),
+                time: provider.GetRequiredService<TimeProvider>()));
 
             services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();
             services.AddSingleton<IRemoteDatabaseService, RemoteDatabaseService>();
