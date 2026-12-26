@@ -19,7 +19,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// A singleton that lives as long as the application, so its subscriptions to the active-list
 /// service are never detached.
 /// </remarks>
-public sealed class ListsPageViewModel : ObservableObject
+public sealed class ListsPageViewModel : ObservableObject, IReorderTarget
 {
     private readonly IActiveListService _lists;
     private readonly IListCatalogActions _actions;
@@ -90,6 +90,13 @@ public sealed class ListsPageViewModel : ObservableObject
     /// Gets the command that reads the lists again from the database.
     /// </summary>
     public AsyncRelayCommand RefreshCommand { get; }
+
+    /// <inheritdoc />
+    public bool CanTake(object dragged) => dragged is ListCardViewModel;
+
+    /// <inheritdoc />
+    public bool Drop(object dragged, int slotIndex)
+        => dragged is ListCardViewModel card && _lists.MoveToSlot(card.Entry, slotIndex);
 
     /// <summary>
     /// Opens a list's checklist.

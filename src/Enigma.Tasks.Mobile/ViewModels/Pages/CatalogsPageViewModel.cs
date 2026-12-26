@@ -14,7 +14,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// <summary>
 /// The Catalogs page: one card per catalog, the empty state, and what the page and each card can do.
 /// </summary>
-public sealed class CatalogsPageViewModel : ObservableObject
+public sealed class CatalogsPageViewModel : ObservableObject, IReorderTarget
 {
     private readonly IActiveCatalogService _catalogs;
     private readonly ICatalogActions _actions;
@@ -78,6 +78,13 @@ public sealed class CatalogsPageViewModel : ObservableObject
     /// Gets the command that reads the catalogs again, as somebody else may have left them.
     /// </summary>
     public AsyncRelayCommand RefreshCommand { get; }
+
+    /// <inheritdoc />
+    public bool CanTake(object dragged) => dragged is CatalogCardViewModel;
+
+    /// <inheritdoc />
+    public bool Drop(object dragged, int slotIndex)
+        => dragged is CatalogCardViewModel card && _catalogs.MoveToSlot(card.Entry, slotIndex);
 
     internal async Task OpenAsync(CatalogCardViewModel card)
     {

@@ -62,7 +62,7 @@ desktop is as before.
 ## PHASE02 — Hold and drag lists and catalogs
 
 **Branch:** `feature/feature-dbfb-phase02-drag-lists`
-**Status:** TODO
+**Status:** DONE
 
 1. `Views/HoldDragRecognizer.cs`: a finger that stays in place takes the pointer; moves, release and loss follow.
 2. `Views/ReorderArea.cs`: lifts the card, moves it with the finger, shows the line, scrolls near the edges, and hands

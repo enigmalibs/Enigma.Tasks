@@ -107,6 +107,6 @@ completion records live in `docs/done/`.
 | FEATURE-716A     | Release 3.2.0                           | DONE        | docs/plan/FEATURE-716A.md     |
 | FEATURE-DBFB     | Phone: reorder by drag and drop         | IN PROGRESS | docs/plan/FEATURE-DBFB.md     |
 | - PHASE01        | Lists and catalogs in your own order    | DONE        | (in FEATURE-DBFB.md)          |
-| - PHASE02        | Hold and drag lists and catalogs        | TODO        | (in FEATURE-DBFB.md)          |
+| - PHASE02        | Hold and drag lists and catalogs        | DONE        | (in FEATURE-DBFB.md)          |
 | - PHASE03        | Hold and drag categories and items      | TODO        | (in FEATURE-DBFB.md)          |
 | FEATURE-107E     | Release 3.3.0                           | TODO        | docs/plan/FEATURE-107E.md     |

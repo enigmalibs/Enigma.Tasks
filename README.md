@@ -231,8 +231,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   stays where you left it; tap it again to go back to its first page.
 - **Lists** holds every list with its progress. **+** creates one, the arrow into a page imports some, and each list's
   ⋮ menu renames, duplicates, exports, moves or deletes it.
-- **Your own order**: lists and catalogs are sorted by name until you move one. After that they stay where you put them,
-  and a new one goes last. The order is kept on the phone: other devices, and other people, have their own.
+- **Your own order**: hold a list or a catalog, then drag it. They are sorted by name until you move one. After that they
+  stay where you put them, and a new one goes last. The order is kept on the phone: other devices, and other people, have their own.
 - **Catalogs** hold everything you might ever need, such as all you could pack for a
   holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
 - **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
@@ -351,7 +351,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 931 tests
+dotnet test --solution Enigma.Tasks.slnx       # 942 tests
 ```
 
 ```

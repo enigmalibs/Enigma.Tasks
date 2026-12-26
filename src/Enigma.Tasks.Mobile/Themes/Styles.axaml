@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Enigma.Tasks.Mobile.Views">
 
   <!-- Application-wide styles. Merged after FluentTheme so these win, written against the Enigma*
        brushes so they follow a theme switch, and always behind a class: a bare type selector here
@@ -77,6 +78,22 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="16" />
+  </Style>
+
+  <!-- A card that follows the finger, over the others, and the line where it would land. -->
+  <Style Selector="ContentPresenter.dragged > Border.card">
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaAccentBrush}" />
+    <Setter Property="BoxShadow" Value="0 4 16 0 #40000000" />
+  </Style>
+
+  <!-- An ItemsControl cuts off what leaves it, and a card is dragged past the last one. -->
+  <Style Selector="views|ReorderArea ItemsControl">
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+
+  <Style Selector="Border.dropline">
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
   </Style>
 
   <!-- Icon-only buttons: invisible until pressed, a round 48 dp target. -->
