@@ -4,7 +4,6 @@ using System.Data;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Storage.Sql;
 
@@ -154,7 +153,7 @@ public sealed partial class SqlListRepository
     /// <summary>
     /// Reads something about a person who is registered.
     /// </summary>
-    /// <exception cref="ListStorageException">They are not, or not any more.</exception>
+    /// <exception cref="UnknownUserException">They are not, or not any more.</exception>
     private static async Task<string> ReadUserAsync(
         DbConnection connection,
         DbTransaction transaction,
@@ -162,7 +161,7 @@ public sealed partial class SqlListRepository
         CancellationToken cancellationToken,
         params (string Name, object Value)[] parameters)
         => await ScalarAsync(connection, transaction, sql, cancellationToken, parameters).ConfigureAwait(false) as string
-            ?? throw new ListStorageException(CoreText.UserGone);
+            ?? throw new UnknownUserException();
 
     private static Task<bool> OwnsAsync(
         DbConnection connection,

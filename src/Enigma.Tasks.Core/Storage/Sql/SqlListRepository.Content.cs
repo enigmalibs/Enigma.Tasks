@@ -29,6 +29,7 @@ public sealed partial class SqlListRepository
     /// <param name="list">What is in it.</param>
     /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once every row is written.</returns>
+    /// <exception cref="UnknownUserException">The database does not know <paramref name="ownerId"/>.</exception>
     internal static async Task InsertAsync(
         DbConnection connection,
         DbTransaction transaction,
@@ -38,15 +39,24 @@ public sealed partial class SqlListRepository
         TaskList list,
         CancellationToken cancellationToken)
     {
-        await ExecuteAsync(
+        // From the owner's row, so that nothing is added for somebody who has none.
+        int added = await ExecuteAsync(
             connection,
             transaction,
-            "INSERT INTO lists (id, kind, name, owner_id, version) VALUES (@id, @kind, @name, @user, 1);",
+            """
+            INSERT INTO lists (id, kind, name, owner_id, version)
+            SELECT @id, @kind, @name, u.id, 1 FROM users u WHERE u.id = @user;
+            """,
             cancellationToken,
             ("@id", id),
             ("@kind", KindName(kind)),
             ("@name", list.Name),
             ("@user", ownerId)).ConfigureAwait(false);
+
+        if (added == 0)
+        {
+            throw new UnknownUserException();
+        }
 
         await InsertContentAsync(connection, transaction, id, list, cancellationToken).ConfigureAwait(false);
     }
@@ -139,6 +149,10 @@ public sealed partial class SqlListRepository
         }
     }
 
+    /// <summary>
+    /// Reads every list or catalog a person sees.
+    /// </summary>
+    /// <exception cref="UnknownUserException">The database does not know them.</exception>
     private static async Task<IReadOnlyList<StoredList>> ReadAllAsync(
         DbConnection connection,
         DbTransaction transaction,
@@ -146,19 +160,31 @@ public sealed partial class SqlListRepository
         ListKind kind,
         CancellationToken cancellationToken)
     {
+        bool known = false;
         List<StoredList> lists = [];
         Dictionary<string, TaskList> byId = new(StringComparer.Ordinal);
         Dictionary<string, List<string>> members = new(StringComparer.Ordinal);
         Dictionary<(string List, string Category), TaskCategory> categories = [];
 
+        // From the person's row, which comes alone when they have no list: somebody the database does not know
+        // must not be taken for somebody who has none.
         await ReadAsync(
             $"""
             SELECT l.id, l.name, l.version, l.owner_id, o.name
-            FROM lists l JOIN users o ON o.id = l.owner_id
-            WHERE l.kind = @kind AND {Visible};
+            FROM users me
+            LEFT JOIN lists l ON l.kind = @kind AND {Visible}
+            LEFT JOIN users o ON o.id = l.owner_id
+            WHERE me.id = @user;
             """,
             row =>
             {
+                known = true;
+
+                if (row.IsDBNull(0))
+                {
+                    return;
+                }
+
                 List<string> sharedWith = [];
                 StoredList stored = new(
                     row.GetString(0),
@@ -169,6 +195,11 @@ public sealed partial class SqlListRepository
                 byId.Add(stored.Id, stored.List);
                 members.Add(stored.Id, sharedWith);
             }).ConfigureAwait(false);
+
+        if (!known)
+        {
+            throw new UnknownUserException();
+        }
 
         await ReadAsync(
             $"""

@@ -21,6 +21,12 @@ public interface IListDatabase
     string UserName { get; }
 
     /// <summary>
+    /// Gets what the identity of <see cref="UserName"/> may be remembered for: equal as long as it is the same
+    /// person in the same database, and <see langword="null"/> where it is not to be remembered.
+    /// </summary>
+    object? UserScope { get; }
+
+    /// <summary>
     /// Runs work on an open connection.
     /// </summary>
     /// <typeparam name="T">What it produces.</typeparam>

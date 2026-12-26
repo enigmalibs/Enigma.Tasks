@@ -51,6 +51,10 @@ public sealed class PostgresDatabase : IListDatabase
             : throw new ListStorageException(CoreText.NameNeeded);
 
     /// <inheritdoc />
+    /// <remarks>The saved connection, which has the person's name in it.</remarks>
+    public object? UserScope => _remote.Current;
+
+    /// <inheritdoc />
     public async Task<T> UseAsync<T>(
         Func<DbConnection, CancellationToken, Task<T>> work,
         CancellationToken cancellationToken = default)
@@ -103,6 +107,7 @@ public sealed class PostgresDatabase : IListDatabase
     {
         try
         {
+            // No pool: see the remarks of the class. The operations are seconds apart, and one connection each.
             return new NpgsqlConnection(new NpgsqlConnectionStringBuilder(connectionString) { Pooling = false }.ConnectionString);
         }
         catch (ArgumentException exception)

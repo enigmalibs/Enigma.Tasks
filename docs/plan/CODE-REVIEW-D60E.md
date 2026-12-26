@@ -570,7 +570,7 @@ Acceptance:
 
 ## PHASE35 — [Low] Register a remote user once
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase35-remote-user`
 **Finding:** PERF-02

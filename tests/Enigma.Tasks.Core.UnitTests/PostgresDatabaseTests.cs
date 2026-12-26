@@ -51,6 +51,24 @@ public sealed class PostgresDatabaseTests : IDisposable
     public void Dispose() => _workspace.Dispose();
 
     [Fact]
+    public async Task APerson_IsRememberedForTheirNameAndTheirServer()
+    {
+        Assert.Null(_database.UserScope);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Anna" }, "secret", Token);
+        object? anna = _database.UserScope;
+        Assert.NotNull(anna);
+        Assert.Equal(anna, _database.UserScope);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Bob" }, "secret", Token);
+        object? bob = _database.UserScope;
+        Assert.NotEqual(anna, bob);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Bob", Host = "other.example.org" }, "secret", Token);
+        Assert.NotEqual(bob, _database.UserScope);
+    }
+
+    [Fact]
     public async Task NothingSaved_IsSaid_BeforeAnyNameIsAskedFor()
     {
         ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(

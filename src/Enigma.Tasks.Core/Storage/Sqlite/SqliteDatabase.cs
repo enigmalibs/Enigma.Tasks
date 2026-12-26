@@ -147,6 +147,10 @@ public sealed class SqliteDatabase : IListDatabase
     public string UserName { get; }
 
     /// <inheritdoc />
+    /// <remarks>Nothing: asking a file who somebody is costs no round trip.</remarks>
+    public object? UserScope => null;
+
+    /// <inheritdoc />
     public Task<T> UseAsync<T>(
         Func<DbConnection, CancellationToken, Task<T>> work,
         CancellationToken cancellationToken = default)

@@ -18,8 +18,8 @@ namespace Enigma.Tasks.Core.Storage.Sql;
 /// <see cref="IListDatabase"/>.
 /// </para>
 /// <para>
-/// Every operation is one connection and one transaction, and starts by making sure that the person it is
-/// done for exists.
+/// Every operation is one connection and one transaction. The first one starts by making sure that the person
+/// it is done for exists; the next ones do not ask again, where the database says that it may be remembered.
 /// </para>
 /// </remarks>
 public sealed partial class SqlListRepository : IListRepository
@@ -31,6 +31,11 @@ public sealed partial class SqlListRepository : IListRepository
         "(l.owner_id = @user OR EXISTS (SELECT 1 FROM list_members own WHERE own.list_id = l.id AND own.user_id = @user))";
 
     private readonly IListDatabase _database;
+
+    /// <summary>
+    /// The person of the last operation; a reference, so read and written whole.
+    /// </summary>
+    private volatile KnownUser? _known;
 
     /// <summary>
     /// Initialises a new instance.
@@ -175,6 +180,10 @@ public sealed partial class SqlListRepository : IListRepository
     /// Runs one operation: a connection, a transaction committed when the work returns and rolled back
     /// when it throws, and the identity of the person it is done for.
     /// </summary>
+    /// <remarks>
+    /// A person who was remembered may be gone, from a database that was made again: they are registered
+    /// then, and the operation starts over.
+    /// </remarks>
     /// <typeparam name="T">What it produces.</typeparam>
     /// <param name="isolation">What the transaction must not see change.</param>
     /// <param name="work">The operation.</param>
@@ -184,19 +193,56 @@ public sealed partial class SqlListRepository : IListRepository
         IsolationLevel isolation,
         Func<DbConnection, DbTransaction, string, CancellationToken, Task<T>> work,
         CancellationToken cancellationToken)
-        => _database.UseAsync(
+    {
+        object? scope = _database.UserScope;
+
+        return _database.UseAsync(
             async (connection, token) =>
             {
-                DbTransaction transaction = await connection.BeginTransactionAsync(isolation, token).ConfigureAwait(false);
+                // Another connection may have been saved since: which of the two this one is, nobody can tell.
+                bool remembers = scope is not null && scope.Equals(_database.UserScope);
 
-                await using (transaction.ConfigureAwait(false))
+                if (remembers && _known is { } known && known.Scope.Equals(scope))
                 {
-                    string user = await EnsureUserAsync(connection, transaction, _database.UserName, token).ConfigureAwait(false);
-                    T result = await work(connection, transaction, user, token).ConfigureAwait(false);
-                    await transaction.CommitAsync(token).ConfigureAwait(false);
-
-                    return result;
+                    try
+                    {
+                        return (await RunAsync(connection, known.Id, token).ConfigureAwait(false)).Result;
+                    }
+                    catch (UnknownUserException)
+                    {
+                        _known = null;
+                    }
                 }
+
+                (T result, string user) = await RunAsync(connection, null, token).ConfigureAwait(false);
+
+                // Only now: had the operation failed, the registration would have been rolled back with it.
+                _known = remembers ? new KnownUser(scope!, user) : null;
+
+                return result;
             },
             cancellationToken);
+
+        async Task<(T Result, string User)> RunAsync(DbConnection connection, string? known, CancellationToken token)
+        {
+            DbTransaction transaction = await connection.BeginTransactionAsync(isolation, token).ConfigureAwait(false);
+
+            await using (transaction.ConfigureAwait(false))
+            {
+                string user = known
+                    ?? await EnsureUserAsync(connection, transaction, _database.UserName, token).ConfigureAwait(false);
+                T result = await work(connection, transaction, user, token).ConfigureAwait(false);
+                await transaction.CommitAsync(token).ConfigureAwait(false);
+
+                return (result, user);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Somebody the database knows.
+    /// </summary>
+    /// <param name="Scope">The person and the database, as the database tells them apart.</param>
+    /// <param name="Id">Their identity in it.</param>
+    private sealed record KnownUser(object Scope, string Id);
 }
