@@ -9,6 +9,7 @@ using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
@@ -42,6 +43,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     private readonly IListEditor _editor;
     private readonly IContentDialogService _dialogs;
     private readonly IListActions _actions;
+    private readonly BackgroundTasks _background;
 
     private object? _dragged;
     private object? _target;
@@ -56,14 +58,16 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
     /// <param name="actions">Renames the list.</param>
     /// <param name="picking">Picks items for the list in a catalog.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public ChecklistPageViewModel(
         IActiveListService lists,
         ISettingsService settings,
         IListEditor editor,
         IContentDialogService dialogs,
         IListActions actions,
-        IPickSession picking)
-        : this(lists, settings, editor, dialogs, actions, canTick: true)
+        IPickSession picking,
+        BackgroundTasks background)
+        : this(lists, settings, editor, dialogs, actions, background, canTick: true)
     {
         ArgumentNullException.ThrowIfNull(picking);
 
@@ -84,6 +88,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <param name="editor">Changes the structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
     /// <param name="actions">Renames what is open.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     /// <param name="canTick">
     /// Whether there is something to tick; when there is not, the page is always in edit mode.
     /// </param>
@@ -93,6 +98,7 @@ public class ChecklistPageViewModel : PageViewModelBase
         IListEditor editor,
         IContentDialogService dialogs,
         IListActions actions,
+        BackgroundTasks background,
         bool canTick)
     {
         ArgumentNullException.ThrowIfNull(lists);
@@ -100,12 +106,14 @@ public class ChecklistPageViewModel : PageViewModelBase
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(background);
 
         _lists = lists;
         _settings = settings;
         _editor = editor;
         _dialogs = dialogs;
         _actions = actions;
+        _background = background;
 
         CanTick = canTick;
         IsEditing = !canTick || settings.Current.EditMode;
@@ -187,7 +195,7 @@ public class ChecklistPageViewModel : PageViewModelBase
 
                 if (CanTick)
                 {
-                    _ = _settings.UpdateAsync(settings => settings with { EditMode = value });
+                    _background.WatchQuietly(_settings.UpdateAsync(settings => settings with { EditMode = value }));
                 }
             }
         }
@@ -667,9 +675,9 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// Writes the folded cards of the open list into the settings.
     /// </summary>
     /// <remarks>
-    /// Fire-and-forget on purpose: folding a card must not wait for a file, and the settings
-    /// service serialises its own writes. A failure to remember a fold is not worth interrupting
-    /// anyone over.
+    /// Not waited for on purpose: folding a card must not wait for a file, and the settings
+    /// service serialises its own writes. A failure to remember a fold is logged, and not worth
+    /// interrupting anyone over.
     /// </remarks>
     public void OnCollapsedChanged()
     {
@@ -681,7 +689,7 @@ public class ChecklistPageViewModel : PageViewModelBase
         IReadOnlyList<string> folded =
             [.. Categories.Where(card => card.IsCollapsed).Select(card => card.Category.Id)];
 
-        _ = _settings.UpdateAsync(settings => settings.WithCollapsed(entry.Id, folded));
+        _background.WatchQuietly(_settings.UpdateAsync(settings => settings.WithCollapsed(entry.Id, folded)));
     }
 
     /// <summary>

@@ -34,6 +34,18 @@ internal static class CoreText
         $"The saved preferences could not be read back ({reason}); the default values are used.",
         $"Les préférences enregistrées n’ont pas pu être relues ({reason}) ; les valeurs par défaut sont utilisées.");
 
+    /// <summary>The settings changed, and the file could not be written.</summary>
+    public static string SettingsNotSaved(string reason) => Text(
+        $"The preferences could not be saved ({reason}). What you chose applies until the application is closed.",
+        $"Les préférences n’ont pas pu être enregistrées ({reason}). Votre choix s’applique jusqu’à la fermeture de l’application.");
+
+    // --- What nobody expected -----------------------------------------------------------------------
+
+    /// <summary>Something failed for a reason the user can do nothing about.</summary>
+    public static string UnexpectedFailure => Text(
+        "Something went wrong. The last thing you did may not be complete.",
+        "Un problème est survenu. Votre dernière action n’est peut-être pas terminée.");
+
     // --- Files that are refused ---------------------------------------------------------------------
 
     /// <summary>The text is not JSON.</summary>

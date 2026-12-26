@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Views;
 
 namespace Enigma.Tasks.Mobile.Navigation;
@@ -23,6 +24,7 @@ namespace Enigma.Tasks.Mobile.Navigation;
 public sealed class ShellTabbedPage : TabbedPage
 {
     private readonly Func<bool> _closeOverlay;
+    private readonly BackgroundTasks _background;
     private readonly NavigationPage[] _stacks;
     private ShellTab _shownAtPress;
 
@@ -30,14 +32,17 @@ public sealed class ShellTabbedPage : TabbedPage
     /// Initialises a new instance.
     /// </summary>
     /// <param name="closeOverlay">Closes an open dialog and says whether there was one.</param>
+    /// <param name="background">Watches a transition, which is not waited for.</param>
     /// <param name="stacks">The stack of each <see cref="ShellTab"/>, in their order.</param>
-    public ShellTabbedPage(Func<bool> closeOverlay, params NavigationPage[] stacks)
+    public ShellTabbedPage(Func<bool> closeOverlay, BackgroundTasks background, params NavigationPage[] stacks)
     {
         ArgumentNullException.ThrowIfNull(closeOverlay);
+        ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(stacks);
         ArgumentOutOfRangeException.ThrowIfNotEqual(stacks.Length, Enum.GetValues<ShellTab>().Length);
 
         _closeOverlay = closeOverlay;
+        _background = background;
         _stacks = stacks;
         TabPlacement = TabPlacement.Bottom;
         Pages = new AvaloniaList<Page>(stacks);
@@ -140,7 +145,7 @@ public sealed class ShellTabbedPage : TabbedPage
         if (e.Source is Visual source &&
             source.FindAncestorOfType<TabItem>(includeSelf: true)?.Content == StackOf(_shownAtPress))
         {
-            _ = StackOf(_shownAtPress).PopToRootAsync();
+            _background.Watch(StackOf(_shownAtPress).PopToRootAsync());
         }
     }
 }

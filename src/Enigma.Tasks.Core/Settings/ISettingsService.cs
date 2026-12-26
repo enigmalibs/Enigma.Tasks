@@ -21,7 +21,7 @@ public interface ISettingsService
     string SettingsPath { get; }
 
     /// <summary>
-    /// Raised after <see cref="UpdateAsync"/> has changed something.
+    /// Raised after <see cref="UpdateAsync"/> has changed something, whether or not the file could be written.
     /// </summary>
     /// <remarks>
     /// <strong>Raised on whichever thread finished writing the file</strong> — a thread-pool
@@ -46,5 +46,8 @@ public interface ISettingsService
     /// <param name="change">Produces the new settings from the current ones.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>A task that completes once the file has been written.</returns>
+    /// <exception cref="SettingsNotSavedException">
+    /// The file could not be written. The settings have changed all the same, until the application is closed.
+    /// </exception>
     Task UpdateAsync(Func<AppSettings, AppSettings> change, CancellationToken cancellationToken = default);
 }

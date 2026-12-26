@@ -87,7 +87,7 @@ public sealed class ChecklistPageViewModelTests
         WorkspaceEntry entry = lists.Current!;
         CategoryCardViewModel card = page.Categories[2];
 
-        await card.ToggleCollapsedCommand.ExecuteAsync(null);
+        card.ToggleCollapsedCommand.Execute(null);
 
         Assert.True(card.IsCollapsed);
         Assert.Equal([card.Category.Id], app.Get<ISettingsService>().Current.CollapsedIn(app.Get<IActiveListService>().Current!.Id));
@@ -97,6 +97,22 @@ public sealed class ChecklistPageViewModelTests
 
         Assert.True(page.Categories[2].IsCollapsed);
         Assert.False(page.Categories[0].IsCollapsed);
+    }
+
+    /// <summary>
+    /// The card folds. That it will be open the next time is in the log, and stops nothing.
+    /// </summary>
+    [Fact]
+    public async Task Folding_WhenItCannotBeRemembered_FoldsAllTheSame()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        app.BreakSettings();
+
+        page.Categories[2].ToggleCollapsedCommand.Execute(null);
+
+        Assert.True(page.Categories[2].IsCollapsed);
+        Assert.IsType<SettingsNotSavedException>((await app.Log.WaitForAsync(1, TestContext.Current.CancellationToken)).Exception);
     }
 
     [Fact]

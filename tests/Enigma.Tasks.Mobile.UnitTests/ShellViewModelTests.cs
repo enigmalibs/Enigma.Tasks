@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Settings;
@@ -10,6 +12,7 @@ using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -17,7 +20,8 @@ namespace Enigma.Tasks.Mobile.UnitTests;
 /// <summary>
 /// The start-up work the shell does once, and what it tells the user about it.
 /// </summary>
-public sealed class ShellViewModelTests
+[Collection(HeadlessCollection.Name)]
+public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
 {
     [Fact]
     public async Task InitializeAsync_LoadsTheLists()
@@ -213,6 +217,30 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// The first read starts as the shell is built, and nobody waits for it.
+    /// </summary>
+    [Fact]
+    public void TheFirstRead_WhenItFailsUnexpectedly_IsReportedAndLogged()
+    {
+        InvalidOperationException bug = new("Object _x is null.");
+        using TempApp app = new(services =>
+        {
+            services.AddSingleton<IWorkspaceInitializer>(new BrokenInitializer(bug));
+            services.AddSingleton<INotificationService, RecordingNotifications>();
+        });
+
+        fixture.RunAsync(async () =>
+        {
+            App.CreateShell(app.Services);
+
+            Assert.Equal(
+                "Something went wrong. The last thing you did may not be complete.",
+                await ((RecordingNotifications)app.Get<INotificationService>()).WaitForAsync(1));
+            Assert.Same(bug, Assert.Single(app.Log.Entries).Exception);
+        });
+    }
+
+    /// <summary>
     /// An activity re-created by Android builds a new shell around the same ViewModel; the lists are
     /// not read a second time.
     /// </summary>
@@ -228,5 +256,11 @@ public sealed class ShellViewModelTests
         await shell.InitializeAsync();
 
         Assert.Equal(1, reloads);
+    }
+
+    private sealed class BrokenInitializer(Exception bug) : IWorkspaceInitializer
+    {
+        public Task<IReadOnlyList<WorkspaceProblem>> InitializeAsync(CancellationToken cancellationToken = default)
+            => Task.FromException<IReadOnlyList<WorkspaceProblem>>(bug);
     }
 }

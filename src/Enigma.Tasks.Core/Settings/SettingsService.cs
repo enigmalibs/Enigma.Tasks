@@ -106,30 +106,39 @@ public sealed class SettingsService : ISettingsService
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        AppSettings updated;
+        AppSettings? changed = null;
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            updated = change(Current);
+            AppSettings updated = change(Current);
 
             if (updated == Current)
             {
                 return;
             }
 
-            Current = updated;
+            Current = changed = updated;
 
             await AtomicFile
                 .WriteAsync(_location.SettingsPath, JsonSerializer.Serialize(updated, SettingsJsonContext.Default.AppSettings), cancellationToken)
                 .ConfigureAwait(false);
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new SettingsNotSavedException(exception);
+        }
         finally
         {
             _gate.Release();
-        }
 
-        Changed?.Invoke(this, new SettingsChangedEventArgs(updated));
+            // Also when the file could not be written: the settings are what Current says, and whoever shows
+            // them has to follow.
+            if (changed is not null)
+            {
+                Changed?.Invoke(this, new SettingsChangedEventArgs(changed));
+            }
+        }
     }
 }

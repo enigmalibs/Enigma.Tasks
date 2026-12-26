@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Core.Services;
 
 namespace Enigma.Tasks.Mobile.Services;
 
@@ -19,6 +20,7 @@ public class ActiveListService : IActiveListService
     private readonly IWorkspaceStore _store;
     private readonly SaveScheduler _scheduler;
     private readonly ISettingsService _settings;
+    private readonly BackgroundTasks _background;
     private readonly List<WorkspaceEntry> _entries = [];
 
     // Counts what the user did, so that a read it overtook is done again rather than undoing it.
@@ -30,13 +32,20 @@ public class ActiveListService : IActiveListService
     /// <param name="store">The stored lists.</param>
     /// <param name="scheduler">Writes a changed list shortly after it stops changing.</param>
     /// <param name="settings">Remembers the order the user put the lists in.</param>
-    public ActiveListService(IWorkspaceStore store, SaveScheduler scheduler, ISettingsService settings)
+    /// <param name="background">Watches what is not waited for.</param>
+    public ActiveListService(
+        IWorkspaceStore store,
+        SaveScheduler scheduler,
+        ISettingsService settings,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(scheduler);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(background);
 
         _store = store;
+        _background = background;
         _scheduler = scheduler;
         _settings = settings;
         _scheduler.SaveFailed += (_, e) => SaveFailed?.Invoke(this, e);
@@ -249,9 +258,10 @@ public class ActiveListService : IActiveListService
         EntriesChanged?.Invoke(this, EventArgs.Empty);
 
         // Not waited for: the lists are already where the user put them, and the settings service writes
-        // one change at a time. An order that could not be written is not worth interrupting anyone over.
+        // one change at a time. An order that could not be written is logged, and not worth interrupting anyone
+        // over.
         string[] ids = [.. _entries.Select(known => known.Id)];
-        _ = _settings.UpdateAsync(settings => settings.WithListOrder(ids));
+        _background.WatchQuietly(_settings.UpdateAsync(settings => settings.WithListOrder(ids)));
 
         return true;
     }

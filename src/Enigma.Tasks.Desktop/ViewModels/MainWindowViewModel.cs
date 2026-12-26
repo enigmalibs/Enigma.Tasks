@@ -11,6 +11,7 @@ using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 
@@ -27,6 +28,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly IListActions _actions;
     private readonly IWorkspaceInitializer _initializer;
     private readonly IActiveCatalogService _catalogs;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance.
@@ -37,13 +39,15 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
     /// <param name="initializer">Gets the database ready before the lists are read.</param>
     /// <param name="catalogs">The catalogs, read and watched like the lists.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public MainWindowViewModel(
         IShellNavigation shell,
         IActiveListService lists,
         IInfoBarService infoBar,
         IListActions actions,
         IWorkspaceInitializer initializer,
-        IActiveCatalogService catalogs)
+        IActiveCatalogService catalogs,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(lists);
@@ -51,8 +55,10 @@ public sealed class MainWindowViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(initializer);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(background);
 
         _shell = shell;
+        _background = background;
         _lists = lists;
         _infoBar = infoBar;
         _actions = actions;
@@ -221,7 +227,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
     {
         // The scheduler writes on a thread of its own; the InfoBar is a control, and the lists feed others.
-        Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+        Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
     }
 
     private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)

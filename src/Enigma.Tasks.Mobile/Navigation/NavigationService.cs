@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Icons.Avalonia;
 using Enigma.Icons.Phosphor;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 
@@ -22,6 +23,7 @@ public sealed class NavigationService : INavigationService
 
     private readonly IPageFactory _pages;
     private readonly IDialogService _dialogs;
+    private readonly BackgroundTasks _background;
     private ShellTabbedPage? _root;
 
     /// <summary>
@@ -29,12 +31,15 @@ public sealed class NavigationService : INavigationService
     /// </summary>
     /// <param name="pages">Builds the pages.</param>
     /// <param name="dialogs">Takes the back button first while a dialog is open.</param>
-    public NavigationService(IPageFactory pages, IDialogService dialogs)
+    /// <param name="background">Watches what is not waited for.</param>
+    public NavigationService(IPageFactory pages, IDialogService dialogs, BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(background);
 
         _pages = pages;
+        _background = background;
         _dialogs = dialogs;
     }
 
@@ -44,6 +49,7 @@ public sealed class NavigationService : INavigationService
         // In the order of ShellTab.
         ShellTabbedPage root = new(
             _dialogs.TryCancel,
+            _background,
             CreateStack(ShellPage.Lists, Strings.ListsHeader, PhosphorIcon.ListChecks),
             CreateStack(ShellPage.Catalogs, Strings.CatalogsHeader, PhosphorIcon.Books),
             CreateStack(ShellPage.Settings, Strings.SettingsHeader, PhosphorIcon.Gear));

@@ -9,6 +9,7 @@ using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
@@ -94,6 +95,9 @@ public static class ServiceCollectionExtensions
         /// </remarks>
         public IServiceCollection AddTasksMobile()
         {
+            services.AddLogging();
+            services.AddSingleton<IFailureReporter, NotificationFailureReporter>();
+            services.AddSingleton<BackgroundTasks>();
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<ListCatalogActions>();
             services.AddSingleton<IListActions>(provider => provider.GetRequiredService<ListCatalogActions>());

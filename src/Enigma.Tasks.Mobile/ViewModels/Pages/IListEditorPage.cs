@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Enigma.Tasks.Mobile.Services;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -32,8 +31,7 @@ public interface IListEditorPage
     /// Folds or unfolds a card, and remembers it.
     /// </summary>
     /// <param name="card">The card whose header was tapped.</param>
-    /// <returns>A task that completes once the choice is saved.</returns>
-    Task ToggleCollapsedAsync(CategoryCardViewModel card);
+    void ToggleCollapsed(CategoryCardViewModel card);
 
     /// <summary>
     /// Recounts the page's progress after an item was ticked or unticked.

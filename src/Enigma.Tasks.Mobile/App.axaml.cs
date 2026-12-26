@@ -9,6 +9,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.DependencyInjection;
 using Enigma.Tasks.Mobile.Navigation;
@@ -148,7 +149,7 @@ public partial class App : Application
 
         // Reading the database is I/O, so it starts once there is a shell to report a problem in. It is
         // a no-op for every shell after the first.
-        _ = viewModel.InitializeAsync(settingsWarning);
+        services.GetRequiredService<BackgroundTasks>().Watch(viewModel.InitializeAsync(settingsWarning));
 
         return shell;
 

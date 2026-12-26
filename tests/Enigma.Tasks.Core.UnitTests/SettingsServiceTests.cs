@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
@@ -99,6 +100,36 @@ public sealed class SettingsServiceTests
         Assert.Equal(
             Broken,
             await File.ReadAllTextAsync(workspace.Settings.SettingsPath, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    /// What was chosen applies until the application is closed, and everything that shows it is told.
+    /// </summary>
+    [Fact]
+    public async Task UpdateAsync_WhenTheFileCannotBeWritten_ChangesTheSettingsAndSaysSo()
+    {
+        using TempWorkspace workspace = new();
+        Directory.CreateDirectory(workspace.Settings.SettingsPath);
+        List<ThemePreference> announced = [];
+        workspace.Settings.Changed += (_, e) => announced.Add(e.Settings.Theme);
+
+        SettingsNotSavedException failure = await Assert.ThrowsAsync<SettingsNotSavedException>(
+            () => workspace.Settings.UpdateAsync(
+                settings => settings with { Theme = ThemePreference.Light },
+                TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("The preferences could not be saved (", failure.Message, StringComparison.Ordinal);
+        Assert.EndsWith("What you chose applies until the application is closed.", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(ThemePreference.Light, workspace.Settings.Current.Theme);
+        Assert.Equal([ThemePreference.Light], announced);
+
+        // Back to the first choice, once there is somewhere to write it.
+        Directory.Delete(workspace.Settings.SettingsPath);
+        await workspace.Settings.UpdateAsync(
+            settings => settings with { Theme = ThemePreference.Dark },
+            TestContext.Current.CancellationToken);
+        Assert.Equal([ThemePreference.Light, ThemePreference.Dark], announced);
+        Assert.True(File.Exists(workspace.Settings.SettingsPath));
     }
 
     [Fact]

@@ -326,6 +326,9 @@ public static class Strings
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public static string SaveFailedTitle => Text("Save failed", "Enregistrement impossible");
 
+    /// <summary>Title of the notification shown when something failed that nobody was waiting for.</summary>
+    public static string FailureTitle => Text("Something went wrong", "Un problème est survenu");
+
     /// <summary>Title of the notification shown when a list was changed by somebody else.</summary>
     public static string ChangedElsewhereTitle => Text("Changed elsewhere", "Modifié ailleurs");
 

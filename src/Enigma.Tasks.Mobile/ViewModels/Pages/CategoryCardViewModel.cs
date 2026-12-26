@@ -29,7 +29,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         Page = page;
         IsCollapsed = collapsed;
 
-        ToggleCollapsedCommand = new AsyncRelayCommand(() => page.ToggleCollapsedAsync(this));
+        ToggleCollapsedCommand = new RelayCommand(() => page.ToggleCollapsed(this));
         AddItemCommand = new AsyncRelayCommand(OnAddItemAsync);
         RenameCommand = new AsyncRelayCommand(OnRenameAsync);
         DeleteCommand = new AsyncRelayCommand(OnDeleteAsync);
@@ -141,7 +141,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     /// <summary>
     /// Gets the command that folds or unfolds the card.
     /// </summary>
-    public AsyncRelayCommand ToggleCollapsedCommand { get; }
+    public RelayCommand ToggleCollapsedCommand { get; }
 
     /// <summary>
     /// Gets the command that asks for a name and adds the item at the end of the category.

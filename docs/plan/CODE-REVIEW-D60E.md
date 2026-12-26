@@ -112,7 +112,7 @@ Acceptance:
 
 ## PHASE03 — [High] No task fails in silence
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** High
 **Branch:** `review/code-review-d60e-phase03-observed-tasks`
 **Finding:** EXC-01

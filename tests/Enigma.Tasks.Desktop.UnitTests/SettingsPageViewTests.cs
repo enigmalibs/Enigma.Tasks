@@ -179,9 +179,7 @@ public sealed class SettingsPageViewTests
                 Height = 900,
                 Content = new SettingsPageView
                 {
-                    DataContext = new SettingsPageViewModel(
-                        app.Settings,
-                        app.Location,
+                    DataContext = app.Create<SettingsPageViewModel>(
                         form,
                         app.BuildBackup(picker, new RecordingInfoBarService())),
                 },

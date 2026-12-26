@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
@@ -27,6 +28,7 @@ public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage, IR
     private readonly IActiveCatalogService _catalogs;
     private readonly ICatalogActions _actions;
     private readonly ISettingsService _settings;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance.
@@ -36,20 +38,24 @@ public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage, IR
     /// <param name="actions">Renames and exports the whole catalog.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="settings">Remembers which categories are folded.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public CatalogPageViewModel(
         IActiveCatalogService catalogs,
         ICatalogEditor editor,
         ICatalogActions actions,
         IDialogService dialogs,
-        ISettingsService settings)
+        ISettingsService settings,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(background);
 
         _catalogs = catalogs;
+        _background = background;
         Editor = editor;
         _actions = actions;
         Dialogs = dialogs;
@@ -141,7 +147,7 @@ public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage, IR
     }
 
     /// <inheritdoc />
-    public async Task ToggleCollapsedAsync(CategoryCardViewModel card)
+    public void ToggleCollapsed(CategoryCardViewModel card)
     {
         ArgumentNullException.ThrowIfNull(card);
 
@@ -155,7 +161,8 @@ public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage, IR
         List<string> collapsed = [.. Categories.Where(category => category.IsCollapsed).Select(category => category.Category.Id)];
         string id = entry.Id;
 
-        await _settings.UpdateAsync(settings => settings.WithCollapsed(id, collapsed));
+        // A fold that could not be remembered is logged, and not worth interrupting anyone over.
+        _background.WatchQuietly(_settings.UpdateAsync(settings => settings.WithCollapsed(id, collapsed)));
     }
 
     /// <inheritdoc />

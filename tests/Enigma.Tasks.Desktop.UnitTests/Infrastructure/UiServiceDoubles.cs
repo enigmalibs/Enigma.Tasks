@@ -18,6 +18,7 @@ namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 public sealed class RecordingInfoBarService : IInfoBarService
 {
     private readonly List<InfoBar> _shown = [];
+    private TaskCompletionSource _next = new();
 
     /// <summary>
     /// Gets everything that was shown, in order.
@@ -47,7 +48,26 @@ public sealed class RecordingInfoBarService : IInfoBarService
         configure?.Invoke(bar);
         _shown.Add(bar);
 
+        TaskCompletionSource waited = _next;
+        _next = new TaskCompletionSource();
+        waited.SetResult();
+
         return Closed;
+    }
+
+    /// <summary>
+    /// Waits for something to be shown that nobody waits for.
+    /// </summary>
+    /// <param name="count">How many bars there are by then, the ones shown before included.</param>
+    /// <returns>The last of them.</returns>
+    public async Task<InfoBar> WaitForAsync(int count)
+    {
+        while (_shown.Count < count)
+        {
+            await _next.Task;
+        }
+
+        return _shown[count - 1];
     }
 
     /// <inheritdoc />

@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
@@ -23,6 +24,7 @@ public sealed class ShellViewModel : ObservableObject
     private readonly IActiveListService _lists;
     private readonly IActiveCatalogService _catalogs;
     private readonly INavigationService _navigation;
+    private readonly BackgroundTasks _background;
     private Task? _initialization;
 
     /// <summary>
@@ -34,13 +36,15 @@ public sealed class ShellViewModel : ObservableObject
     /// <param name="dialog">The dialog overlay's state.</param>
     /// <param name="notifications">The snackbar's state.</param>
     /// <param name="navigation">Leaves the page of a list that is gone.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public ShellViewModel(
         IWorkspaceInitializer initializer,
         IActiveListService lists,
         IActiveCatalogService catalogs,
         DialogService dialog,
         NotificationService notifications,
-        INavigationService navigation)
+        INavigationService navigation,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(initializer);
         ArgumentNullException.ThrowIfNull(lists);
@@ -48,8 +52,10 @@ public sealed class ShellViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(dialog);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(background);
 
         _initializer = initializer;
+        _background = background;
         _lists = lists;
         _catalogs = catalogs;
         Dialog = dialog;
@@ -152,7 +158,7 @@ public sealed class ShellViewModel : ObservableObject
     /// background can be waiting on that very thread.
     /// </summary>
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
-        => Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+        => Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
 
     private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
     {

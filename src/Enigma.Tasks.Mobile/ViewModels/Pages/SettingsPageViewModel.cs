@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
@@ -27,6 +28,7 @@ public sealed class SettingsPageViewModel : ObservableObject
     private readonly ISettingsService _settings;
     private readonly IDatabaseSwitcher _switcher;
     private readonly INotificationService _notifications;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance.
@@ -36,20 +38,24 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <param name="switcher">Says which database is in use, and changes it.</param>
     /// <param name="notifications">Where a database that cannot be read is reported.</param>
     /// <param name="backup">The backup commands.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public SettingsPageViewModel(
         ISettingsService settings,
         INavigationService navigation,
         IDatabaseSwitcher switcher,
         INotificationService notifications,
-        BackupViewModel backup)
+        BackupViewModel backup,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(backup);
+        ArgumentNullException.ThrowIfNull(background);
 
         _settings = settings;
+        _background = background;
         _switcher = switcher;
         _notifications = notifications;
         Backup = backup;
@@ -128,6 +134,7 @@ public sealed class SettingsPageViewModel : ObservableObject
             if (SetProperty(ref field, value) && value != IsRemoteInUse)
             {
                 LastSwitch = SwitchAsync(value ? DatabaseKind.Remote : DatabaseKind.Local);
+                _background.Watch(LastSwitch);
             }
         }
     }
@@ -201,6 +208,7 @@ public sealed class SettingsPageViewModel : ObservableObject
         }
 
         LastChange = ChooseAsync(theme);
+        _background.Watch(LastChange);
     }
 
     private void Choose(bool selected, AppLanguage language)
@@ -211,24 +219,37 @@ public sealed class SettingsPageViewModel : ObservableObject
         }
 
         LastChange = ChooseAsync(language);
+        _background.Watch(LastChange);
     }
 
     // The pages are built again once the settings have changed: see App.
     private async Task ChooseAsync(AppLanguage language)
     {
-        await _settings.UpdateAsync(settings => settings with { Language = language });
-
-        OnPropertyChanged(nameof(IsEnglish));
-        OnPropertyChanged(nameof(IsFrench));
+        try
+        {
+            await _settings.UpdateAsync(settings => settings with { Language = language });
+        }
+        finally
+        {
+            // The choice applies even when it could not be saved.
+            OnPropertyChanged(nameof(IsEnglish));
+            OnPropertyChanged(nameof(IsFrench));
+        }
     }
 
     private async Task ChooseAsync(ThemePreference theme)
     {
-        await _settings.UpdateAsync(settings => settings with { Theme = theme });
-
-        OnPropertyChanged(nameof(Theme));
-        OnPropertyChanged(nameof(IsSystemTheme));
-        OnPropertyChanged(nameof(IsLightTheme));
-        OnPropertyChanged(nameof(IsDarkTheme));
+        try
+        {
+            await _settings.UpdateAsync(settings => settings with { Theme = theme });
+        }
+        finally
+        {
+            // The choice applies even when it could not be saved.
+            OnPropertyChanged(nameof(Theme));
+            OnPropertyChanged(nameof(IsSystemTheme));
+            OnPropertyChanged(nameof(IsLightTheme));
+            OnPropertyChanged(nameof(IsDarkTheme));
+        }
     }
 }

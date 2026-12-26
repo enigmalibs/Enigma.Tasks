@@ -154,7 +154,7 @@ public sealed class ReorderCategoriesRenderTests(HeadlessAvaloniaFixture fixture
         fixture.RunAsync(async () =>
         {
             (Window window, ChecklistPageViewModel page) = await OpenListAsync(app);
-            await page.ToggleCollapsedAsync(page.Categories[3]);
+            page.ToggleCollapsed(page.Categories[3]);
             Finger.Settle(window);
 
             Finger finger = Finger.Hold(window, Grip(window, dragged));

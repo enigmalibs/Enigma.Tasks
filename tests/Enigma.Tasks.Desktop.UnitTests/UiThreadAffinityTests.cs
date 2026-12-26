@@ -53,8 +53,7 @@ public sealed class UiThreadAffinityTests
 
             ScriptedFilePicker picker = new() { OpenPath = TestLists.JudithJsonPath };
             RecordingInfoBarService infoBar = new();
-            ListsPageViewModel page = new(
-                app.Lists,
+            ListsPageViewModel page = app.Create<ListsPageViewModel>(
                 app.BuildActions(picker, infoBar),
                 new ScriptedContentDialogService(),
                 new RecordingShellNavigation(),
@@ -95,9 +94,7 @@ public sealed class UiThreadAffinityTests
     {
         Run(async app =>
         {
-            SettingsPageViewModel page = new(
-                app.Settings,
-                app.Location,
+            SettingsPageViewModel page = app.Create<SettingsPageViewModel>(
                 app.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
                 app.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
 

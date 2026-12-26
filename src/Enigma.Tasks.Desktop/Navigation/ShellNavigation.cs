@@ -4,6 +4,7 @@ using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Icons.Avalonia;
 using Enigma.Icons.Phosphor;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
@@ -21,6 +22,7 @@ public sealed class ShellNavigation : IShellNavigation
     private readonly Dictionary<ShellPage, NavigationItem> _items = [];
     private readonly Dictionary<NavigationItem, Func<string>> _names = [];
     private readonly IServiceProvider _services;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance, building the rail.
@@ -31,17 +33,21 @@ public sealed class ShellNavigation : IShellNavigation
     /// Receives navigation failures, which the navigation service reports rather than throws —
     /// not subscribing would make them invisible.
     /// </param>
+    /// <param name="background">Watches what is not waited for.</param>
     public ShellNavigation(
         INavigationService navigation,
         IServiceProvider services,
-        ILogger<ShellNavigation> logger)
+        ILogger<ShellNavigation> logger,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(background);
 
         Service = navigation;
         _services = services;
+        _background = background;
         navigation.PageFactory = new ContainerPageFactory(services).Create;
         navigation.NavigationFailed += (_, e) =>
             logger.LogError(e.Exception, "Navigation failed during {Phase}", e.Phase);
@@ -102,7 +108,7 @@ public sealed class ShellNavigation : IShellNavigation
             view.DataContext = _services.GetRequiredService<PickItemsPageViewModel>();
 
             // Not awaited, like a click on the rail: a failure is reported by NavigationFailed.
-            _ = Service.NavigateToAsync(view);
+            _background.Watch(Service.NavigateToAsync(view));
             Current = page;
         }
     }
@@ -118,7 +124,7 @@ public sealed class ShellNavigation : IShellNavigation
         if (Service.SelectedItem is { } selected)
         {
             // Not awaited, as in GoTo. The same entry stays selected: it is found by the page's type.
-            _ = Service.NavigateToAsync(Service.PageFactory(selected));
+            _background.Watch(Service.NavigateToAsync(Service.PageFactory(selected)));
         }
     }
 

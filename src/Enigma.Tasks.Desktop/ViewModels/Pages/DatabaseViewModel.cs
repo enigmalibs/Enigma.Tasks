@@ -9,6 +9,7 @@ using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
@@ -30,6 +31,7 @@ public sealed class DatabaseViewModel : ViewModelBase
     private readonly IDatabaseSwitcher _switcher;
     private readonly IInfoBarService _infoBar;
     private readonly IContentDialogService _dialogs;
+    private readonly BackgroundTasks _background;
     private bool _isRewriting;
 
     /// <summary>
@@ -39,18 +41,22 @@ public sealed class DatabaseViewModel : ViewModelBase
     /// <param name="switcher">Says which database is in use, and changes it.</param>
     /// <param name="infoBar">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public DatabaseViewModel(
         IRemoteDatabaseService remote,
         IDatabaseSwitcher switcher,
         IInfoBarService infoBar,
-        IContentDialogService dialogs)
+        IContentDialogService dialogs,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(background);
 
         _remote = remote;
+        _background = background;
         _switcher = switcher;
         _infoBar = infoBar;
         _dialogs = dialogs;
@@ -75,6 +81,7 @@ public sealed class DatabaseViewModel : ViewModelBase
             if (SetProperty(ref field, value) && value != IsRemoteInUse)
             {
                 LastSwitch = SwitchAsync(value ? DatabaseKind.Remote : DatabaseKind.Local);
+                _background.Watch(LastSwitch);
             }
         }
     }

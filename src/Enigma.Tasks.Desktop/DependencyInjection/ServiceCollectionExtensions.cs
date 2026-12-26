@@ -11,6 +11,7 @@ using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
@@ -115,6 +116,9 @@ public static class ServiceCollectionExtensions
         /// <returns>The same collection, so calls can be chained.</returns>
         public IServiceCollection AddTasksApp()
         {
+            services.AddLogging();
+            services.AddSingleton<IFailureReporter, InfoBarFailureReporter>();
+            services.AddSingleton<BackgroundTasks>();
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IShellNavigation, ShellNavigation>();
             services.AddSingleton<IFilePicker, FilePicker>();

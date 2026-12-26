@@ -184,7 +184,7 @@ public sealed class CatalogPageViewModelTests
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
         CategoryCardViewModel clothes = page.Categories[1];
 
-        await clothes.ToggleCollapsedCommand.ExecuteAsync(null);
+        clothes.ToggleCollapsedCommand.Execute(null);
 
         AppSettings settings = app.Get<ISettingsService>().Current;
         Assert.True(clothes.IsCollapsed);

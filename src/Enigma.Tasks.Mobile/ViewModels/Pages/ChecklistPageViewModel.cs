@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
@@ -25,9 +26,9 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// cards in place instead, so the text box being typed into keeps its focus and the keyboard stays up.
 /// </para>
 /// <para>
-/// Five collaborators is the most this class should take: it coordinates a page, and each of them is
-/// one of the page's concerns — the open list, its edits, the list as a file (and what it takes from
-/// the catalogs), questions, and the folded cards remembered between runs.
+/// It coordinates a page, and each collaborator is one of the page's concerns — the open list, its edits,
+/// the list as a file (and what it takes from the catalogs), questions, and the folded cards remembered
+/// between runs.
 /// </para>
 /// </remarks>
 public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, IReorderTarget
@@ -35,6 +36,7 @@ public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, 
     private readonly IActiveListService _lists;
     private readonly IListCatalogActions _actions;
     private readonly ISettingsService _settings;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance.
@@ -44,20 +46,24 @@ public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, 
     /// <param name="actions">Renames and exports the list, and adds items from a catalog.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="settings">Remembers which cards are folded.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public ChecklistPageViewModel(
         IActiveListService lists,
         IListEditor editor,
         IListCatalogActions actions,
         IDialogService dialogs,
-        ISettingsService settings)
+        ISettingsService settings,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(background);
 
         _lists = lists;
+        _background = background;
         Editor = editor;
         _actions = actions;
         Dialogs = dialogs;
@@ -172,7 +178,7 @@ public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, 
     IDialogService IListEditorPage.Dialogs => Dialogs;
 
     /// <inheritdoc />
-    Task IListEditorPage.ToggleCollapsedAsync(CategoryCardViewModel card) => ToggleCollapsedAsync(card);
+    void IListEditorPage.ToggleCollapsed(CategoryCardViewModel card) => ToggleCollapsed(card);
 
     /// <inheritdoc />
     void IListEditorPage.RefreshProgress() => RefreshProgress();
@@ -215,8 +221,7 @@ public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, 
     /// Folds or unfolds a card, and remembers it for this list.
     /// </summary>
     /// <param name="card">The card.</param>
-    /// <returns>A task that completes once the choice is written.</returns>
-    internal async Task ToggleCollapsedAsync(CategoryCardViewModel card)
+    internal void ToggleCollapsed(CategoryCardViewModel card)
     {
         card.IsCollapsed = !card.IsCollapsed;
 
@@ -228,7 +233,8 @@ public sealed class ChecklistPageViewModel : ObservableObject, IListEditorPage, 
         List<string> collapsed = [.. Categories.Where(category => category.IsCollapsed).Select(category => category.Category.Id)];
         string id = entry.Id;
 
-        await _settings.UpdateAsync(settings => settings.WithCollapsed(id, collapsed));
+        // A fold that could not be remembered is logged, and not worth interrupting anyone over.
+        _background.WatchQuietly(_settings.UpdateAsync(settings => settings.WithCollapsed(id, collapsed)));
     }
 
     /// <summary>

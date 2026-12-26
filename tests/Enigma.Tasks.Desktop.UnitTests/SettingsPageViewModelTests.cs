@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
@@ -66,6 +67,36 @@ public sealed class SettingsPageViewModelTests
         });
     }
 
+    [Fact]
+    public void AChoiceThatCannotBeSaved_AppliesAllTheSame_AndSaysSo()
+    {
+        Run(async context =>
+        {
+            context.App.BreakSettings();
+            int told = 0;
+            context.Page.PropertyChanged += (_, e) => told += e.PropertyName == nameof(SettingsPageViewModel.SelectedTheme) ? 1 : 0;
+
+            context.Page.SelectedTheme = context.Page.Themes.Single(option => option.Value == ThemePreference.Light);
+
+            InfoBar bar = await context.App.InfoBar.WaitForAsync(1);
+            Assert.Equal((InfoBarSeverity.Error, "Something went wrong"), (bar.Severity, bar.Title));
+            Assert.StartsWith("The preferences could not be saved (", bar.Message, StringComparison.Ordinal);
+            Assert.Equal(ThemePreference.Light, context.Page.SelectedTheme.Value);
+            Assert.Equal(1, told);
+            Assert.IsType<SettingsNotSavedException>(Assert.Single(context.App.Log.Entries).Exception);
+
+            // Going back is a choice like another, and so is a language.
+            context.Page.SelectedTheme = context.Page.Themes.Single(option => option.Value == ThemePreference.Dark);
+            await context.App.InfoBar.WaitForAsync(2);
+            Assert.Equal(ThemePreference.Dark, context.App.Settings.Current.Theme);
+            Assert.Equal(2, told);
+
+            context.Page.SelectedLanguage = context.Page.Languages[1];
+            await context.App.InfoBar.WaitForAsync(3);
+            Assert.Equal(AppLanguage.French, context.Page.SelectedLanguage.Value);
+        });
+    }
+
     private void Run(Func<SettingsContext, Task> body)
         => _avalonia.RunAsync(async () =>
         {
@@ -89,9 +120,7 @@ public sealed class SettingsPageViewModelTests
         public SettingsContext()
         {
             App = new TempApp();
-            Page = new SettingsPageViewModel(
-                App.Settings,
-                App.Location,
+            Page = App.Create<SettingsPageViewModel>(
                 App.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
                 App.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
         }

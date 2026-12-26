@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -175,7 +176,7 @@ public sealed class ListOrderTests
         Assert.Null(await settings.LoadAsync(Token));
         IWorkspaceStore store = app.Get<IWorkspaceStore>();
         using SaveScheduler scheduler = new(store);
-        ActiveListService lists = new(store, scheduler, settings);
+        ActiveListService lists = new(store, scheduler, settings, app.Get<BackgroundTasks>());
         await lists.ReloadAsync(Token);
 
         return lists.Entries.Select(entry => entry.List.Name);

@@ -832,9 +832,7 @@ public sealed class ChecklistPageViewModelTests
         {
             using TempApp other = new();
 
-            return new ChecklistPageViewModel(
-                other.Lists,
-                other.Settings,
+            return other.Create<ChecklistPageViewModel>(
                 other.BuildEditor(InfoBar),
                 Dialogs,
                 other.BuildActions(new ScriptedFilePicker(), InfoBar),
@@ -854,6 +852,6 @@ public sealed class ChecklistPageViewModelTests
         public void Dispose() => App.Dispose();
 
         private ChecklistPageViewModel BuildPage()
-            => new(App.Lists, App.Settings, App.BuildEditor(InfoBar), Dialogs, Actions, new PickSession(new RecordingShellNavigation()));
+            => App.Create<ChecklistPageViewModel>(App.BuildEditor(InfoBar), Dialogs, Actions, new PickSession(new RecordingShellNavigation()));
     }
 }

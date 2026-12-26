@@ -1,4 +1,5 @@
 using System;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
@@ -22,13 +23,18 @@ public sealed class ActiveCatalogService : ActiveListService, IActiveCatalogServ
     /// </summary>
     /// <param name="store">The stored catalogs.</param>
     /// <param name="settings">Remembers the order the user put the catalogs in.</param>
-    public ActiveCatalogService(ICatalogStore store, ISettingsService settings)
-        : this(store, new SaveScheduler(store), settings)
+    /// <param name="background">Watches what is not waited for.</param>
+    public ActiveCatalogService(ICatalogStore store, ISettingsService settings, BackgroundTasks background)
+        : this(store, new SaveScheduler(store), settings, background)
     {
     }
 
-    private ActiveCatalogService(ICatalogStore store, SaveScheduler scheduler, ISettingsService settings)
-        : base(store, scheduler, settings)
+    private ActiveCatalogService(
+        ICatalogStore store,
+        SaveScheduler scheduler,
+        ISettingsService settings,
+        BackgroundTasks background)
+        : base(store, scheduler, settings, background)
         => _scheduler = scheduler;
 
     /// <inheritdoc />

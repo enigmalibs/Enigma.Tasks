@@ -135,6 +135,65 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void AChoiceThatCannotBeSaved_AppliesAllTheSame_AndSaysSo()
+    {
+        using TempApp app = new(services =>
+        {
+            RecordingNavigation.Register(services);
+            services.AddSingleton<INotificationService, RecordingNotifications>();
+        });
+
+        fixture.RunAsync(async () =>
+        {
+            app.BreakSettings();
+            RecordingNotifications notifications = (RecordingNotifications)app.Get<INotificationService>();
+            SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+            List<string?> changed = [];
+            page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            page.IsDarkTheme = true;
+            Assert.StartsWith("The preferences could not be saved (", await notifications.WaitForAsync(1), StringComparison.Ordinal);
+            Assert.True(page.IsDarkTheme);
+            Assert.Contains(nameof(page.IsDarkTheme), changed);
+
+            page.IsSystemTheme = true;
+            await notifications.WaitForAsync(2);
+            Assert.True(page.IsSystemTheme);
+
+            page.IsFrench = true;
+            await notifications.WaitForAsync(3);
+            Assert.True(page.IsFrench);
+            Assert.Contains(nameof(page.IsFrench), changed);
+            Assert.Equal(3, app.Log.Entries.Count(entry => entry.Exception is SettingsNotSavedException));
+        });
+    }
+
+    [Fact]
+    public void ASwitchThatFailsUnexpectedly_IsReportedAndLogged()
+    {
+        using TempApp app = new(services =>
+        {
+            RecordingNavigation.Register(services);
+            services.AddSingleton<INotificationService, RecordingNotifications>();
+        });
+
+        fixture.RunAsync(async () =>
+        {
+            InvalidOperationException bug = new("Object _x is null.");
+            app.RemoteRepository.Bug = bug;
+            SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+
+            page.UseRemote = true;
+
+            Assert.Equal(
+                "Something went wrong. The last thing you did may not be complete.",
+                await ((RecordingNotifications)app.Get<INotificationService>()).WaitForAsync(1));
+            Assert.Same(bug, Assert.Single(app.Log.Entries).Exception);
+            Assert.False(page.IsSwitching);
+        });
+    }
+
+    [Fact]
     public async Task ChoosingTheRemoteDatabase_WithoutAConnection_EmptiesTheListsAndSaysNothing()
     {
         using TempApp app = await StartAsync();

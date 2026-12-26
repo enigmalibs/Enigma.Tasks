@@ -150,9 +150,7 @@ public sealed class PickItemsPageViewModelTests
             await context.AddCatalogAsync(Holidays);
             WorkspaceEntry list = await context.OpenListAsync(
                 """{"name":"Rome","categories":[{"name":"clothes","items":[{"text":"SOCKS","done":true}]}]}""");
-            ChecklistPageViewModel checklist = new(
-                context.App.Lists,
-                context.App.Settings,
+            ChecklistPageViewModel checklist = context.App.Create<ChecklistPageViewModel>(
                 context.Editor,
                 new ScriptedContentDialogService(),
                 context.App.BuildActions(new ScriptedFilePicker(), context.InfoBar),

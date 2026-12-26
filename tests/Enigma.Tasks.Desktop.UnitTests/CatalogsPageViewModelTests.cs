@@ -500,7 +500,7 @@ public sealed class CatalogsPageViewModelTests
                 App.Catalogs,
                 actions,
                 Dialogs,
-                new CatalogEditorViewModel(App.Catalogs, App.Settings, editor, Dialogs, actions),
+                App.Create<CatalogEditorViewModel>(editor, Dialogs, actions),
                 new PickSession(Shell));
         }
 
