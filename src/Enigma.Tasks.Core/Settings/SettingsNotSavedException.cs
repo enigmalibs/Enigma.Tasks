@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Settings;
@@ -23,6 +24,6 @@ public sealed class SettingsNotSavedException : IOException
     {
         ArgumentNullException.ThrowIfNull(innerException);
 
-        return innerException.Message;
+        return innerException.Explanation;
     }
 }

@@ -15,6 +15,7 @@ public interface ISecretProtector
     /// <param name="secret">The secret.</param>
     /// <returns>What <see cref="Unprotect"/> opens again, on this device only.</returns>
     /// <exception cref="System.Security.Cryptography.CryptographicException">The system refused.</exception>
+    /// <exception cref="SecretStoreException">The system refused, and the message says so to the user.</exception>
     byte[] Protect(byte[] secret);
 
     /// <summary>

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
@@ -102,7 +103,7 @@ public sealed class LegacyFileImporter : ILegacyImporter
         }
         catch (Exception exception) when (IsUnavailable(exception))
         {
-            problems.Add(new WorkspaceProblem(folder.Path, exception.Message));
+            problems.Add(new WorkspaceProblem(folder.Path, exception.Explanation));
             finished = false;
         }
 
@@ -174,13 +175,13 @@ public sealed class LegacyFileImporter : ILegacyImporter
         catch (ListValidationException exception)
         {
             // Not a list, and it never will be by itself: said once, and left where it is.
-            problems.Add(new WorkspaceProblem(path, exception.Message));
+            problems.Add(new WorkspaceProblem(path, exception.Explanation));
 
             return true;
         }
         catch (Exception exception) when (IsUnavailable(exception))
         {
-            problems.Add(new WorkspaceProblem(path, exception.Message));
+            problems.Add(new WorkspaceProblem(path, exception.Explanation));
 
             return false;
         }

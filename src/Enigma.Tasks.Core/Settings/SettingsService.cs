@@ -72,7 +72,7 @@ public sealed class SettingsService : ISettingsService
         }
         catch (Exception exception) when (exception is JsonException || exception.IsExpected)
         {
-            return CoreText.SettingsUnreadable(exception.Message);
+            return CoreText.SettingsUnreadable(exception.Explanation);
         }
     }
 

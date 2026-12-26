@@ -379,7 +379,7 @@ public class ListActions : IListActions
             _logger.LogFailure(exception, "Importing a file");
             Report(
                 Strings.ImportFailedTitle,
-                Messages.FileProblem(Path.GetFileName(path), exception.Message),
+                Messages.FileProblem(Path.GetFileName(path), exception.Explanation),
                 InfoBarSeverity.Error);
 
             return null;
@@ -423,7 +423,7 @@ public class ListActions : IListActions
     private void Fail(string operation, string title, Exception exception)
     {
         _logger.LogFailure(exception, operation);
-        Report(title, exception.Message, InfoBarSeverity.Error);
+        Report(title, exception.Explanation, InfoBarSeverity.Error);
     }
 
     /// <summary>

@@ -9,9 +9,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage.Remote;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Xunit;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Enigma.Tasks.Core.UnitTests;
 
@@ -66,7 +66,7 @@ public sealed class PostgresConnectionTesterTests
     public void Describe_LooksThroughTheInnerExceptions()
     {
         Assert.Equal(
-            new RemoteConnectionResult(RemoteConnectionFailure.NotSecure, "The connection could not be secured: bad certificate"),
+            new RemoteConnectionResult(RemoteConnectionFailure.NotSecure, "The connection could not be secured: the server's certificate was refused, or it has none."),
             PostgresConnectionTester.Describe(new NpgsqlException("outer", new AuthenticationException("bad certificate"))));
         Assert.Equal(
             new RemoteConnectionResult(RemoteConnectionFailure.TimedOut, "The server did not answer in time."),
@@ -75,7 +75,7 @@ public sealed class PostgresConnectionTesterTests
             RemoteConnectionFailure.Unreachable,
             PostgresConnectionTester.Describe(new NpgsqlException("outer", new IOException("io", new SocketException()))).Failure);
         Assert.Equal(
-            new RemoteConnectionResult(RemoteConnectionFailure.Other, "The connection failed: outer"),
+            new RemoteConnectionResult(RemoteConnectionFailure.Other, "The connection failed. Check that the server accepts secure connections; the application's log says more."),
             PostgresConnectionTester.Describe(new NpgsqlException("outer", new IOException("inner"))));
     }
 

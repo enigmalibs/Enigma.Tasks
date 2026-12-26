@@ -136,7 +136,7 @@ public sealed class BackupViewModel : ViewModelBase
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Writing or reading a backup");
-            Report(exception.Message, InfoBarSeverity.Error);
+            Report(exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {

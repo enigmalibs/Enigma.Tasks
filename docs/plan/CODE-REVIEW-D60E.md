@@ -438,7 +438,7 @@ Acceptance:
 
 ## PHASE25 — [Low] No raw system error texts
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase25-error-texts`
 **Finding:** EXC-04

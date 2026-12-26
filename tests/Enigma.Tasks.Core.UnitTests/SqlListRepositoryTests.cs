@@ -383,6 +383,20 @@ public sealed class SqlListRepositoryTests : IDisposable
         Assert.Equal(before, await File.ReadAllBytesAsync(_database.File, Token));
     }
 
+    /// <summary>
+    /// SQLite's own words are English, and for a developer.
+    /// </summary>
+    [Fact]
+    public async Task ADatabaseThatCannotBeOpened_IsExplained()
+    {
+        Directory.CreateDirectory(_database.File);
+
+        ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
+            () => _database.Repository.GetAllAsync(ListKind.List, Token));
+
+        Assert.Equal($"The database \"{_database.File}\" could not be used: The file could not be read or written.", refusal.Message);
+    }
+
     [Fact]
     public async Task AFileThatIsNotADatabase_IsRefused_AndLeftAlone()
     {

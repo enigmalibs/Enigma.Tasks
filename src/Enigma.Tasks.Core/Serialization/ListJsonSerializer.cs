@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Resources;
@@ -139,7 +140,7 @@ public sealed class ListJsonSerializer
             throw new ListValidationException(new ListValidationError(
                 "bad-json",
                 string.Empty,
-                CoreText.UnreadableJson(exception.Message)));
+                CoreText.UnreadableJson(exception.Explanation)));
         }
 
         using (document)

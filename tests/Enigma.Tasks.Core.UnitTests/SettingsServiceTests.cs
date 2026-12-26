@@ -94,8 +94,9 @@ public sealed class SettingsServiceTests
 
         string? warning = await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(warning);
-        Assert.StartsWith("The saved preferences could not be read back", warning, StringComparison.Ordinal);
+        Assert.Equal(
+            "The saved preferences could not be read back (There is a mistake on line 1.); the default values are used.",
+            warning);
         Assert.Equal(ThemePreference.Dark, workspace.Settings.Current.Theme);
         Assert.Equal(
             Broken,

@@ -4,10 +4,10 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.Tasks.Core.Resources;
-using Npgsql;
 using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Resources;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace Enigma.Tasks.Core.Storage.Remote;
 
@@ -79,7 +79,7 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
                 case AuthenticationException:
                     return new RemoteConnectionResult(
                         RemoteConnectionFailure.NotSecure,
-                        CoreText.NotSecure(current.Message));
+                        CoreText.NotSecure);
 
                 case TimeoutException:
                     return new RemoteConnectionResult(
@@ -95,7 +95,7 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
 
         return new RemoteConnectionResult(
             RemoteConnectionFailure.Other,
-            CoreText.ConnectionFailed(exception.Message));
+            CoreText.ConnectionFailed);
     }
 
     /// <summary>

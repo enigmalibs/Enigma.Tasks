@@ -134,7 +134,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
-            _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _infoBar.Announce(Strings.LoadFailedTitle, exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {
@@ -208,7 +208,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
-            _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _infoBar.Announce(Strings.LoadFailedTitle, exception.Explanation, InfoBarSeverity.Error);
         }
     }
 
@@ -243,7 +243,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         _infoBar.Announce(
             Strings.SaveFailedTitle,
-            Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
+            Messages.FileProblem(e.Entry.List.Name, e.Exception.Explanation),
             InfoBarSeverity.Error);
     }
 }

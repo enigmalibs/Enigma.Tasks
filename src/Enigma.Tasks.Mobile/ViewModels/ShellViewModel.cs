@@ -104,7 +104,7 @@ public sealed class ShellViewModel : ObservableObject
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
-            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+            Notifications.Show(Format(Strings.LoadFailed, exception.Explanation));
         }
     }
 
@@ -126,7 +126,7 @@ public sealed class ShellViewModel : ObservableObject
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
-            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+            Notifications.Show(Format(Strings.LoadFailed, exception.Explanation));
         }
     }
 
@@ -164,7 +164,7 @@ public sealed class ShellViewModel : ObservableObject
     {
         if (e.Exception is not ListChangedElsewhereException refusal || sender is not IActiveListService source)
         {
-            Notifications.Show(Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Message));
+            Notifications.Show(Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Explanation));
 
             return;
         }

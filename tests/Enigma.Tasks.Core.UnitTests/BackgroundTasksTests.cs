@@ -29,9 +29,9 @@ public sealed class BackgroundTasksTests : IFailureReporter
     void IFailureReporter.Report(string message) => _reported = _reported is null ? message : _reported + message;
 
     [Fact]
-    public void WhatADiskRefuses_IsSaidInItsOwnWords()
+    public void WhatADiskRefuses_IsExplained()
     {
-        IOException refusal = new("The disk is full.");
+        IOException refusal = new("No space left on device", 28);
 
         _tasks.Watch(Task.FromException(refusal));
 
@@ -53,7 +53,7 @@ public sealed class BackgroundTasksTests : IFailureReporter
     [Fact]
     public void QuietlyWatched_AFailureIsOnlyLogged()
     {
-        IOException refusal = new("The disk is full.");
+        IOException refusal = new("No space left on device", 28);
 
         _tasks.WatchQuietly(Task.FromException(refusal));
 
@@ -80,7 +80,7 @@ public sealed class BackgroundTasksTests : IFailureReporter
 
         tasks.Watch(work.Task);
         Assert.False(told.Task.IsCompleted);
-        work.SetException(new IOException("The disk is full."));
+        work.SetException(new IOException("No space left on device", 28));
 
         Assert.Equal("The disk is full.", await told.Task.WaitAsync(TestContext.Current.CancellationToken));
     }

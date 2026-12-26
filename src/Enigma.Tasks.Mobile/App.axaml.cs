@@ -363,7 +363,7 @@ public partial class App : Application
             // screen is still there to work with.
             services.GetRequiredService<ILogger<App>>().LogFailure(exception, "Coming back from the background");
             services.GetRequiredService<INotificationService>().Show(
-                string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Message));
+                string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Explanation));
         }
     }
 

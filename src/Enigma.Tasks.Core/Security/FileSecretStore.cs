@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Security;
 
@@ -138,7 +139,9 @@ public sealed class FileSecretStore : ISecretStore
         }
         catch (Exception exception) when (exception is CryptographicException || exception.IsExpected)
         {
-            throw new SecretStoreException(exception.Message, exception);
+            throw new SecretStoreException(
+                exception is CryptographicException ? CoreText.NotEncrypted : exception.Explanation,
+                exception);
         }
     }
 

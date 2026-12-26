@@ -273,7 +273,7 @@ public sealed class DatabaseViewModel : ViewModelBase
         {
             // The settings file could not be written.
             _logger.LogFailure(exception, "Saving the remote connection");
-            Report(Strings.RemoteFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.RemoteFailedTitle, exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {
@@ -305,12 +305,12 @@ public sealed class DatabaseViewModel : ViewModelBase
         {
             // The connection stays, so that Remove can be tried again.
             _logger.LogFailure(exception, "Removing the kept password");
-            Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
+            Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Explanation), InfoBarSeverity.Error);
         }
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Removing the remote connection");
-            Report(Strings.DatabaseHeader, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.DatabaseHeader, exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {

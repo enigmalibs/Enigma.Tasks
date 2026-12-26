@@ -665,7 +665,7 @@ public static class Strings
         "Le Keystore d’Android n’a pas chiffré le mot de passe.");
 
     /// <summary>The keystore answered an error; {0} is which.</summary>
-    public static string KeystoreRefused => Text("The Android Keystore refused: {0}", "Le Keystore d’Android a refusé : {0}");
+    public static string KeystoreRefused => Text("The Android Keystore refused.", "Le Keystore d’Android a refusé.");
 
     /// <summary>The phone cannot encrypt this way.</summary>
     public static string KeystoreNoCipher => Text(

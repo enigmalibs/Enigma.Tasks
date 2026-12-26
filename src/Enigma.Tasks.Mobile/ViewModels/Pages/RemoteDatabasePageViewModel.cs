@@ -240,7 +240,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         {
             // The settings file could not be written.
             _logger.LogFailure(exception, "Saving the remote connection");
-            _notifications.Show(exception.Message);
+            _notifications.Show(exception.Explanation);
         }
         finally
         {
@@ -274,12 +274,12 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         {
             // The connection stays, so that Remove can be tried again.
             _logger.LogFailure(exception, "Removing the kept password");
-            _notifications.Show(string.Format(CultureInfo.CurrentCulture, Strings.RemoteNotRemoved, exception.Message));
+            _notifications.Show(string.Format(CultureInfo.CurrentCulture, Strings.RemoteNotRemoved, exception.Explanation));
         }
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Removing the remote connection");
-            _notifications.Show(exception.Message);
+            _notifications.Show(exception.Explanation);
         }
         finally
         {

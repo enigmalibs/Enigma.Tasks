@@ -195,11 +195,11 @@ public class ListActions : IListActions
 
             if (isLeaving)
             {
-                Report(Strings.LeaveFailed, name, exception.Message);
+                Report(Strings.LeaveFailed, name, exception.Explanation);
             }
             else
             {
-                Report(_wording().DeleteFailed, exception.Message);
+                Report(_wording().DeleteFailed, exception.Explanation);
             }
 
             return false;
@@ -278,7 +278,7 @@ public class ListActions : IListActions
                 catch (Exception exception) when (exception.IsExpected)
                 {
                     _logger.LogFailure(exception, "Importing a file");
-                    refused.Add((file.Name, exception.Message));
+                    refused.Add((file.Name, exception.Explanation));
                 }
             }
         }
@@ -307,7 +307,7 @@ public class ListActions : IListActions
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Sharing a list");
-            _notifications.Show(exception.Message);
+            _notifications.Show(exception.Explanation);
 
             return false;
         }
@@ -341,7 +341,7 @@ public class ListActions : IListActions
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Stopping the sharing of a list");
-            _notifications.Show(exception.Message);
+            _notifications.Show(exception.Explanation);
         }
 
         return false;
@@ -404,7 +404,7 @@ public class ListActions : IListActions
     private void Fail(string operation, string format, Exception exception)
     {
         _logger.LogFailure(exception, operation);
-        Report(format, exception.Message);
+        Report(format, exception.Explanation);
     }
 
     private void Report(string format, params string[] arguments)

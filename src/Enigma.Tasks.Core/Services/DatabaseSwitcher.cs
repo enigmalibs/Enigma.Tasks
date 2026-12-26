@@ -71,7 +71,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
             // The lists may have been read and the catalogs not: half a database would be misleading.
             _library.Clear();
 
-            return exception.Message;
+            return exception.Explanation;
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
         {
             // The choice holds until the application is closed; only the file could not be written.
             _logger.LogFailure(exception, "Remembering which database is in use");
-            notRemembered = exception.Message;
+            notRemembered = exception.Explanation;
         }
 
         return await ReloadAsync(cancellationToken).ConfigureAwait(true) ?? notRemembered;

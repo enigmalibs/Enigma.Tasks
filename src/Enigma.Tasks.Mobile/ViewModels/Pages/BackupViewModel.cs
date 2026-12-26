@@ -119,7 +119,7 @@ public sealed class BackupViewModel : ObservableObject
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Writing a backup");
-            _notifications.Show(Format(Strings.BackupExportFailed, exception.Message));
+            _notifications.Show(Format(Strings.BackupExportFailed, exception.Explanation));
         }
         finally
         {
@@ -144,7 +144,7 @@ public sealed class BackupViewModel : ObservableObject
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Choosing a backup");
-            _notifications.Show(exception.Message);
+            _notifications.Show(exception.Explanation);
         }
         finally
         {
@@ -174,7 +174,7 @@ public sealed class BackupViewModel : ObservableObject
             catch (Exception exception) when (exception.IsExpected)
             {
                 _logger.LogFailure(exception, "Reading a backup");
-                refused = Format(Strings.BackupRefused, file.Name, exception.Message);
+                refused = Format(Strings.BackupRefused, file.Name, exception.Explanation);
                 databaseFailed = exception is ListStorageException;
 
                 break;
