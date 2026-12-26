@@ -137,7 +137,7 @@ public sealed class SqlListRepositoryTests : IDisposable
 
         IReadOnlyList<StoredList> all = await _database.Repository.GetAllAsync(ListKind.List, Token);
         Assert.Equal(20, all.Count);
-        Assert.All(all, stored => Assert.Equal(2, stored.List.Categories.Count));
+        Assert.All(all, stored => Assert.Equal(2, stored.List.Categories.Count), throwIfEmpty: true);
     }
 
     [Fact]

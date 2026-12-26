@@ -68,7 +68,7 @@ public sealed class CommandBarRenderTests(HeadlessAvaloniaFixture fixture)
 
         Assert.All(buttons, button => Assert.True(
             room.Contains(BoundsIn(window, button)),
-            $"{typeof(TPage).Name}: \"{AutomationProperties.GetName(button)}\" at {BoundsIn(window, button)} is cut off by {room}."));
+            $"{typeof(TPage).Name}: \"{AutomationProperties.GetName(button)}\" at {BoundsIn(window, button)} is cut off by {room}."), throwIfEmpty: true);
         Assert.Equal(count, buttons.Length);
     }
 

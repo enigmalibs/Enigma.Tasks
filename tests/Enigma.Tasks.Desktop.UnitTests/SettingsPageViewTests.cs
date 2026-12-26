@@ -42,7 +42,7 @@ public sealed class SettingsPageViewTests
 
             Assert.Equal(["Your name", "Connection string", "Password"], boxes.Select(AutomationProperties.GetName));
             Assert.Equal([false, false, true], boxes.Select(box => box.PasswordChar != default));
-            Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60));
+            Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60), throwIfEmpty: true);
             Assert.Equal(
                 ["Test connection", "Save", "Remove", "Export everything…", "Import a backup…"],
                 card.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null).Select(AutomationProperties.GetName));

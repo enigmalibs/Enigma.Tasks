@@ -100,7 +100,7 @@ public sealed class ChecklistPageViewModelTests
             context.Page.UncheckAllCommand.Execute(null);
 
             Assert.Equal("0 / 94", context.Page.ProgressText);
-            Assert.All(context.Page.Categories, card => Assert.All(card.Items, row => Assert.False(row.IsDone)));
+            Assert.All(context.Page.Categories, card => Assert.All(card.Items, row => Assert.False(row.IsDone), throwIfEmpty: true), throwIfEmpty: true);
 
             TaskList written = await context.ReadStoredAsync();
             Assert.Equal(0, ListProgress.Of(written).Done);
@@ -116,7 +116,7 @@ public sealed class ChecklistPageViewModelTests
 
             Assert.Equal("94 / 94", context.Page.ProgressText);
             Assert.True(context.Page.IsComplete);
-            Assert.All(context.Page.Categories, card => Assert.True(card.IsComplete));
+            Assert.All(context.Page.Categories, card => Assert.True(card.IsComplete), throwIfEmpty: true);
 
             return Task.CompletedTask;
         });

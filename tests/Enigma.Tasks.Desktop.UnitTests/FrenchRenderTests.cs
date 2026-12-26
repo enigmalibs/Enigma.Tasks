@@ -127,7 +127,12 @@ public sealed class FrenchRenderTests : IDisposable
                 Assert.Contains("Retour aux catalogues", Check(window));
 
                 Arrive(services, () => services.GetRequiredService<IPickSession>().StartNewList(ShellPage.Lists));
-                Assert.Superset(new HashSet<string> { "Liste depuis un catalogue", "0 élément choisi", "Créer" }, Check(window));
+                Assert.Superset(new HashSet<string> { "Nouvelle liste", "0 élément choisi", "Créer" }, Check(window));
+
+                // The count takes its room from the title.
+                services.GetRequiredService<PickItemsPageViewModel>().Categories[0].ToggleAllCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Superset(new HashSet<string> { "Nouvelle liste", "2 éléments choisis" }, Check(window));
             },
             Rome);
 

@@ -128,8 +128,8 @@ public sealed class FileSecretStoreTests : IDisposable
         Assert.All(_protector.InClear, array =>
         {
             Assert.Equal(Encoding.UTF8.GetByteCount(Secret), array.Length);
-            Assert.All(array, value => Assert.Equal(0, value));
-        });
+            Assert.All(array, value => Assert.Equal(0, value), throwIfEmpty: true);
+        }, throwIfEmpty: true);
     }
 
     private FileSecretStore Open() => new(_workspace.Location.SecretsPath, _protector);

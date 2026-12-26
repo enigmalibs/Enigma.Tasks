@@ -65,11 +65,11 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             TextBox[] boxes = [.. page.GetVisualDescendants().OfType<TextBox>()];
             Assert.Equal(["Your name", "Connection string", "Password"], boxes.Select(AutomationProperties.GetName));
             Assert.Equal([false, false, true], boxes.Select(box => box.PasswordChar != default));
-            Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48));
+            Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48), throwIfEmpty: true);
 
             Button[] buttons = [.. page.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null)];
             Assert.Equal(["Test connection", "Save", "Remove"], buttons.Select(AutomationProperties.GetName));
-            Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48));
+            Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48), throwIfEmpty: true);
             Assert.False(buttons[2].IsEffectivelyEnabled);
 
             // The box shows what the paste became, long enough to need several lines on a phone.
@@ -116,7 +116,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             await navigation.PushAsync(ShellPage.RemoteDatabase);
             window.UpdateLayout();
             RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
-            Assert.All(page.GetVisualDescendants().OfType<TextBox>(), box => Assert.Equal("", box.Text ?? ""));
+            Assert.All(page.GetVisualDescendants().OfType<TextBox>(), box => Assert.Equal("", box.Text ?? ""), throwIfEmpty: true);
 
             window.Close();
         });

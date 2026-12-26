@@ -108,7 +108,7 @@ public sealed class UiThreadAffinityTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Contains(nameof(SettingsPageViewModel.SelectedTheme), notified.Select(entry => entry.Name));
-            Assert.All(notified, entry => Assert.True(entry.OnUiThread, $"{entry.Name} off the UI thread"));
+            Assert.All(notified, entry => Assert.True(entry.OnUiThread, $"{entry.Name} off the UI thread"), throwIfEmpty: true);
         });
     }
 

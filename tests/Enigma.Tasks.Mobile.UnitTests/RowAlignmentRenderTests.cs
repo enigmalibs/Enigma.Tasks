@@ -46,7 +46,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             CheckBox[] rows = [.. page.GetVisualDescendants().OfType<CheckBox>().Where(box => box.Classes.Contains("row") && box.IsEffectivelyVisible)];
 
             Assert.NotEmpty(rows);
-            Assert.All(rows, row => AssertGlyphCentredOnLabel(row, "NormalRectangle"));
+            Assert.All(rows, row => AssertGlyphCentredOnLabel(row, "NormalRectangle"), throwIfEmpty: true);
 
             window.Close();
         });
@@ -70,7 +70,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             RadioButton[] choices = [.. page.GetVisualDescendants().OfType<RadioButton>().Where(radio => radio.Classes.Contains("setting"))];
 
             Assert.Equal(5, choices.Length);
-            Assert.All(choices, choice => AssertGlyphCentredOnLabel(choice, "OuterEllipse"));
+            Assert.All(choices, choice => AssertGlyphCentredOnLabel(choice, "OuterEllipse"), throwIfEmpty: true);
 
             window.Close();
         });

@@ -57,7 +57,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
                 Assert.Equal(height, bounds.Bottom);
                 TextBlock name = tab.GetVisualDescendants().OfType<TextBlock>().Single(text => Equals(text.Text, tab.Header));
                 Assert.True(name.Bounds.Width >= name.DesiredSize.Width, $"{tab.Header} is cut off.");
-            });
+            }, throwIfEmpty: true);
 
             window.Close();
         });

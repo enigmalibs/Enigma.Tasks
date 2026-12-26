@@ -52,7 +52,7 @@ public sealed class ItemRowTrashRenderTests(HeadlessAvaloniaFixture fixture)
                 Assert.True(row.Trash.IsEffectivelyVisible);
                 Assert.False(row.Menu.IsEffectivelyVisible);
                 AssertTrashIsTheRowsLastTarget(row);
-            });
+            }, throwIfEmpty: true);
 
             app.Get<ChecklistPageViewModel>().IsEditing = true;
             window.UpdateLayout();
@@ -65,7 +65,7 @@ public sealed class ItemRowTrashRenderTests(HeadlessAvaloniaFixture fixture)
                     RightOf(row.Menu, row.Grid) <= LeftOf(row.Trash, row.Grid),
                     "The menu should sit to the left of the trash.");
                 AssertTrashIsTheRowsLastTarget(row);
-            });
+            }, throwIfEmpty: true);
 
             window.Close();
         });

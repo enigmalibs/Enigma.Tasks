@@ -141,7 +141,7 @@ public sealed class CompositionRootTests
 
             Assert.Equal(["Checklist", "Lists", "Catalogs"], navigation.Items.Select(item => item.Header));
             Assert.Equal(["Settings"], navigation.FooterItems.Select(item => item.Header));
-            Assert.All(navigation.Items, item => Assert.NotNull(item.IconData));
+            Assert.All(navigation.Items, item => Assert.NotNull(item.IconData), throwIfEmpty: true);
         });
     }
 }

@@ -103,7 +103,7 @@ public sealed class ImportExportTests
             "\"Liste Judith\" imported." + Environment.NewLine +
             "2 files could not be imported — they are not lists this app can read.",
             app.Get<NotificationService>().Message);
-        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed));
+        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed), throwIfEmpty: true);
     }
 
     [Fact]

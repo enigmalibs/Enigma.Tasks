@@ -376,7 +376,7 @@ public static class Strings
     public static string NewListHere => Text("New list…", "Nouvelle liste…");
 
     /// <summary>The pick page's heading when it makes a list.</summary>
-    public static string NewListFromCatalogTitle => Text("New list from a catalog", "Liste depuis un catalogue");
+    public static string NewListFromCatalogTitle => Text("New list from a catalog", "Nouvelle liste");
 
     /// <summary>The menu entry that copies a list into a catalog.</summary>
     public static string SaveAsCatalog => Text("Save as catalog", "Enregistrer comme catalogue");

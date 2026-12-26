@@ -60,7 +60,7 @@ public sealed class ChecklistPageViewModelTests
         page.UntickAllCommand.Execute(null);
 
         Assert.Equal("0 / 94", page.ProgressText);
-        Assert.All(page.Categories.SelectMany(card => card.Items), row => Assert.False(row.IsDone));
+        Assert.All(page.Categories.SelectMany(card => card.Items), row => Assert.False(row.IsDone), throwIfEmpty: true);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class ChecklistPageViewModelTests
 
         card.UntickCommand.Execute(null);
 
-        Assert.All(card.Items, row => Assert.False(row.IsDone));
+        Assert.All(card.Items, row => Assert.False(row.IsDone), throwIfEmpty: true);
         Assert.Equal((80 - ticked).ToString(System.Globalization.CultureInfo.InvariantCulture) + " / 94", page.ProgressText);
     }
 

@@ -112,7 +112,7 @@ public sealed class ListJsonSerializerTests
         Assert.Equal("À la main", list.Name);
         Assert.Equal("c-1", list.Categories[0].Id);
         Assert.Equal(["i-2", "i-3"], list.Categories[0].Items.Select(item => item.Id));
-        Assert.All(list.Categories[0].Items, item => Assert.False(item.Done));
+        Assert.All(list.Categories[0].Items, item => Assert.False(item.Done), throwIfEmpty: true);
     }
 
     [Fact]

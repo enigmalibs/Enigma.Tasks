@@ -140,7 +140,10 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
             // Skia rather than the headless no-op renderer: it costs nothing here and it is what
             // makes CaptureRenderedFrame produce real pixels, so a snapshot test can assert the
             // window actually drew something.
+            // The font is the application's own. Without it the texts are measured in one of the machine's, in a
+            // weight that depends on what an earlier test has drawn.
             AppBuilder.Configure<global::Enigma.Tasks.Desktop.App>()
+                .WithInterFont()
                 .UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
