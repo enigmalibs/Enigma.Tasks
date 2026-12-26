@@ -30,7 +30,7 @@ public sealed class ChecklistPageViewModel : ListPageViewModel
     {
         ArgumentNullException.ThrowIfNull(catalogs);
 
-        AddFromCatalogCommand = new AsyncRelayCommand(() => WithOpenedAsync(catalogs.AddFromCatalogAsync));
+        AddFromCatalogCommand = new AsyncRelayCommand(token => WithOpenedAsync(catalogs.AddFromCatalogAsync, token));
 
         Open();
     }

@@ -238,6 +238,21 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task LeavingThePage_StopsATest_AndSaysNothing()
+    {
+        Fill();
+        _tester.Gate = new TaskCompletionSource().Task;
+
+        Task test = Page.TestCommand.ExecuteAsync(null);
+        Assert.True(Page.IsBusy);
+        Page.OnLeft();
+        await test;
+
+        Assert.False(Page.IsBusy);
+        Assert.Empty(_notifications.Shown);
+    }
+
+    [Fact]
     public async Task Removing_AsksFirstThenGoesBack()
     {
         await SaveAsync();

@@ -30,15 +30,15 @@ public abstract class CardViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(page);
 
         Entry = entry;
-        OpenCommand = new AsyncRelayCommand(() => page.OpenAsync(this));
-        RenameCommand = new AsyncRelayCommand(() => page.RenameAsync(this));
-        DuplicateCommand = new AsyncRelayCommand(() => page.DuplicateAsync(this));
-        ShareCommand = new AsyncRelayCommand(() => page.ShareAsync(this));
-        StopSharingCommand = new AsyncRelayCommand(() => page.StopSharingAsync(this));
-        ExportCommand = new AsyncRelayCommand(() => page.ExportAsync(this));
+        OpenCommand = new AsyncRelayCommand(token => page.OpenAsync(this, token));
+        RenameCommand = new AsyncRelayCommand(token => page.RenameAsync(this, token));
+        DuplicateCommand = new AsyncRelayCommand(token => page.DuplicateAsync(this, token));
+        ShareCommand = new AsyncRelayCommand(token => page.ShareAsync(this, token));
+        StopSharingCommand = new AsyncRelayCommand(token => page.StopSharingAsync(this, token));
+        ExportCommand = new AsyncRelayCommand(token => page.ExportAsync(this, token));
         MoveUpCommand = new RelayCommand(() => page.Move(this, -1));
         MoveDownCommand = new RelayCommand(() => page.Move(this, 1));
-        DeleteCommand = new AsyncRelayCommand(() => page.DeleteAsync(this));
+        DeleteCommand = new AsyncRelayCommand(token => page.DeleteAsync(this, token));
 
         Refresh();
     }

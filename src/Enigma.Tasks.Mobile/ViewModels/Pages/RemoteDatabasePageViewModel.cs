@@ -26,7 +26,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// passes through here: one that is pasted with the string moves to its own, masked box, which is emptied
 /// once the connection is saved or the page is left. An empty box means "the password already known".
 /// </remarks>
-public sealed class RemoteDatabasePageViewModel : ObservableObject
+public sealed class RemoteDatabasePageViewModel : ObservableObject, ILeavable
 {
     private readonly ConnectionEditor _connection;
     private readonly INotificationService _notifications;
@@ -175,6 +175,9 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         return (notChecked + " " + ignored).Trim();
     }
 
+    /// <inheritdoc />
+    public void OnLeft() => TestCommand.Cancel();
+
     private async Task OnTestAsync(CancellationToken cancellationToken)
     {
         IsBusy = true;
@@ -189,6 +192,10 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
             RemoteConnectionResult result = await _connection.TestAsync(import.Settings, Password, cancellationToken);
 
             _notifications.Show(result.Message);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The page was left before the server answered: there is nobody left to tell.
         }
         finally
         {

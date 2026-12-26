@@ -52,6 +52,12 @@ public sealed class LastResort : IDisposable
     {
         ArgumentNullException.ThrowIfNull(exception);
 
+        if (exception is OperationCanceledException)
+        {
+            // How a command ends that was cancelled: somebody asked for it.
+            return;
+        }
+
         _logger.LogCritical(exception, "An exception was not handled");
 
         if (Interlocked.Exchange(ref _told, 1) == 0)

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Workspace;
@@ -17,7 +18,7 @@ public sealed class ListCardViewModel : CardViewModel
     /// <param name="entry">The list this card stands for.</param>
     /// <param name="page">The page it is on, which does the work.</param>
     /// <param name="saveAsCatalog">Copies the list into a new catalog.</param>
-    public ListCardViewModel(WorkspaceEntry entry, OverviewPageViewModel page, Func<Task> saveAsCatalog)
+    public ListCardViewModel(WorkspaceEntry entry, OverviewPageViewModel page, Func<CancellationToken, Task> saveAsCatalog)
         : base(entry, page)
     {
         ArgumentNullException.ThrowIfNull(saveAsCatalog);

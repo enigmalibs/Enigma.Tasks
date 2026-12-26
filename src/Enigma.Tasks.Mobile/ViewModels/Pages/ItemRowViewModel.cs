@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -134,9 +135,14 @@ public sealed class ItemRowViewModel : ObservableObject
         }
     }
 
-    private async Task OnRenameAsync()
+    private async Task OnRenameAsync(CancellationToken cancellationToken)
     {
-        string? text = await Card.Page.Dialogs.PromptAsync(Strings.RenameItemTitle, Text, Strings.Rename, Strings.ItemPlaceholder);
+        string? text = await Card.Page.Dialogs.PromptAsync(
+            Strings.RenameItemTitle,
+            Text,
+            Strings.Rename,
+            Strings.ItemPlaceholder,
+            cancellationToken);
 
         if (text is not null)
         {

@@ -18,7 +18,7 @@ public interface IDatabaseSwitcher
     /// <summary>
     /// Writes every pending change of the lists and the catalogs to the database in use.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <param name="cancellationToken">Stops waiting for the writes, which go on.</param>
     /// <returns>A task that completes once everything is stored, or its failure reported.</returns>
     Task FlushAsync(CancellationToken cancellationToken = default);
 

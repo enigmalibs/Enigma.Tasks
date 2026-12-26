@@ -30,7 +30,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new();
         app.WriteLegacyList("liste-judith.json", TestLists.ReadJudithJson());
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Single(app.Get<IActiveListService>().Entries);
         Assert.False(app.Get<NotificationService>().IsVisible);
@@ -42,7 +42,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new();
         app.WriteLegacyList("cassee.json", "{ \"categories\": ");
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         NotificationService notifications = app.Get<NotificationService>();
         Assert.True(notifications.IsVisible);
@@ -56,7 +56,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         app.WriteLegacyList("une.json", "nope");
         app.WriteLegacyList("deux.json", "nope");
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("2 list files could not be read and were left untouched.", app.Get<NotificationService>().Message);
     }
@@ -68,7 +68,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         app.WriteLegacyList("liste-judith.json", TestLists.ReadJudithJson());
         app.WriteLegacyCatalog("holidays.json", CatalogsPageViewModelTests.Holidays);
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("Liste Judith", Assert.Single(app.Get<IActiveListService>().Entries).List.Name);
         Assert.Equal("Holidays", Assert.Single(app.Get<IActiveCatalogService>().Entries).List.Name);
@@ -81,7 +81,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new();
         app.WriteLegacyCatalog("cassee.json", "{ \"categories\": ");
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.StartsWith("cassee.json could not be read and was left untouched", app.Get<NotificationService>().Message, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(app.CatalogRoot, "cassee.json")));
@@ -97,7 +97,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         app.WriteLegacyList("une.json", "nope");
         app.WriteLegacyCatalog("deux.json", "nope");
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("2 list files could not be read and were left untouched.", app.Get<NotificationService>().Message);
     }
@@ -121,7 +121,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         ISettingsService settings = app.Get<ISettingsService>();
         Assert.Null(settings.Load());
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         WorkspaceEntry keptList = Assert.Single(app.Get<IActiveListService>().Entries);
         WorkspaceEntry keptCatalog = Assert.Single(app.Get<IActiveCatalogService>().Entries);
@@ -141,7 +141,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new();
         app.BreakDatabase();
 
-        await app.Get<ShellViewModel>().InitializeAsync();
+        await app.Get<ShellViewModel>().InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.StartsWith("Your lists could not be read", app.Get<NotificationService>().Message, StringComparison.Ordinal);
     }
@@ -151,7 +151,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
     {
         using TempApp app = new();
 
-        await app.Get<ShellViewModel>().InitializeAsync("The saved preferences are empty; the default values are used.");
+        await app.Get<ShellViewModel>().InitializeAsync("The saved preferences are empty; the default values are used.", TestContext.Current.CancellationToken);
 
         Assert.Equal("The saved preferences are empty; the default values are used.", app.Get<NotificationService>().Message);
     }
@@ -162,7 +162,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new(RecordingNavigation.Register);
         app.AddList(TestLists.ReadJudithJson());
 
-        await app.Get<ShellViewModel>().RefreshAsync();
+        await app.Get<ShellViewModel>().RefreshAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(app.Get<IActiveListService>().Entries);
         Assert.False(app.Get<NotificationService>().IsVisible);
@@ -175,20 +175,20 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         app.AddList(TestLists.ReadJudithJson());
         ShellViewModel shell = app.Get<ShellViewModel>();
         IActiveListService lists = app.Get<IActiveListService>();
-        await shell.InitializeAsync();
+        await shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
         lists.Open(lists.Entries[0]);
         IListRepository elsewhere = app.OpenElsewhere();
 
         await elsewhere.InsertAsync("theirs", ListKind.List, new TaskList("Theirs"), TestContext.Current.CancellationToken);
         await elsewhere.InsertAsync("holidays", ListKind.Catalog, new TaskList("Holidays"), TestContext.Current.CancellationToken);
-        await shell.RefreshAsync();
+        await shell.RefreshAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["Liste Judith", "Theirs"], lists.Entries.Select(entry => entry.List.Name));
         Assert.Single(app.Get<IActiveCatalogService>().Entries);
         Assert.Empty(((RecordingNavigation)app.Get<INavigationService>()).Resets);
 
         await elsewhere.DeleteAsync(lists.Current!.Id, TestContext.Current.CancellationToken);
-        await shell.RefreshAsync();
+        await shell.RefreshAsync(TestContext.Current.CancellationToken);
 
         Assert.Null(lists.Current);
         Assert.Equal([ShellPage.Lists], ((RecordingNavigation)app.Get<INavigationService>()).Resets);
@@ -196,7 +196,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         IActiveCatalogService catalogs = app.Get<IActiveCatalogService>();
         catalogs.Open(catalogs.Entries[0]);
         await elsewhere.DeleteAsync(catalogs.Current!.Id, TestContext.Current.CancellationToken);
-        await shell.RefreshAsync();
+        await shell.RefreshAsync(TestContext.Current.CancellationToken);
 
         Assert.Null(catalogs.Current);
         Assert.Equal([ShellPage.Lists, ShellPage.Catalogs], ((RecordingNavigation)app.Get<INavigationService>()).Resets);
@@ -208,10 +208,10 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new(RecordingNavigation.Register);
         app.AddList(TestLists.ReadJudithJson());
         ShellViewModel shell = app.Get<ShellViewModel>();
-        await shell.InitializeAsync();
+        await shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
         app.BreakDatabase();
 
-        await shell.RefreshAsync();
+        await shell.RefreshAsync(TestContext.Current.CancellationToken);
 
         Assert.Single(app.Get<IActiveListService>().Entries);
         Assert.StartsWith("Your lists could not be read", app.Get<NotificationService>().Message, StringComparison.Ordinal);
@@ -231,15 +231,15 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         IListActions actions = app.Get<IListActions>();
         app.RemoteRepository.Bug = bug;
 
-        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => shell.InitializeAsync()));
-        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(shell.RefreshAsync));
+        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken)));
+        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => shell.RefreshAsync(TestContext.Current.CancellationToken)));
         Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => actions.CreateAsync("New", cancellationToken)));
         Assert.Empty(shell.Notifications.Message);
 
         // The same calls on a server that is down.
         app.RemoteRepository.Bug = null;
         app.RemoteRepository.Failure = "The server could not be reached.";
-        await shell.RefreshAsync();
+        await shell.RefreshAsync(TestContext.Current.CancellationToken);
         Assert.Contains("The server could not be reached.", shell.Notifications.Message, StringComparison.Ordinal);
 
         shell.Notifications.Show("Something else");
@@ -257,13 +257,13 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new(RecordingNavigation.Register);
         app.AddList("""{ "name": "Birthday surprise", "categories": [] }""");
         ShellViewModel shell = app.Get<ShellViewModel>();
-        await shell.InitializeAsync();
+        await shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
         IActiveListService lists = app.Get<IActiveListService>();
         app.BreakDatabase();
 
         lists.Touch(lists.Entries[0]);
         await lists.FlushAsync(cancellationToken);
-        await shell.RefreshAsync();
+        await shell.RefreshAsync(TestContext.Current.CancellationToken);
         app.RemoteRepository.Failure = "The server could not be reached.";
         await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, cancellationToken);
 
@@ -310,8 +310,8 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         int reloads = 0;
         app.Get<IActiveListService>().EntriesChanged += (_, _) => reloads++;
 
-        await shell.InitializeAsync();
-        await shell.InitializeAsync();
+        await shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reloads);
     }

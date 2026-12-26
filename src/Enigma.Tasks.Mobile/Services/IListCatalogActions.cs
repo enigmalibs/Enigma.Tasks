@@ -15,8 +15,9 @@ public interface IListCatalogActions
     /// <summary>
     /// Starts building a new list from a catalog, on the catalog chooser.
     /// </summary>
+    /// <param name="cancellationToken">Cancels showing the chooser.</param>
     /// <returns>A task that completes once the chooser is shown.</returns>
-    Task NewListFromCatalogAsync();
+    Task NewListFromCatalogAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Copies a list into a new catalog — same categories and items, nothing ticked — and says so.
@@ -31,6 +32,7 @@ public interface IListCatalogActions
     /// Starts adding items picked in a catalog to a list, on the catalog chooser.
     /// </summary>
     /// <param name="list">The list the items go to.</param>
+    /// <param name="cancellationToken">Cancels showing the chooser.</param>
     /// <returns>A task that completes once the chooser is shown.</returns>
-    Task AddFromCatalogAsync(WorkspaceEntry list);
+    Task AddFromCatalogAsync(WorkspaceEntry list, CancellationToken cancellationToken = default);
 }

@@ -29,13 +29,13 @@ public abstract class CardViewModel : ViewModelBase
         _page = page;
 
         OpenCommand = new RelayCommand(() => _page.Open(this));
-        RenameCommand = new AsyncRelayCommand(() => _page.RenameAsync(this));
-        DuplicateCommand = new AsyncRelayCommand(() => _page.DuplicateAsync(this));
-        ExportJsonCommand = new AsyncRelayCommand(() => _page.ExportAsync(this, ListFormat.Json));
-        ExportMarkdownCommand = new AsyncRelayCommand(() => _page.ExportAsync(this, ListFormat.Markdown));
-        ShareCommand = new AsyncRelayCommand(() => _page.ShareAsync(this));
-        StopSharingCommand = new AsyncRelayCommand(() => _page.StopSharingAsync(this));
-        DeleteCommand = new AsyncRelayCommand(() => _page.DeleteAsync(this));
+        RenameCommand = new AsyncRelayCommand(token => _page.RenameAsync(this, token));
+        DuplicateCommand = new AsyncRelayCommand(token => _page.DuplicateAsync(this, token));
+        ExportJsonCommand = new AsyncRelayCommand(token => _page.ExportAsync(this, ListFormat.Json, token));
+        ExportMarkdownCommand = new AsyncRelayCommand(token => _page.ExportAsync(this, ListFormat.Markdown, token));
+        ShareCommand = new AsyncRelayCommand(token => _page.ShareAsync(this, token));
+        StopSharingCommand = new AsyncRelayCommand(token => _page.StopSharingAsync(this, token));
+        DeleteCommand = new AsyncRelayCommand(token => _page.DeleteAsync(this, token));
     }
 
     /// <summary>Gets what this card stands for.</summary>

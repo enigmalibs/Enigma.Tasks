@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -199,9 +200,9 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         IsComplete = Page.CanTick && progress.IsComplete;
     }
 
-    private async Task OnAddItemAsync()
+    private async Task OnAddItemAsync(CancellationToken cancellationToken)
     {
-        string? text = await Page.Dialogs.PromptAsync(AddItemLabel, null, Strings.Add, Strings.ItemPlaceholder);
+        string? text = await Page.Dialogs.PromptAsync(AddItemLabel, null, Strings.Add, Strings.ItemPlaceholder, cancellationToken);
 
         if (text is not null)
         {
@@ -209,9 +210,14 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         }
     }
 
-    private async Task OnRenameAsync()
+    private async Task OnRenameAsync(CancellationToken cancellationToken)
     {
-        string? name = await Page.Dialogs.PromptAsync(Strings.RenameCategoryTitle, Name, Strings.Rename, Strings.CategoryNamePlaceholder);
+        string? name = await Page.Dialogs.PromptAsync(
+            Strings.RenameCategoryTitle,
+            Name,
+            Strings.Rename,
+            Strings.CategoryNamePlaceholder,
+            cancellationToken);
 
         if (name is not null)
         {
@@ -219,7 +225,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         }
     }
 
-    private async Task OnDeleteAsync()
+    private async Task OnDeleteAsync(CancellationToken cancellationToken)
     {
         // An empty category goes at once; one with items asks, because "undo" is easy to miss.
         if (Category.Items.Count > 0)
@@ -228,7 +234,8 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
                 string.Format(CultureInfo.CurrentCulture, Strings.DeleteTitle, Name),
                 Strings.DeleteCategoryMessage(Category.Items.Count),
                 Strings.Delete,
-                destructive: true);
+                destructive: true,
+                cancellationToken);
 
             if (!confirmed)
             {

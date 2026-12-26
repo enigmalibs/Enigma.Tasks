@@ -41,7 +41,7 @@ public interface IActiveListService : IKnownLists, IListOrder
     /// Writes every pending change, then reads the lists again, as somebody else may have left them. What
     /// did not change stays the same object, and what was open stays open when it is still there.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the writes and the read.</param>
+    /// <param name="cancellationToken">Cancels the read, and stops waiting for the writes.</param>
     /// <returns>A task that completes once the lists are up to date. When it fails, they stay as they were.</returns>
     Task RefreshAsync(CancellationToken cancellationToken = default);
 
@@ -77,7 +77,7 @@ public interface IActiveListService : IKnownLists, IListOrder
     /// <summary>
     /// Writes every pending change now.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <param name="cancellationToken">Stops waiting for the writes, which go on.</param>
     /// <returns>A task that completes once everything is stored.</returns>
     Task FlushAsync(CancellationToken cancellationToken = default);
 }

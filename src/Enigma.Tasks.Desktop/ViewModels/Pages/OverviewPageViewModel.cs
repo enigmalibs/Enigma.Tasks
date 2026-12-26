@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
@@ -39,7 +40,7 @@ public abstract class OverviewPageViewModel : PageViewModelBase
 
         NewCommand = new AsyncRelayCommand(OnNewAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
-        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
+        RefreshCommand = new AsyncRelayCommand(RefreshUntilLeftAsync);
 
         _entries.EntriesChanged += (_, _) => Rebuild();
         _entries.CurrentChanged += (_, _) => RefreshCards();
@@ -100,6 +101,18 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// <summary>Gets what the dialog that confirms a deletion is called.</summary>
     protected abstract string DeleteTitle { get; }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// What is still being read was for this page. What is being written goes on: it was asked for, and must not
+    /// be left half done.
+    /// </remarks>
+    public override Task<bool> OnDisappearingAsync()
+    {
+        RefreshCommand.Cancel();
+
+        return base.OnDisappearingAsync();
+    }
+
     /// <summary>
     /// Opens the one a card stands for, and shows it.
     /// </summary>
@@ -114,21 +127,24 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// Makes a copy.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the copy is stored.</returns>
-    internal Task DuplicateAsync(CardViewModel card) => _actions.DuplicateAsync(card.Entry);
+    internal Task DuplicateAsync(CardViewModel card, CancellationToken cancellationToken = default)
+        => _actions.DuplicateAsync(card.Entry, cancellationToken);
 
     /// <summary>
     /// Asks for a new name and gives it.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is renamed, or the dialog dismissed.</returns>
-    internal async Task RenameAsync(CardViewModel card)
+    internal async Task RenameAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
-        string? name = await Dialogs.PromptAsync(_dialogs, RenameTitle, card.Entry.List.Name);
+        string? name = await Dialogs.PromptAsync(_dialogs, RenameTitle, card.Entry.List.Name, null, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(name))
         {
-            await _actions.RenameAsync(card.Entry, name);
+            await _actions.RenameAsync(card.Entry, name, cancellationToken);
         }
     }
 
@@ -137,24 +153,27 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
     /// <param name="format">Which format to write.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
-    internal Task ExportAsync(CardViewModel card, ListFormat format) => _actions.ExportAsync(card.Entry, format);
+    internal Task ExportAsync(CardViewModel card, ListFormat format, CancellationToken cancellationToken = default)
+        => _actions.ExportAsync(card.Entry, format, cancellationToken);
 
     /// <summary>
     /// Asks for somebody's name and shares with them.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
-    internal async Task ShareAsync(CardViewModel card)
+    internal async Task ShareAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
-        string? name = await Dialogs.PromptAsync(_dialogs, Messages.ShareWith(card.Name), null, Strings.Share);
+        string? name = await Dialogs.PromptAsync(_dialogs, Messages.ShareWith(card.Name), null, Strings.Share, cancellationToken);
 
         if (string.IsNullOrWhiteSpace(name))
         {
             return;
         }
 
-        await _actions.ShareAsync(card.Entry, name.Trim());
+        await _actions.ShareAsync(card.Entry, name.Trim(), cancellationToken);
         card.Refresh();
     }
 
@@ -162,18 +181,20 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// Asks, then takes it back from everybody it is shared with.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once nobody else has it, or the question was dismissed.</returns>
-    internal async Task StopSharingAsync(CardViewModel card)
+    internal async Task StopSharingAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
         bool confirmed = await Dialogs.ConfirmAsync(
             _dialogs,
             Messages.StopSharingTitle(card.Name),
             Messages.StopSharingMessage(card.Entry.Sharing.Members),
-            Strings.StopSharing);
+            Strings.StopSharing,
+            cancellationToken);
 
         if (confirmed)
         {
-            await _actions.StopSharingAsync(card.Entry);
+            await _actions.StopSharingAsync(card.Entry, cancellationToken);
             card.Refresh();
         }
     }
@@ -182,8 +203,9 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// Asks for confirmation and deletes it, or leaves it when it is somebody else's.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is gone, or the dialog dismissed.</returns>
-    internal async Task DeleteAsync(CardViewModel card)
+    internal async Task DeleteAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
         // The action is the same: the store only takes this person off what is somebody else's.
         bool confirmed = card.IsOwner
@@ -191,16 +213,18 @@ public abstract class OverviewPageViewModel : PageViewModelBase
                 _dialogs,
                 DeleteTitle,
                 DeleteMessage(card.Name, ListProgress.Of(card.Entry.List).Total),
-                Strings.ConfirmDelete)
+                Strings.ConfirmDelete,
+                cancellationToken)
             : await Dialogs.ConfirmAsync(
                 _dialogs,
                 Messages.LeaveTitle(card.Name),
                 Messages.LeaveMessage(card.Entry.Sharing.OwnerName),
-                Strings.Leave);
+                Strings.Leave,
+                cancellationToken);
 
         if (confirmed)
         {
-            await _actions.DeleteAsync(card.Entry);
+            await _actions.DeleteAsync(card.Entry, cancellationToken);
         }
     }
 
@@ -222,20 +246,35 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// <summary>
     /// Creates one, named and opened by the action.
     /// </summary>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is there, or refused.</returns>
-    protected abstract Task OnNewAsync();
+    protected abstract Task OnNewAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Imports a file of the user's choosing.
     /// </summary>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is imported, or the dialog dismissed.</returns>
-    protected virtual Task OnImportFileAsync() => _actions.ImportFromFileAsync();
+    protected virtual Task OnImportFileAsync(CancellationToken cancellationToken) => _actions.ImportFromFileAsync(cancellationToken);
 
     /// <summary>
     /// Reads everything again.
     /// </summary>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the page shows what is stored now.</returns>
-    protected virtual Task OnRefreshAsync() => _actions.RefreshAsync();
+    protected virtual Task OnRefreshAsync(CancellationToken cancellationToken) => _actions.RefreshAsync(cancellationToken);
+
+    private async Task RefreshUntilLeftAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await OnRefreshAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The page was left: what it shows is as it was, and there is nothing to say.
+        }
+    }
 
     /// <summary>
     /// Runs once a card was opened, for a page that shows the open one somewhere else.

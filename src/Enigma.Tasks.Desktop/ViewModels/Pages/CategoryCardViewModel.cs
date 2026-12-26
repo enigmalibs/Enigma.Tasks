@@ -48,7 +48,7 @@ public sealed class CategoryCardViewModel : ViewModelBase
         CommitRenameCommand = new RelayCommand(CommitRename);
         CancelRenameCommand = new RelayCommand(CancelRename);
         AddItemCommand = new RelayCommand(AddItem);
-        DeleteCommand = new AsyncRelayCommand(() => _page.DeleteCategoryAsync(this));
+        DeleteCommand = new AsyncRelayCommand(token => _page.DeleteCategoryAsync(this, token));
         MoveUpCommand = new RelayCommand(() => _page.MoveCategory(this, -1), () => CanMoveUp);
         MoveDownCommand = new RelayCommand(() => _page.MoveCategory(this, 1), () => CanMoveDown);
 

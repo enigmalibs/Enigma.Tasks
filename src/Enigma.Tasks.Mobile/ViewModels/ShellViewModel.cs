@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -76,16 +77,18 @@ public sealed class ShellViewModel : ObservableObject
     /// returns the first call's task, so whoever awaits it waits for the lists to be there.
     /// </summary>
     /// <param name="settingsWarning">What reading the settings reported, if anything.</param>
+    /// <param name="cancellationToken">Stops waiting for them, and leaves them to whoever else waits.</param>
     /// <returns>A task that completes once the lists are loaded.</returns>
-    public Task InitializeAsync(string? settingsWarning = null)
-        => _initialization ??= InitializeCoreAsync(settingsWarning);
+    public Task InitializeAsync(string? settingsWarning = null, CancellationToken cancellationToken = default)
+        => (_initialization ??= InitializeCoreAsync(settingsWarning)).WaitAsync(cancellationToken);
 
     /// <summary>
     /// Reads the lists and the catalogs again, as somebody else may have left them while the application
     /// was in the background. Does nothing until they have been read a first time.
     /// </summary>
+    /// <param name="cancellationToken">Leaves them as they are.</param>
     /// <returns>A task that completes once they are up to date, or the failure is shown.</returns>
-    public async Task RefreshAsync()
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         if (_initialization is not { IsCompleted: true })
         {
@@ -97,7 +100,7 @@ public sealed class ShellViewModel : ObservableObject
             foreach (IActiveListService source in new[] { _library.Lists, _library.Catalogs })
             {
                 bool wasOpen = source.Current is not null;
-                await source.RefreshAsync();
+                await source.RefreshAsync(cancellationToken);
                 await LeaveWhatIsGoneAsync(source, wasOpen);
             }
         }

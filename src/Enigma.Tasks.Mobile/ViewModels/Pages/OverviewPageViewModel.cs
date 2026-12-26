@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,7 +22,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// <remarks>
 /// A singleton that lives as long as the application, so its subscriptions to the service are never detached.
 /// </remarks>
-public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
+public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget, ILeavable
 {
     private readonly IKnownLists _entries;
     private readonly IListOrder _order;
@@ -48,8 +49,8 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
         _navigation = navigation;
 
         NewCommand = new AsyncRelayCommand(OnNewAsync);
-        ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
-        RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
+        ImportCommand = new AsyncRelayCommand(token => _actions.ImportAsync(token));
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _entries.EntriesChanged += (_, _) => Sync();
         _entries.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();
@@ -144,29 +145,38 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     public bool Drop(object dragged, int slotIndex)
         => dragged is CardViewModel card && _order.MoveToSlot(card.Entry, slotIndex);
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// What is still being read was for this page. What is being written goes on: it was asked for, and must not
+    /// be left half done.
+    /// </remarks>
+    public void OnLeft() => RefreshCommand.Cancel();
+
     /// <summary>
     /// Opens the page of a card.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the page is shown.</returns>
-    internal async Task OpenAsync(CardViewModel card)
+    internal async Task OpenAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
         _entries.Open(card.Entry);
-        await _navigation.PushAsync(OpenedPage);
+        await _navigation.PushAsync(OpenedPage, cancellationToken);
     }
 
     /// <summary>
     /// Asks for a new name and gives it.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is renamed, or the user cancelled.</returns>
-    internal async Task RenameAsync(CardViewModel card)
+    internal async Task RenameAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
-        string? name = await _dialogs.PromptAsync(RenameTitle, card.Entry.List.Name, Strings.Rename, NamePlaceholder);
+        string? name = await _dialogs.PromptAsync(RenameTitle, card.Entry.List.Name, Strings.Rename, NamePlaceholder, cancellationToken);
 
         if (name is not null)
         {
-            await _actions.RenameAsync(card.Entry, name);
+            await _actions.RenameAsync(card.Entry, name, cancellationToken);
         }
     }
 
@@ -174,15 +184,19 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// Makes a copy.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the copy is written.</returns>
-    internal Task DuplicateAsync(CardViewModel card) => _actions.DuplicateAsync(card.Entry);
+    internal Task DuplicateAsync(CardViewModel card, CancellationToken cancellationToken = default)
+        => _actions.DuplicateAsync(card.Entry, cancellationToken);
 
     /// <summary>
     /// Exports as a JSON file, where the user picks.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the file is written, or the user cancelled.</returns>
-    internal Task ExportAsync(CardViewModel card) => _actions.ExportAsync(card.Entry);
+    internal Task ExportAsync(CardViewModel card, CancellationToken cancellationToken = default)
+        => _actions.ExportAsync(card.Entry, cancellationToken);
 
     /// <summary>
     /// Moves a card up or down by one.
@@ -195,18 +209,20 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// Asks for somebody's name and shares with them.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
-    internal async Task ShareAsync(CardViewModel card)
+    internal async Task ShareAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
         string? name = await _dialogs.PromptAsync(
             Format(Strings.ShareWith, card.Name),
             string.Empty,
             Strings.Share,
-            Strings.SharePlaceholder);
+            Strings.SharePlaceholder,
+            cancellationToken);
 
         if (name is not null)
         {
-            await _actions.ShareAsync(card.Entry, name);
+            await _actions.ShareAsync(card.Entry, name, cancellationToken);
             card.Refresh();
         }
     }
@@ -215,18 +231,20 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// Asks, then takes it back from everybody it is shared with.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once nobody else has it, or the question was cancelled.</returns>
-    internal async Task StopSharingAsync(CardViewModel card)
+    internal async Task StopSharingAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
         bool confirmed = await _dialogs.ConfirmAsync(
             Format(Strings.StopSharingTitle, card.Name),
             Format(Strings.StopSharingMessage, string.Join(", ", card.Entry.Sharing.Members)),
             Strings.StopSharing,
-            destructive: true);
+            destructive: true,
+            cancellationToken);
 
         if (confirmed)
         {
-            await _actions.StopSharingAsync(card.Entry);
+            await _actions.StopSharingAsync(card.Entry, cancellationToken);
             card.Refresh();
         }
     }
@@ -235,8 +253,9 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// Asks, then deletes.
     /// </summary>
     /// <param name="card">The card.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once it is gone, or the user changed their mind.</returns>
-    internal async Task DeleteAsync(CardViewModel card)
+    internal async Task DeleteAsync(CardViewModel card, CancellationToken cancellationToken = default)
     {
         // The action is the same: the store only takes this person off what is somebody else's.
         bool confirmed = card.IsOwner
@@ -244,16 +263,18 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
                 Format(Strings.DeleteTitle, card.Name),
                 DeleteMessage,
                 Strings.Delete,
-                destructive: true)
+                destructive: true,
+                cancellationToken)
             : await _dialogs.ConfirmAsync(
                 Format(Strings.LeaveTitle, card.Name),
                 Format(Strings.LeaveMessage, card.Entry.Sharing.OwnerName),
                 Strings.Leave,
-                destructive: true);
+                destructive: true,
+                cancellationToken);
 
         if (confirmed)
         {
-            await _actions.DeleteAsync(card.Entry);
+            await _actions.DeleteAsync(card.Entry, cancellationToken);
         }
     }
 
@@ -275,18 +296,30 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
         IsEmpty = Cards.Count == 0;
     }
 
-    private async Task OnNewAsync()
+    private async Task OnRefreshAsync(CancellationToken cancellationToken)
     {
-        string? name = await _dialogs.PromptAsync(NewLabel, null, Strings.Create, NamePlaceholder);
+        try
+        {
+            await _actions.RefreshAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The page was left: what it shows is as it was, and there is nothing to say.
+        }
+    }
 
-        if (name is null || await _actions.CreateAsync(name) is not { } entry)
+    private async Task OnNewAsync(CancellationToken cancellationToken)
+    {
+        string? name = await _dialogs.PromptAsync(NewLabel, null, Strings.Create, NamePlaceholder, cancellationToken);
+
+        if (name is null || await _actions.CreateAsync(name, cancellationToken) is not { } entry)
         {
             return;
         }
 
         if (Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry)) is { } created)
         {
-            await OpenAsync(created);
+            await OpenAsync(created, cancellationToken);
         }
     }
 

@@ -22,7 +22,7 @@ public sealed class CatalogChoiceViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(session);
 
         Entry = entry;
-        ChooseCommand = new AsyncRelayCommand(() => session.ChooseAsync(Entry));
+        ChooseCommand = new AsyncRelayCommand(token => session.ChooseAsync(Entry, token));
 
         Refresh();
     }

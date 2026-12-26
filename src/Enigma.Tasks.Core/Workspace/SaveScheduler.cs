@@ -118,7 +118,9 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <summary>
     /// Writes everything that is still waiting, right now.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <param name="cancellationToken">
+    /// Stops waiting for the writes, which go on: what was changed is saved whatever becomes of who asked.
+    /// </param>
     /// <returns>A task that completes once every pending list is on disk.</returns>
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
@@ -129,7 +131,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             foreach (Pending pending in _pending.Values)
             {
                 pending.Cancellation.Cancel();
-                Enqueue(pending.Entry, cancellationToken);
+                Enqueue(pending.Entry);
             }
 
             _pending.Clear();
@@ -139,7 +141,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             writes = _writes;
         }
 
-        await writes.ConfigureAwait(false);
+        await writes.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -198,7 +200,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
                 if (_pending.TryGetValue(pending.Entry.Id, out Pending? current) && current == pending)
                 {
                     _pending.Remove(pending.Entry.Id);
-                    Enqueue(pending.Entry, CancellationToken.None);
+                    Enqueue(pending.Entry);
                 }
             }
             finally
@@ -214,20 +216,18 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// Copies a list and writes the copy once the writes before it are done. The caller holds the gate.
     /// </summary>
     /// <param name="entry">The list.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    private void Enqueue(WorkspaceEntry entry, CancellationToken cancellationToken)
-        => _writes = WriteAsync(_writes, entry.Snapshot(), cancellationToken);
+    private void Enqueue(WorkspaceEntry entry) => _writes = WriteAsync(_writes, entry.Snapshot());
 
-    private async Task WriteAsync(Task previous, WorkspaceEntry entry, CancellationToken cancellationToken)
+    private async Task WriteAsync(Task previous, WorkspaceEntry entry)
     {
-        // A cancelled flush says nothing about this write.
+        // Whoever was told that an earlier one failed may have failed in turn, which says nothing about this one.
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
         try
         {
-            await _writer.SaveAsync(entry, cancellationToken).ConfigureAwait(false);
+            await _writer.SaveAsync(entry, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             // Not only what is expected: whatever stopped the write, the list is not saved, and the writes that
             // come after this one must still run.

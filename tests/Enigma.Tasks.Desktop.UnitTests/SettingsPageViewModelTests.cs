@@ -100,6 +100,26 @@ public sealed class SettingsPageViewModelTests
         });
     }
 
+    [Fact]
+    public void LeavingThePage_StopsAConnectionTest()
+    {
+        Run(async context =>
+        {
+            DatabaseViewModel form = context.Page.Database;
+            (form.ProfileName, form.ConnectionText, form.Password) = ("Jo", "Host=db.example;Database=tasks;Username=jo", "secret");
+            context.App.Tester.Gate = new TaskCompletionSource().Task;
+
+            Task test = form.TestCommand.ExecuteAsync(null);
+            Assert.True(form.IsBusy);
+            Assert.True(await context.Page.OnDisappearingAsync());
+            await test;
+
+            Assert.Single(context.App.Tester.Tried);
+            Assert.False(form.IsBusy);
+            Assert.Empty(context.DatabaseInfoBar.Shown);
+        });
+    }
+
     private void Run(Func<SettingsContext, Task> body)
         => _avalonia.RunAsync(async () =>
         {
@@ -113,11 +133,13 @@ public sealed class SettingsPageViewModelTests
         {
             App = new TempApp();
             Page = App.Create<SettingsPageViewModel>(
-                App.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
+                App.BuildDatabaseCard(DatabaseInfoBar, new ScriptedContentDialogService()),
                 App.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
         }
 
         public TempApp App { get; }
+
+        public RecordingInfoBarService DatabaseInfoBar { get; } = new();
 
         public SettingsPageViewModel Page { get; }
 

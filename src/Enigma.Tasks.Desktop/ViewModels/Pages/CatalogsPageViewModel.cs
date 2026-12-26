@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Icons.Phosphor;
@@ -79,7 +80,8 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
         => new CatalogCardViewModel(entry, this, () => _picking.StartNewList(ShellPage.Catalogs, entry));
 
     /// <inheritdoc />
-    protected override Task OnNewAsync() => _actions.CreateAsync(Strings.NewCatalogName);
+    protected override Task OnNewAsync(CancellationToken cancellationToken)
+        => _actions.CreateAsync(Strings.NewCatalogName, cancellationToken);
 
     /// <inheritdoc />
     protected override void RefreshCards()

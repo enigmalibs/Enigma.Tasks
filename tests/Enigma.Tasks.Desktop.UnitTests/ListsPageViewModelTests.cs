@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
@@ -83,6 +84,35 @@ public sealed class ListsPageViewModelTests
 
             Assert.Equal("New list", Assert.Single(context.Page.Cards).Name);
             Assert.Equal("Your lists could not be read", Assert.Single(context.InfoBar.Shown).Title);
+        });
+    }
+
+    /// <summary>
+    /// The server is still answering when another page is shown. A box ticked just before is saved all the same.
+    /// </summary>
+    [Fact]
+    public void LeavingThePage_StopsARefresh_ThatChangesNothingAndSaysNothing()
+    {
+        Run(async context =>
+        {
+            await context.App.Server.InsertAsync("there", ListKind.List, new TaskList("There"));
+            await context.App.Switcher.UseAsync(DatabaseKind.Remote);
+            WorkspaceEntry entry = Assert.Single(context.App.Lists.Entries);
+            await context.App.Server.InsertAsync("later", ListKind.List, new TaskList("Later"));
+            context.App.RemoteRepository.ReadGate = new TaskCompletionSource().Task;
+            entry.List.Name = "Changed";
+            context.App.Scheduler.Schedule(entry);
+
+            Task refresh = context.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.False(refresh.IsCompleted);
+            Assert.True(await context.Page.OnDisappearingAsync());
+            await refresh;
+
+            Assert.Same(entry, Assert.Single(context.Page.Cards).Entry);
+            Assert.Empty(context.InfoBar.Shown);
+            Assert.Empty(context.App.Log.Entries);
+            await context.App.Lists.FlushAsync();
+            Assert.Equal(["Changed", "Later"], (await context.App.Server.GetAllAsync(ListKind.List)).Select(stored => stored.List.Name).Order());
         });
     }
 

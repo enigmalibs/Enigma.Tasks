@@ -73,5 +73,5 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
 
     /// <inheritdoc />
     protected override CardViewModel CreateCard(WorkspaceEntry entry)
-        => new ListCardViewModel(entry, this, () => _catalogs.SaveAsCatalogAsync(entry));
+        => new ListCardViewModel(entry, this, token => _catalogs.SaveAsCatalogAsync(entry, token));
 }

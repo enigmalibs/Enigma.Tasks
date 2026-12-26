@@ -37,7 +37,7 @@ public sealed class BreakableListRepository(IListRepository inner) : IListReposi
     /// <inheritdoc />
     public async Task<IReadOnlyList<StoredList>> GetAllAsync(ListKind kind, CancellationToken cancellationToken = default)
     {
-        await ReadGate.ConfigureAwait(false);
+        await ReadGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         return await Answering().GetAllAsync(kind, cancellationToken).ConfigureAwait(false);
     }

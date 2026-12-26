@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -64,7 +65,7 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
 
         AddCategoryCommand = new AsyncRelayCommand(OnAddCategoryAsync);
         RenameCommand = new AsyncRelayCommand(OnRenameAsync);
-        ExportCommand = new AsyncRelayCommand(() => WithOpenedAsync(entry => _actions.ExportAsync(entry)));
+        ExportCommand = new AsyncRelayCommand(token => WithOpenedAsync(_actions.ExportAsync, token));
         UntickAllCommand = new RelayCommand(() => Editor.SetAllDone(null, false));
 
         _lists.CurrentChanged += (_, _) => Open();
@@ -250,12 +251,13 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
     /// Runs something on the open list; nothing happens when none is.
     /// </summary>
     /// <param name="action">What to run.</param>
+    /// <param name="cancellationToken">What the action is cancelled by.</param>
     /// <returns>A task that completes once it has run.</returns>
-    protected Task WithOpenedAsync(Func<WorkspaceEntry, Task> action)
+    protected Task WithOpenedAsync(Func<WorkspaceEntry, CancellationToken, Task> action, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        return _lists.Current is { } entry ? action(entry) : Task.CompletedTask;
+        return _lists.Current is { } entry ? action(entry, cancellationToken) : Task.CompletedTask;
     }
 
     /// <summary>
@@ -271,9 +273,14 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
         RefreshProgress();
     }
 
-    private async Task OnAddCategoryAsync()
+    private async Task OnAddCategoryAsync(CancellationToken cancellationToken)
     {
-        string? name = await Dialogs.PromptAsync(Strings.AddCategoryTitle, null, Strings.Create, Strings.CategoryNamePlaceholder);
+        string? name = await Dialogs.PromptAsync(
+            Strings.AddCategoryTitle,
+            null,
+            Strings.Create,
+            Strings.CategoryNamePlaceholder,
+            cancellationToken);
 
         if (name is not null)
         {
@@ -281,13 +288,13 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
         }
     }
 
-    private Task OnRenameAsync() => WithOpenedAsync(async entry =>
+    private Task OnRenameAsync(CancellationToken cancellationToken) => WithOpenedAsync(async (entry, token) =>
     {
-        string? name = await Dialogs.PromptAsync(RenameLabel, entry.List.Name, Strings.Rename, NamePlaceholder);
+        string? name = await Dialogs.PromptAsync(RenameLabel, entry.List.Name, Strings.Rename, NamePlaceholder, token);
 
         if (name is not null)
         {
-            await _actions.RenameAsync(entry, name);
+            await _actions.RenameAsync(entry, name, token);
         }
-    });
+    }, cancellationToken);
 }

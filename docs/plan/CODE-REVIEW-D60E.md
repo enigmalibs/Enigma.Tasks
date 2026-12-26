@@ -479,7 +479,7 @@ Acceptance:
 
 ## PHASE28 — [Low] Commands that can be cancelled
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase28-cancellation`
 **Finding:** ASYNC-03

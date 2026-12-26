@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -125,13 +126,13 @@ public sealed class PickItemsPageViewModel : ObservableObject
         OnSelectionChanged();
     }
 
-    private async Task OnConfirmAsync()
+    private async Task OnConfirmAsync(CancellationToken cancellationToken)
     {
         HashSet<string> picked = [.. Categories.SelectMany(category => category.Items)
             .Where(row => row.IsSelected && !row.IsPresent)
             .Select(row => row.Item.Id)];
 
-        await _session.ConfirmAsync(picked, Name);
+        await _session.ConfirmAsync(picked, Name, cancellationToken);
     }
 
     private static string Format(string format, string argument)

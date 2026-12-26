@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Model;
@@ -153,7 +154,7 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
         OnPickChanged();
     }
 
-    private async Task ConfirmAsync()
+    private async Task ConfirmAsync(CancellationToken cancellationToken)
     {
         if (Catalog is not { } catalog)
         {
@@ -163,6 +164,6 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
         HashSet<string> picked =
             [.. Categories.SelectMany(card => card.Items).Where(row => row.IsPicked).Select(row => row.Item.Id)];
 
-        await _session.ConfirmAsync(catalog, picked, Name);
+        await _session.ConfirmAsync(catalog, picked, Name, cancellationToken);
     }
 }

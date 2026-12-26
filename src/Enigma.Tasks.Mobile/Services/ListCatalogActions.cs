@@ -43,7 +43,7 @@ public sealed class ListCatalogActions : IListCatalogActions
     }
 
     /// <inheritdoc />
-    public Task NewListFromCatalogAsync() => _picking.StartNewListAsync();
+    public Task NewListFromCatalogAsync(CancellationToken cancellationToken = default) => _picking.StartNewListAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<WorkspaceEntry?> SaveAsCatalogAsync(WorkspaceEntry list, CancellationToken cancellationToken = default)
@@ -61,10 +61,10 @@ public sealed class ListCatalogActions : IListCatalogActions
     }
 
     /// <inheritdoc />
-    public Task AddFromCatalogAsync(WorkspaceEntry list)
+    public Task AddFromCatalogAsync(WorkspaceEntry list, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        return _picking.StartAddToListAsync(list);
+        return _picking.StartAddToListAsync(list, cancellationToken);
     }
 }

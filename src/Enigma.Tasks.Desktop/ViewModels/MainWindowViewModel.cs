@@ -64,8 +64,8 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
-        ExportJsonCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Json));
-        ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
+        ExportJsonCommand = new AsyncRelayCommand(token => ExportAsync(ListFormat.Json, token));
+        ExportMarkdownCommand = new AsyncRelayCommand(token => ExportAsync(ListFormat.Markdown, token));
         RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
         _library.Lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
@@ -168,17 +168,17 @@ public sealed class MainWindowViewModel : ViewModelBase
         return added;
     }
 
-    private async Task OnNewListAsync()
+    private async Task OnNewListAsync(CancellationToken cancellationToken)
     {
-        if (await _actions.CreateAsync(Strings.NewListName) is not null)
+        if (await _actions.CreateAsync(Strings.NewListName, cancellationToken) is not null)
         {
             _shell.GoTo(ShellPage.Checklist);
         }
     }
 
-    private async Task OnImportFileAsync()
+    private async Task OnImportFileAsync(CancellationToken cancellationToken)
     {
-        if (await _actions.ImportFromFileAsync() is not null)
+        if (await _actions.ImportFromFileAsync(cancellationToken) is not null)
         {
             _shell.GoTo(ShellPage.Checklist);
         }
@@ -190,20 +190,21 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// choose.
     /// </summary>
     /// <param name="format">Which format to write.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
-    private async Task ExportAsync(ListFormat format)
+    private async Task ExportAsync(ListFormat format, CancellationToken cancellationToken)
     {
         if (_library.Lists.Current is { } entry)
         {
-            await _actions.ExportAsync(entry, format);
+            await _actions.ExportAsync(entry, format, cancellationToken);
         }
     }
 
-    private async Task OnRefreshAsync()
+    private async Task OnRefreshAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await _library.RefreshAsync();
+            await _library.RefreshAsync(cancellationToken);
         }
         catch (Exception exception) when (exception.IsExpected)
         {

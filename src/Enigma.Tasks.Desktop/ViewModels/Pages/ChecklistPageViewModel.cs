@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
@@ -396,8 +397,9 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// Deletes a category, asking first when it would take items with it.
     /// </summary>
     /// <param name="card">The card to delete.</param>
+    /// <param name="cancellationToken">Closes the question, and the category stays.</param>
     /// <returns>A task that completes once the category is gone, or the dialog dismissed.</returns>
-    public async Task DeleteCategoryAsync(CategoryCardViewModel card)
+    public async Task DeleteCategoryAsync(CategoryCardViewModel card, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(card);
 
@@ -409,7 +411,8 @@ public class ChecklistPageViewModel : PageViewModelBase
                 _dialogs,
                 Strings.ConfirmDeleteCategoryTitle,
                 Messages.ConfirmDeleteCategory(card.Category.Name, items),
-                Strings.ConfirmDelete);
+                Strings.ConfirmDelete,
+                cancellationToken);
 
             if (!confirmed)
             {
@@ -529,16 +532,16 @@ public class ChecklistPageViewModel : PageViewModelBase
         card.BeginRenameCommand.Execute(null);
     }
 
-    private async Task RenameListAsync()
+    private async Task RenameListAsync(CancellationToken cancellationToken)
     {
         if (_lists.Current is not { } entry)
         {
             return;
         }
 
-        string? name = await Dialogs.PromptAsync(_dialogs, RenameLabel, entry.List.Name);
+        string? name = await Dialogs.PromptAsync(_dialogs, RenameLabel, entry.List.Name, null, cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(name) && await _actions.RenameAsync(entry, name))
+        if (!string.IsNullOrWhiteSpace(name) && await _actions.RenameAsync(entry, name, cancellationToken))
         {
             OnPropertyChanged(nameof(Title));
         }

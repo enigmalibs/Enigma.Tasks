@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -45,6 +46,7 @@ public partial class App : Application
 {
     private IHost? _host;
     private string? _settingsWarning;
+    private CancellationTokenSource? _reading;
 
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -353,8 +355,14 @@ public partial class App : Application
         {
             if (services.GetRequiredService<ISettingsService>().Current.Database == DatabaseKind.Remote)
             {
-                await services.GetRequiredService<ShellViewModel>().RefreshAsync();
+                using CancellationTokenSource reading = new();
+                _reading = reading;
+                await services.GetRequiredService<ShellViewModel>().RefreshAsync(reading.Token);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Back in the background before the server answered: the lists are read again on the way out of it.
         }
         catch (Exception exception)
         {
@@ -364,16 +372,22 @@ public partial class App : Application
             services.GetRequiredService<INotificationService>().Show(
                 string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Explanation));
         }
+        finally
+        {
+            _reading = null;
+        }
     }
 
     /// <summary>
-    /// Writes whatever is pending as the application goes to the background, where Android may end
+    /// Stops reading, and writes whatever is pending as the application goes to the background, where Android may end
     /// the process without another word.
     /// </summary>
     private async void OnDeactivated(object? sender, ActivatedEventArgs e)
     {
         if (e.Kind == ActivationKind.Background && _host?.Services is { } services)
         {
+            _reading?.Cancel();
+
             if (services.GetService<Library>() is { } library)
             {
                 await library.FlushAsync();

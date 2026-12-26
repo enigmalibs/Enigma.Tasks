@@ -34,7 +34,7 @@ public sealed class ChooseCatalogPageViewModel : ObservableObject
         _catalogs = catalogs;
         _session = session;
 
-        OpenCatalogsCommand = new AsyncRelayCommand(() => navigation.PushAsync(ShellPage.Catalogs));
+        OpenCatalogsCommand = new AsyncRelayCommand(token => navigation.PushAsync(ShellPage.Catalogs, token));
 
         _catalogs.EntriesChanged += (_, _) => Rebuild();
         _catalogs.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();

@@ -76,6 +76,18 @@ public sealed class LastResortTests : IDisposable, IFailureReporter
         Assert.All(_log.Entries, entry => Assert.Equal(LogLevel.Critical, entry.Level), throwIfEmpty: true);
     }
 
+    /// <summary>
+    /// A command that is cancelled throws that at the thread of the user interface.
+    /// </summary>
+    [Fact]
+    public void WhatWasCancelled_IsNoMistake()
+    {
+        _lastResort.Handle(new TaskCanceledException());
+
+        Assert.Empty(_log.Entries);
+        Assert.Empty(_reported);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Discard(string message) => _ = Task.FromException(new InvalidOperationException(message));
 

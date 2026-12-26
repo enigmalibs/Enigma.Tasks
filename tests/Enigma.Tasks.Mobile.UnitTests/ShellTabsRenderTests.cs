@@ -8,8 +8,10 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -334,6 +336,37 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             AssertShown<ChecklistPageViewModel>(shell);
             await app.Get<INavigationService>().GoBackAsync(ShellTab.Lists);
             AssertShown<ListsPageViewModel>(shell);
+
+            window.Close();
+        });
+    }
+
+    /// <summary>
+    /// The server is still answering when another page, or another tab, is shown.
+    /// </summary>
+    [Theory]
+    [InlineData(ShellPage.Checklist)]
+    [InlineData(ShellPage.Settings)]
+    public void LeavingThePage_StopsARefresh_ThatChangesNothingAndSaysNothing(ShellPage next)
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            await app.Server.InsertAsync("there", ListKind.List, new TaskList("There"));
+            await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote);
+            (Window window, ShellView _) = await ShowAsync(app);
+            await app.Server.InsertAsync("later", ListKind.List, new TaskList("Later"));
+            app.RemoteRepository.ReadGate = new TaskCompletionSource().Task;
+
+            Task refresh = app.Get<ListsPageViewModel>().RefreshCommand.ExecuteAsync(null);
+            Assert.False(refresh.IsCompleted);
+            await app.Get<INavigationService>().PushAsync(next);
+            await refresh;
+
+            Assert.Equal("There", Assert.Single(app.Get<ListsPageViewModel>().Cards).Name);
+            Assert.Empty(app.Get<NotificationService>().Message);
+            Assert.Empty(app.Log.Entries);
 
             window.Close();
         });

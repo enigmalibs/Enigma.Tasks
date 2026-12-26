@@ -310,7 +310,7 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
     {
         using TempApp app = new(RecordingNavigation.Register);
 
-        await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
+        await app.Get<INavigationService>().PushAsync(ShellPage.Settings, TestContext.Current.CancellationToken);
 
         Assert.Equal([ShellPage.Settings], ((RecordingNavigation)app.Get<INavigationService>()).Pushed);
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Workspace;
@@ -58,7 +59,11 @@ public sealed class PickSession : IPickSession
     public void Cancel() => _shell.GoTo(_returnTo);
 
     /// <inheritdoc />
-    public async Task ConfirmAsync(WorkspaceEntry catalog, IReadOnlySet<string> pickedItemIds, string? name)
+    public async Task ConfirmAsync(
+        WorkspaceEntry catalog,
+        IReadOnlySet<string> pickedItemIds,
+        string? name,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(pickedItemIds);
@@ -73,7 +78,9 @@ public sealed class PickSession : IPickSession
 
             _lists.Editor.AddFromCatalog(catalog.List, pickedItemIds);
         }
-        else if (await _lists.Actions.AddAsync(_operations.CreateFromCatalog(catalog.List, pickedItemIds, name)) is null)
+        else if (await _lists.Actions.AddAsync(
+            _operations.CreateFromCatalog(catalog.List, pickedItemIds, name),
+            cancellationToken: cancellationToken) is null)
         {
             return;
         }

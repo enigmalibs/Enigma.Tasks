@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Icons.Avalonia;
@@ -60,8 +61,13 @@ public sealed class NavigationService : INavigationService
     }
 
     /// <inheritdoc />
-    public Task PushAsync(ShellPage page)
+    public Task PushAsync(ShellPage page, CancellationToken cancellationToken = default)
     {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled(cancellationToken);
+        }
+
         ShellTab tab = TabOf(page);
         Root.SelectedTab = tab;
 
@@ -73,8 +79,13 @@ public sealed class NavigationService : INavigationService
     /// The pages under the top one are removed first, without animation, so the one transition shown
     /// goes from the top page straight back to where the user lands.
     /// </remarks>
-    public Task GoBackAsync(ShellTab tab, int pages = 1)
+    public Task GoBackAsync(ShellTab tab, int pages = 1, CancellationToken cancellationToken = default)
     {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled(cancellationToken);
+        }
+
         NavigationPage stack = Root.StackOf(tab);
         int leaving = Math.Min(pages, stack.StackDepth - 1);
 
@@ -98,8 +109,9 @@ public sealed class NavigationService : INavigationService
     /// The page is pushed first and the pages in between removed after, without animation: one
     /// forward transition, rather than a pop to the first page followed by a push.
     /// </remarks>
-    public async Task ResetToAsync(ShellPage page)
+    public async Task ResetToAsync(ShellPage page, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ShellTab tab = TabOf(page);
 
         if (page == FirstPageOf(tab))
@@ -146,12 +158,20 @@ public sealed class NavigationService : INavigationService
     private static Task ReturnToFirstPageAsync(ShellTabbedPage root, ShellTab tab)
         => root.SelectedTab == tab ? root.StackOf(tab).PopToRootAsync() : root.StackOf(tab).PopToRootAsync(null);
 
-    private NavigationPage CreateStack(ShellPage first, string name, PhosphorIcon icon) => new()
+    private NavigationPage CreateStack(ShellPage first, string name, PhosphorIcon icon)
     {
-        Content = _pages.Create(first),
-        Header = name,
-        Icon = new Icon { Kind = icon, Size = TabIconSize },
-    };
+        NavigationPage stack = new()
+        {
+            Content = _pages.Create(first),
+            Header = name,
+            Icon = new Icon { Kind = icon, Size = TabIconSize },
+        };
+
+        // Another tab is shown: only the stack hears of it, and not the page on top of it.
+        stack.NavigatedFrom += (_, _) => (stack.NavigationStack.LastOrDefault()?.DataContext as ILeavable)?.OnLeft();
+
+        return stack;
+    }
 
     private ShellTabbedPage Root
         => _root ?? throw new InvalidOperationException("The navigation stacks have not been created yet.");

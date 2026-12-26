@@ -48,7 +48,7 @@ public sealed class DatabaseViewModel : ObservableObject
         _background = background;
         UseRemote = IsRemoteInUse;
 
-        RemoteDatabaseCommand = new AsyncRelayCommand(() => navigation.PushAsync(ShellPage.RemoteDatabase));
+        RemoteDatabaseCommand = new AsyncRelayCommand(token => navigation.PushAsync(ShellPage.RemoteDatabase, token));
 
         // Changed is raised on whichever thread wrote the file.
         _settings.Changed += (_, _) => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(RemoteSummary)));

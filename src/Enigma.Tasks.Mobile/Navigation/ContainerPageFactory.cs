@@ -49,7 +49,13 @@ public sealed class ContainerPageFactory : IPageFactory
         where TViewModel : class
     {
         TView view = _services.GetRequiredService<TView>();
-        view.DataContext = _services.GetRequiredService<TViewModel>();
+        TViewModel viewModel = _services.GetRequiredService<TViewModel>();
+        view.DataContext = viewModel;
+
+        if (viewModel is ILeavable leavable)
+        {
+            view.NavigatedFrom += (_, _) => leavable.OnLeft();
+        }
 
         return view;
     }

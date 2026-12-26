@@ -189,6 +189,28 @@ public sealed class SaveSchedulerTests
         Assert.Equal(["a: Essai", "a: Later"], _writer.Saved);
     }
 
+    /// <summary>
+    /// Whoever asked has gone, and the change is still one that was made.
+    /// </summary>
+    [Fact]
+    public async Task ACancelledFlush_StopsWaiting_AndWritesAllTheSame()
+    {
+        using CancellationTokenSource leaving = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        TaskCompletionSource hold = new();
+        _writer.Hold = hold.Task;
+        await using SaveScheduler scheduler = new(_writer, Delay, _time);
+        scheduler.Schedule(Entry("a"));
+        scheduler.Schedule(Entry("b"));
+
+        Task flush = scheduler.FlushAsync(leaving.Token);
+        await leaving.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => flush);
+
+        hold.SetResult();
+        await scheduler.FlushAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["a: Essai", "b: Essai"], _writer.Saved);
+    }
+
     private static WorkspaceEntry Entry(string id) => new(id, new TaskList("Essai"));
 
     private static bool IsReleased(CancellationTokenSource source)

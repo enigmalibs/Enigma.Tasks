@@ -219,6 +219,10 @@ public sealed class DatabaseViewModel : ViewModelBase
                 result.Message,
                 result.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The page was left before the server answered: there is nobody left to tell.
+        }
         finally
         {
             IsBusy = false;

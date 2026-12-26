@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Mobile.Navigation;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,7 @@ public sealed class RecordingNavigation : INavigationService
     public ShellTabbedPage CreateRoot() => throw new NotSupportedException("No navigation stack in a ViewModel test.");
 
     /// <inheritdoc />
-    public Task PushAsync(ShellPage page)
+    public Task PushAsync(ShellPage page, CancellationToken cancellationToken = default)
     {
         Pushed.Add(page);
 
@@ -46,7 +47,7 @@ public sealed class RecordingNavigation : INavigationService
     }
 
     /// <inheritdoc />
-    public Task GoBackAsync(ShellTab tab, int pages = 1)
+    public Task GoBackAsync(ShellTab tab, int pages = 1, CancellationToken cancellationToken = default)
     {
         Backs += pages;
 
@@ -54,7 +55,7 @@ public sealed class RecordingNavigation : INavigationService
     }
 
     /// <inheritdoc />
-    public Task ResetToAsync(ShellPage page)
+    public Task ResetToAsync(ShellPage page, CancellationToken cancellationToken = default)
     {
         Resets.Add(page);
 

@@ -147,6 +147,7 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// <inheritdoc />
     public override Task<bool> OnDisappearingAsync()
     {
+        Database.TestCommand.Cancel();
         Database.ForgetTypedSecrets();
 
         return base.OnDisappearingAsync();

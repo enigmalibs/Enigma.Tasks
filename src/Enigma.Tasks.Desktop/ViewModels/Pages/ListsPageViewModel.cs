@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
@@ -85,39 +86,42 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
 
     /// <inheritdoc />
     protected override CardViewModel CreateCard(WorkspaceEntry entry)
-        => new ListCardViewModel(entry, this, () => _catalogs.SaveAsCatalogAsync(entry));
+        => new ListCardViewModel(entry, this, token => _catalogs.SaveAsCatalogAsync(entry, token));
 
     /// <inheritdoc />
     protected override void OnOpened() => _shell.GoTo(ShellPage.Checklist);
 
     /// <inheritdoc />
-    protected override Task OnNewAsync() => ShowAsync(_actions.CreateAsync(Strings.NewListName));
+    protected override Task OnNewAsync(CancellationToken cancellationToken)
+        => ShowAsync(_actions.CreateAsync(Strings.NewListName, cancellationToken));
 
     /// <inheritdoc />
-    protected override Task OnImportFileAsync() => ShowAsync(_actions.ImportFromFileAsync());
+    protected override Task OnImportFileAsync(CancellationToken cancellationToken)
+        => ShowAsync(_actions.ImportFromFileAsync(cancellationToken));
 
     /// <inheritdoc />
-    protected override async Task OnRefreshAsync()
+    protected override async Task OnRefreshAsync(CancellationToken cancellationToken)
     {
         // One database: when the lists cannot be read, the catalogs would only say it a second time.
-        if (await _actions.RefreshAsync())
+        if (await _actions.RefreshAsync(cancellationToken))
         {
-            await _catalogs.RefreshCatalogsAsync();
+            await _catalogs.RefreshCatalogsAsync(cancellationToken);
         }
     }
 
-    private async Task OnPasteListAsync()
+    private async Task OnPasteListAsync(CancellationToken cancellationToken)
     {
         string? text = await Dialogs.PromptTextAsync(
             _dialogs,
             Strings.PasteTitle,
             Strings.PasteHint,
             Strings.PastePlaceholder,
-            Strings.Import);
+            Strings.Import,
+            cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(text))
         {
-            await ShowAsync(_actions.ImportTextAsync(text));
+            await ShowAsync(_actions.ImportTextAsync(text, cancellationToken));
         }
     }
 

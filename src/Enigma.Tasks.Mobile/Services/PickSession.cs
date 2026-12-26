@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Workspace;
@@ -51,25 +52,25 @@ public sealed class PickSession : IPickSession
     public event EventHandler? CatalogChosen;
 
     /// <inheritdoc />
-    public Task StartNewListAsync() => StartAsync(PickMode.NewList, null);
+    public Task StartNewListAsync(CancellationToken cancellationToken = default) => StartAsync(PickMode.NewList, null, cancellationToken);
 
     /// <inheritdoc />
-    public Task StartAddToListAsync(WorkspaceEntry list)
+    public Task StartAddToListAsync(WorkspaceEntry list, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        return StartAsync(PickMode.AddToList, list);
+        return StartAsync(PickMode.AddToList, list, cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task ChooseAsync(WorkspaceEntry catalog)
+    public Task ChooseAsync(WorkspaceEntry catalog, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(catalog);
 
         Catalog = catalog;
         CatalogChosen?.Invoke(this, EventArgs.Empty);
 
-        return _navigation.PushAsync(ShellPage.PickItems);
+        return _navigation.PushAsync(ShellPage.PickItems, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -77,7 +78,7 @@ public sealed class PickSession : IPickSession
     /// A new list's Checklist page replaces everything above the Lists page; when adding, the
     /// Checklist page the session started from is still under the chooser, so it goes back to it.
     /// </remarks>
-    public async Task ConfirmAsync(IReadOnlySet<string> pickedItemIds, string? name)
+    public async Task ConfirmAsync(IReadOnlySet<string> pickedItemIds, string? name, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pickedItemIds);
 
@@ -86,26 +87,30 @@ public sealed class PickSession : IPickSession
             return;
         }
 
+        // Once the items are where they go, the session is over and its pages are left, whatever is cancelled: picking
+        // the same ones a second time is not what anybody wants.
         if (Mode == PickMode.AddToList && Target is { } target)
         {
             // The editor works on the open list: the one whose Checklist page started the session.
             _lists.Entries.Open(target);
             _lists.Editor.AddFromCatalog(catalog.List, pickedItemIds);
-            await _navigation.GoBackAsync(ShellTab.Lists, SessionPages);
+            await _navigation.GoBackAsync(ShellTab.Lists, SessionPages, CancellationToken.None);
         }
-        else if (await _lists.Actions.AddAsync(_operations.CreateFromCatalog(catalog.List, pickedItemIds, name)) is { } entry)
+        else if (await _lists.Actions.AddAsync(
+                     _operations.CreateFromCatalog(catalog.List, pickedItemIds, name),
+                     cancellationToken) is { } entry)
         {
             _lists.Entries.Open(entry);
-            await _navigation.ResetToAsync(ShellPage.Checklist);
+            await _navigation.ResetToAsync(ShellPage.Checklist, CancellationToken.None);
         }
     }
 
-    private Task StartAsync(PickMode mode, WorkspaceEntry? target)
+    private Task StartAsync(PickMode mode, WorkspaceEntry? target, CancellationToken cancellationToken)
     {
         Mode = mode;
         Target = target;
         Catalog = null;
 
-        return _navigation.PushAsync(ShellPage.ChooseCatalog);
+        return _navigation.PushAsync(ShellPage.ChooseCatalog, cancellationToken);
     }
 }
