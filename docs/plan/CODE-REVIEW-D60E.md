@@ -426,7 +426,7 @@ Acceptance:
 
 ## PHASE24 — [Low] Find the tab strip once
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase24-tab-strip`
 **Finding:** XAML-03

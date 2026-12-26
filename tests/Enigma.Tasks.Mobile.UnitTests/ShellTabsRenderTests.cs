@@ -99,7 +99,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
         {
             App.ApplyTheme(theme);
             (Window window, ShellView shell) = await ShowAsync(app);
-            Border bar = shell.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_TabStrip");
+            Border bar = Assert.IsType<Border>(shell.Tabs.TabStrip);
             TabItem[] tabs = Tabs(window);
 
             Assert.Equal(ColourOf("EnigmaSurfaceBrush"), ColourOf(bar.Background));
@@ -117,6 +117,24 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
                 return Assert.IsAssignableFrom<ISolidColorBrush>(
                     brush is string key ? application.FindResource(application.ActualThemeVariant, key) : brush).Color;
             }
+        });
+    }
+
+    /// <summary>
+    /// The names are those of Avalonia's templates: with another one, the pages would make no room for the bar.
+    /// </summary>
+    [Fact]
+    public void TheBar_IsFoundInTheTemplates()
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            (Window window, ShellView shell) = await ShowAsync(app);
+
+            Assert.InRange(Assert.IsType<Border>(shell.Tabs.TabStrip).Bounds.Height, 64, 80);
+
+            window.Close();
         });
     }
 
