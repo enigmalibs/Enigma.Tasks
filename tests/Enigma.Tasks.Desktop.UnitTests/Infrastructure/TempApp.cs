@@ -71,6 +71,9 @@ public sealed class TempApp : IDisposable
         services.AddSingleton(provider => new SaveScheduler(
             provider.GetRequiredService<IWorkspaceStore>(),
             saveDelay ?? TimeSpan.FromMilliseconds(20)));
+        services.AddKeyedSingleton(ListKind.Catalog, (provider, _) => new SaveScheduler(
+            provider.GetRequiredService<ICatalogStore>(),
+            saveDelay ?? TimeSpan.FromMilliseconds(20)));
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions
         {

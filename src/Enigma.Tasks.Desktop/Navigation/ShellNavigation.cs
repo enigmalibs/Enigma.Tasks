@@ -8,27 +8,25 @@ using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.Navigation;
 
 /// <summary>
-/// Default <see cref="IShellNavigation"/>. Builds the rail once and resolves every page from the
-/// container.
+/// Default <see cref="IShellNavigation"/>. Builds the rail once, and every page when it is gone to.
 /// </summary>
 public sealed class ShellNavigation : IShellNavigation
 {
     private readonly Dictionary<ShellPage, NavigationItem> _items = [];
     private readonly Dictionary<NavigationItem, Func<string>> _names = [];
-    private readonly IServiceProvider _services;
+    private readonly IPageFactory _pages;
     private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance, building the rail.
     /// </summary>
     /// <param name="navigation">The navigation service to drive.</param>
-    /// <param name="services">The container pages are resolved from.</param>
+    /// <param name="pages">Builds the pages.</param>
     /// <param name="logger">
     /// Receives navigation failures, which the navigation service reports rather than throws —
     /// not subscribing would make them invisible.
@@ -36,19 +34,19 @@ public sealed class ShellNavigation : IShellNavigation
     /// <param name="background">Watches what is not waited for.</param>
     public ShellNavigation(
         INavigationService navigation,
-        IServiceProvider services,
+        IPageFactory pages,
         ILogger<ShellNavigation> logger,
         BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(navigation);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(background);
 
         Service = navigation;
-        _services = services;
+        _pages = pages;
         _background = background;
-        navigation.PageFactory = new ContainerPageFactory(services).Create;
+        navigation.PageFactory = pages.Create;
         navigation.NavigationFailed += (_, e) =>
             logger.LogError(e.Exception, "Navigation failed during {Phase}", e.Phase);
 
@@ -104,11 +102,8 @@ public sealed class ShellNavigation : IShellNavigation
         }
         else if (page == ShellPage.PickItems)
         {
-            PickItemsPageView view = _services.GetRequiredService<PickItemsPageView>();
-            view.DataContext = _services.GetRequiredService<PickItemsPageViewModel>();
-
             // Not awaited, like a click on the rail: a failure is reported by NavigationFailed.
-            _background.Watch(Service.NavigateToAsync(view));
+            _background.Watch(Service.NavigateToAsync(_pages.Create(typeof(PickItemsPageView), typeof(PickItemsPageViewModel))));
             Current = page;
         }
     }

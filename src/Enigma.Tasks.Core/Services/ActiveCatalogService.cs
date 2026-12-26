@@ -1,41 +1,29 @@
-using System;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
-/// Default <see cref="IActiveCatalogService"/>: the lists' service over the catalog store, with a
-/// save scheduler of its own.
+/// Default <see cref="IActiveCatalogService"/>: the lists' service over the catalog store, with the catalogs'
+/// save scheduler.
 /// </summary>
-/// <remarks>
-/// The lists' scheduler is a container singleton bound to the lists' store, so this service owns the
-/// catalogs' one and disposes it the way the container disposes the lists' one — without writing:
-/// the application flushes explicitly before it goes away.
-/// </remarks>
-public sealed class ActiveCatalogService : ActiveListService, IActiveCatalogService, IDisposable
+public sealed class ActiveCatalogService : ActiveListService, IActiveCatalogService
 {
-    private readonly SaveScheduler _scheduler;
-
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="store">The stored catalogs.</param>
+    /// <param name="scheduler">Writes a changed catalog shortly after it stops changing.</param>
     /// <param name="settings">Remembers the order the user put the catalogs in.</param>
     /// <param name="background">Watches what is not waited for.</param>
-    public ActiveCatalogService(ICatalogStore store, ISettingsService settings, BackgroundTasks background)
-        : this(store, new SaveScheduler(store), settings, background)
-    {
-    }
-
-    private ActiveCatalogService(
+    public ActiveCatalogService(
         ICatalogStore store,
-        SaveScheduler scheduler,
+        [FromKeyedServices(ListKind.Catalog)] SaveScheduler scheduler,
         ISettingsService settings,
         BackgroundTasks background)
         : base(store, scheduler, settings, background)
-        => _scheduler = scheduler;
-
-    /// <inheritdoc />
-    public void Dispose() => _scheduler.Dispose();
+    {
+    }
 }

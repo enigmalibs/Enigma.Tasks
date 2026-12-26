@@ -40,7 +40,12 @@ public sealed class TempCore : IDisposable, IFailureReporter
         services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
         services.AddSingleton(provider => new SaveScheduler(
             provider.GetRequiredService<IWorkspaceStore>(),
-            TimeSpan.FromMinutes(1)));
+            TimeSpan.FromMinutes(1),
+            provider.GetRequiredService<TimeProvider>()));
+        services.AddKeyedSingleton(ListKind.Catalog, (provider, _) => new SaveScheduler(
+            provider.GetRequiredService<ICatalogStore>(),
+            TimeSpan.FromMinutes(1),
+            provider.GetRequiredService<TimeProvider>()));
         configure?.Invoke(services);
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions

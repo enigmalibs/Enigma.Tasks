@@ -63,6 +63,7 @@ public static class ServiceCollectionExtensions
             // In the place of the Core's, which opens nothing by itself.
             services.AddSingleton<IActiveListService, LastListService>();
 
+            services.AddSingleton<IPageFactory, ContainerPageFactory>();
             services.AddSingleton<IShellNavigation, ShellNavigation>();
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();

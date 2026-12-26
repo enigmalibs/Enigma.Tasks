@@ -82,8 +82,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ICatalogStore, CatalogStore>();
             services.AddSingleton<IBackupService, BackupService>();
             services.AddSingleton(TimeProvider.System);
+
+            // One for each kind, over its own store: the lists' is the one without a key.
             services.AddSingleton(provider => new SaveScheduler(
                 provider.GetRequiredService<IWorkspaceStore>(),
+                time: provider.GetRequiredService<TimeProvider>()));
+            services.AddKeyedSingleton(ListKind.Catalog, (provider, _) => new SaveScheduler(
+                provider.GetRequiredService<ICatalogStore>(),
                 time: provider.GetRequiredService<TimeProvider>()));
 
             services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();

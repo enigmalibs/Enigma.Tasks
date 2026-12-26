@@ -400,7 +400,7 @@ Acceptance:
 
 ## PHASE22 — [Low] Register what services create
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase22-registrations`
 **Finding:** SOLID-07
