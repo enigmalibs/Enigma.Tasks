@@ -58,6 +58,31 @@ public sealed class FileSecretStoreTests : IDisposable
             File.GetUnixFileMode(_workspace.Location.SecretsPath));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheFile_IsTheOwnersBeforeAnythingIsInIt(bool oneIsLeft)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+            return;
+        }
+
+        string path = Path.Combine(_workspace.Installation, "a-file.tmp");
+
+        if (oneIsLeft)
+        {
+            File.WriteAllText(path, "of a write that was interrupted");
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        }
+
+        using FileStream file = FileSecretStore.CreateForOwner(path);
+
+        Assert.Equal(0, file.Length);
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+    }
+
     [Fact]
     public async Task ABlobThatCannotBeOpened_ReadsAsAbsent()
     {

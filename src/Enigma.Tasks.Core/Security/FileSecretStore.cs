@@ -82,13 +82,15 @@ public sealed class FileSecretStore : ISecretStore
                 if (OperatingSystem.IsWindows())
                 {
                     Directory.CreateDirectory(_folder);
-                    File.WriteAllBytes(temporary, blob);
                 }
                 else
                 {
                     Directory.CreateDirectory(_folder, OwnerFolder);
-                    File.WriteAllBytes(temporary, blob);
-                    File.SetUnixFileMode(temporary, OwnerFile);
+                }
+
+                using (FileStream stream = CreateForOwner(temporary))
+                {
+                    stream.Write(blob);
                 }
 
                 File.Move(temporary, path, overwrite: true);
@@ -115,6 +117,27 @@ public sealed class FileSecretStore : ISecretStore
                 return true;
             },
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates a file that is its owner's alone from the start, before there is anything in it.
+    /// </summary>
+    /// <param name="path">The file; what an interrupted write has left there is removed.</param>
+    /// <returns>The file, open and empty.</returns>
+    internal static FileStream CreateForOwner(string path)
+    {
+        // A file that is there already would keep the mode it has.
+        File.Delete(path);
+
+        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+
+        // On Windows the file has the access rules of its folder, which is in the user's profile.
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = OwnerFile;
+        }
+
+        return new FileStream(path, options);
     }
 
     private byte[] Protect(string secret)

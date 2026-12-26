@@ -530,7 +530,7 @@ Acceptance:
 
 ## PHASE32 — [Low] Create the secrets file private
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase32-secrets-mode`
 **Finding:** SEC-01
