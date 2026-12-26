@@ -112,7 +112,7 @@ completion records live in `docs/done/`.
 | FEATURE-107E     | Release 3.3.0                            | DONE        | docs/plan/FEATURE-107E.md     |
 | CODE-REVIEW-D60E | Solution review at 3.3.0                 | IN PROGRESS | docs/plan/CODE-REVIEW-D60E.md |
 | - PHASE01        | [Critical] Exit without hanging          | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE02        | [High] Never wait for the InfoBar        | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE02        | [High] Never wait for the InfoBar        | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE03        | [High] No task fails in silence          | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE04        | [Medium] Log what fails                  | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE05        | [Medium] Last-resort error handlers      | TODO        | (in CODE-REVIEW-D60E.md)      |

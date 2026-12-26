@@ -90,13 +90,13 @@ public class ListActions : IListActions
         {
             WorkspaceEntry entry = await _store.ImportTextAsync(text, cancellationToken);
             await AdoptAsync(entry, cancellationToken);
-            await ReportAsync(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
+            Report(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
 
             return entry;
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.ImportFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.ImportFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return null;
         }
@@ -127,7 +127,7 @@ public class ListActions : IListActions
 
         if (added > 1)
         {
-            await ReportAsync(Strings.DoneTitle, Messages.ImportedSeveral(added), InfoBarSeverity.Success);
+            Report(Strings.DoneTitle, Messages.ImportedSeveral(added), InfoBarSeverity.Success);
         }
 
         if (last is not null)
@@ -149,13 +149,13 @@ public class ListActions : IListActions
         {
             WorkspaceEntry copy = await _store.DuplicateAsync(entry, cancellationToken);
             _lists.Track(copy);
-            await ReportAsync(Strings.DoneTitle, Messages.Duplicated(copy), InfoBarSeverity.Success);
+            Report(Strings.DoneTitle, Messages.Duplicated(copy), InfoBarSeverity.Success);
 
             return copy;
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return null;
         }
@@ -190,13 +190,13 @@ public class ListActions : IListActions
         catch (ListChangedElsewhereException exception)
         {
             string message = await _lists.ReloadAfterAsync(exception, cancellationToken);
-            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+            Report(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
 
             return false;
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return false;
         }
@@ -218,7 +218,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(
+            Report(
                 isLeaving ? Strings.ShareTitle : Strings.DeleteFailedTitle,
                 exception.Message,
                 InfoBarSeverity.Error);
@@ -234,7 +234,7 @@ public class ListActions : IListActions
             await _lists.OpenAsync(_lists.Entries.Count > 0 ? _lists.Entries[0] : null, cancellationToken);
         }
 
-        await ReportAsync(
+        Report(
             Strings.DoneTitle,
             isLeaving ? Messages.Left(name) : Messages.Deleted(name),
             InfoBarSeverity.Success);
@@ -267,13 +267,13 @@ public class ListActions : IListActions
         try
         {
             string written = await _store.ExportAsync(entry.List, destination, format, cancellationToken);
-            await ReportAsync(Strings.DoneTitle, Messages.Exported(written), InfoBarSeverity.Success);
+            Report(Strings.DoneTitle, Messages.Exported(written), InfoBarSeverity.Success);
 
             return written;
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.ExportFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.ExportFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return null;
         }
@@ -297,7 +297,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            AnnounceSharing(exception.Message, InfoBarSeverity.Error);
+            Report(Strings.ShareTitle, exception.Message, InfoBarSeverity.Error);
 
             return false;
         }
@@ -311,7 +311,7 @@ public class ListActions : IListActions
             _ => (Strings.ShareNotOwner, InfoBarSeverity.Error),
         };
 
-        AnnounceSharing(message, severity);
+        Report(Strings.ShareTitle, message, severity);
 
         return result.Sharing is not null;
     }
@@ -328,11 +328,11 @@ public class ListActions : IListActions
                 return true;
             }
 
-            AnnounceSharing(Messages.NotYours(entry.List.Name), InfoBarSeverity.Error);
+            Report(Strings.ShareTitle, Messages.NotYours(entry.List.Name), InfoBarSeverity.Error);
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            AnnounceSharing(exception.Message, InfoBarSeverity.Error);
+            Report(Strings.ShareTitle, exception.Message, InfoBarSeverity.Error);
         }
 
         return false;
@@ -349,7 +349,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return false;
         }
@@ -381,14 +381,14 @@ public class ListActions : IListActions
 
             if (report)
             {
-                await ReportAsync(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
+                Report(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
             }
 
             return entry;
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(
+            Report(
                 Strings.ImportFailedTitle,
                 Messages.FileProblem(Path.GetFileName(path), exception.Message),
                 InfoBarSeverity.Error);
@@ -416,7 +416,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            await ReportAsync(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Report(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
 
             return null;
         }
@@ -429,26 +429,11 @@ public class ListActions : IListActions
     }
 
     /// <summary>
-    /// Shows what became of a request about sharing, without waiting: the info bar's task ends when the bar
-    /// is closed, and the card has to show the change before that.
-    /// </summary>
-    /// <param name="message">What happened.</param>
-    /// <param name="severity">How serious it is.</param>
-    private void AnnounceSharing(string message, InfoBarSeverity severity)
-        => _ = ReportAsync(Strings.ShareTitle, message, severity);
-
-    /// <summary>
-    /// Shows an outcome in the info bar.
+    /// Shows an outcome in the info bar, without waiting for the user to close it.
     /// </summary>
     /// <param name="title">The bar's title.</param>
     /// <param name="message">What happened.</param>
     /// <param name="severity">How serious it is.</param>
-    /// <returns>A task that completes once the bar is shown.</returns>
-    protected async Task ReportAsync(string title, string message, InfoBarSeverity severity)
-        => await _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
+    protected void Report(string title, string message, InfoBarSeverity severity)
+        => _infoBar.Announce(title, message, severity);
 }

@@ -30,10 +30,10 @@ public sealed class RecordingInfoBarService : IInfoBarService
     public InfoBar? Last => _shown.Count == 0 ? null : _shown[^1];
 
     /// <summary>
-    /// Gets or sets when the bar is closed, which is what the real service's task waits for; at once by
-    /// default.
+    /// Gets or sets when the bar is closed, which is what the real service's task waits for. Never, unless a
+    /// test says otherwise: a user may leave a bar open for as long as they like.
     /// </summary>
-    public Task Closed { get; set; } = Task.CompletedTask;
+    public Task Closed { get; set; } = new TaskCompletionSource().Task;
 
     /// <inheritdoc />
     public void RegisterHost(InfoBar infoBar)

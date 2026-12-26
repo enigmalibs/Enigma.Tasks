@@ -95,7 +95,7 @@ Acceptance:
 
 ## PHASE02 — [High] Never wait for the InfoBar
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** High
 **Branch:** `review/code-review-d60e-phase02-infobar`
 **Finding:** MVVM-01, and the InfoBar half of TEST-02

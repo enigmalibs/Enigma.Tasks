@@ -128,7 +128,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
             _shell.Start(ShellPage.Lists);
 
             return;
@@ -140,7 +140,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         if (problems.Count > 0)
         {
-            await ReportAsync(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
+            _infoBar.Announce(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
         }
     }
 
@@ -204,7 +204,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
         }
     }
 
@@ -229,22 +229,14 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (e.Exception is ListChangedElsewhereException refusal && sender is IActiveListService source)
         {
             string message = await source.ReloadAfterAsync(refusal);
-            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+            _infoBar.Announce(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
 
             return;
         }
 
-        await ReportAsync(
+        _infoBar.Announce(
             Strings.SaveFailedTitle,
             Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
             InfoBarSeverity.Error);
     }
-
-    private async Task ReportAsync(string title, string message, InfoBarSeverity severity)
-        => await _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
 }

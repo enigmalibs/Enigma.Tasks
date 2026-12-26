@@ -395,10 +395,5 @@ public sealed class DatabaseViewModel : ViewModelBase
     /// busy until then.
     /// </summary>
     private void Report(string title, string message, InfoBarSeverity severity)
-        => _ = _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
+        => _infoBar.Announce(title, message, severity);
 }

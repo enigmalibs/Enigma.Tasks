@@ -47,7 +47,7 @@ public sealed class CatalogActions : ListActions, ICatalogActions
 
         if (catalog is not null)
         {
-            await ReportAsync(Strings.CatalogSavedTitle, Messages.CatalogImported(catalog), InfoBarSeverity.Success);
+            Report(Strings.CatalogSavedTitle, Messages.CatalogImported(catalog), InfoBarSeverity.Success);
         }
 
         return catalog;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -20,6 +21,8 @@ namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 /// </remarks>
 public sealed class HeadlessAvaloniaFixture : IDisposable
 {
+    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
+
     private readonly BlockingCollection<Action> _work = [];
     private readonly Thread _uiThread;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -73,7 +76,8 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
     /// Blocking the UI thread on application code is a deadlock: the application awaits with
     /// <c>ConfigureAwait(true)</c>, so its continuations need the very thread a <c>GetResult()</c>
     /// would be holding. Pumping instead of blocking is what lets a test drive a real asynchronous
-    /// ViewModel.
+    /// ViewModel. Work that never ends, because it waits for something nobody does, fails after a minute
+    /// instead of blocking the run.
     /// </remarks>
     public void RunAsync(Func<Task> work)
     {
@@ -82,9 +86,15 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
         Run(() =>
         {
             Task task = work();
+            long started = Stopwatch.GetTimestamp();
 
             while (!task.IsCompleted)
             {
+                if (Stopwatch.GetElapsedTime(started) > Limit)
+                {
+                    throw new TimeoutException("The work never ended.");
+                }
+
                 Dispatcher.UIThread.RunJobs();
                 Thread.Sleep(1);
             }

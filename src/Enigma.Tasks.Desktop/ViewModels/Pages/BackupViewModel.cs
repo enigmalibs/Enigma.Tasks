@@ -141,10 +141,5 @@ public sealed class BackupViewModel : ViewModelBase
     /// busy until then.
     /// </summary>
     private void Report(string message, InfoBarSeverity severity)
-        => _ = _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = Strings.BackupTitle;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
+        => _infoBar.Announce(Strings.BackupTitle, message, severity);
 }

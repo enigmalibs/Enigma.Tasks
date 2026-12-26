@@ -113,6 +113,44 @@ public sealed class ListsPageViewModelTests
         });
     }
 
+    /// <summary>
+    /// The info bar stays open until the user closes it, which may be never.
+    /// </summary>
+    [Fact]
+    public void Commands_AreOver_WhileTheirReportIsStillOpen()
+    {
+        Run(async context =>
+        {
+            ListCardViewModel card = await ImportJudithAsync(context);
+            Assert.Equal([ShellPage.Checklist], context.Shell.Visited);
+
+            context.Dialogs.Respond = dialog =>
+            {
+                DialogContent.Find<TextBox>(dialog)!.Text = "# Pasted\n\n- [ ] One";
+
+                return DialogResult.Primary;
+            };
+            await context.Page.PasteListCommand.ExecuteAsync(null);
+            Assert.Equal([ShellPage.Checklist, ShellPage.Checklist], context.Shell.Visited);
+
+            await card.DuplicateCommand.ExecuteAsync(null);
+            context.Picker.SavePath = Path.Combine(context.App.Root, "out.json");
+            await card.ExportJsonCommand.ExecuteAsync(null);
+            context.App.BreakDatabase();
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.False(context.InfoBar.Closed.IsCompleted);
+            Assert.Equal(5, context.InfoBar.Shown.Count);
+            Assert.All(
+                [
+                    context.Page.ImportFileCommand, context.Page.PasteListCommand, card.DuplicateCommand,
+                    card.ExportJsonCommand, context.Page.RefreshCommand,
+                ],
+                command => Assert.True(command.CanExecute(null)),
+                throwIfEmpty: true);
+        });
+    }
+
     [Fact]
     public void ImportFile_ReadsAMarkdownListToo()
     {
@@ -377,14 +415,12 @@ public sealed class ListsPageViewModelTests
             ListCardViewModel card = Assert.Single(anna.Page.Cards);
             List<string?> changed = [];
             card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-            System.Threading.Tasks.TaskCompletionSource closed = new();
-            anna.InfoBar.Closed = closed.Task;
 
             await ShareAsync(anna, card, "Bob");
 
             Assert.Contains(nameof(ListCardViewModel.SharingText), changed);
             Assert.Contains(nameof(ListCardViewModel.CanStopSharing), changed);
-            closed.SetResult();
+            Assert.False(anna.InfoBar.Closed.IsCompleted);
         });
     }
 

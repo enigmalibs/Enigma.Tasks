@@ -96,6 +96,25 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public void InitializeAsync_WhenTheListsCannotBeRead_SaysSo_AndStartsTheShellAllTheSame()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            app.BreakDatabase();
+            RecordingShellNavigation shell = new();
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+
+            await viewModel.InitializeAsync();
+
+            Assert.Equal(InfoBarSeverity.Error, Assert.Single(infoBar.Shown).Severity);
+            Assert.False(infoBar.Closed.IsCompleted);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
+        });
+    }
+
+    [Fact]
     public void ImportDroppedAsync_AddsEveryDroppedListAndShowsTheLastOne()
     {
         _avalonia.RunAsync(async () =>

@@ -143,12 +143,7 @@ public class ListEditor : IListEditor
             _lists.Touch();
             ItemsAdded?.Invoke(this, EventArgs.Empty);
 
-            _ = _infoBar.ShowAsync(bar =>
-            {
-                bar.Title = Strings.ItemsAddedTitle;
-                bar.Message = Messages.ItemsAdded(added, list.Name);
-                bar.Severity = InfoBarSeverity.Success;
-            });
+            _infoBar.Announce(Strings.ItemsAddedTitle, Messages.ItemsAdded(added, list.Name), InfoBarSeverity.Success);
         }
 
         return added;
@@ -225,12 +220,7 @@ public class ListEditor : IListEditor
         _removal = null;
         _lists.Touch();
 
-        _ = _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = Strings.DoneTitle;
-            bar.Message = Messages.Restored(removal.Label);
-            bar.Severity = InfoBarSeverity.Success;
-        });
+        _infoBar.Announce(Strings.DoneTitle, Messages.Restored(removal.Label), InfoBarSeverity.Success);
 
         return true;
     }
@@ -243,11 +233,6 @@ public class ListEditor : IListEditor
         _removal = removal;
         _lists.Touch();
 
-        _ = _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = Strings.DeletedTitle;
-            bar.Message = message;
-            bar.Severity = InfoBarSeverity.Info;
-        });
+        _infoBar.Announce(Strings.DeletedTitle, message, InfoBarSeverity.Info);
     }
 }
