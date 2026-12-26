@@ -23,4 +23,13 @@ public interface IReorderTarget
     /// <param name="slotIndex">The gap, counted while what is dragged is still at its old place.</param>
     /// <returns><see langword="true"/> when something actually moved.</returns>
     bool Drop(object dragged, int slotIndex);
+
+    /// <summary>
+    /// Says that one of its own cards or rows was picked up, or let go: the moment to make room for the drag,
+    /// and to take it back. By default nothing changes.
+    /// </summary>
+    /// <param name="dragging"><see langword="true"/> from the moment it is picked up.</param>
+    void SetDragging(bool dragging)
+    {
+    }
 }

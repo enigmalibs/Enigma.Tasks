@@ -191,6 +191,23 @@ public class ListEditor : IListEditor
     }
 
     /// <inheritdoc />
+    public bool MoveCategoryToSlot(TaskCategory category, int slotIndex)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+
+        return List is { } list && ListOperations.MoveCategoryToSlot(list, category.Id, slotIndex) && Changed();
+    }
+
+    /// <inheritdoc />
+    public bool MoveItemToSlot(TaskItem item, TaskCategory to, int slotIndex)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(to);
+
+        return List is { } list && ListOperations.MoveItemToSlot(list, item.Id, to.Id, slotIndex) && Changed();
+    }
+
+    /// <inheritdoc />
     public bool Undo()
     {
         if (List is not { } list || _removal is not { } removal || !ListOperations.Restore(list, removal))

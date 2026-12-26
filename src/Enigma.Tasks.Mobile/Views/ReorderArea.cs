@@ -22,6 +22,10 @@ namespace Enigma.Tasks.Mobile.Views;
 /// scrolls.
 /// </para>
 /// <para>
+/// The cards may fold as one of them is picked up, and unfold afterwards. The page is then scrolled so that
+/// the card stays under the finger both times: one that is held and let go must not end up elsewhere.
+/// </para>
+/// <para>
 /// What can be dragged is said in the page, with <see cref="IsGripProperty"/>. Where it can go is said by the
 /// ViewModels: every <c>ItemsControl</c> whose DataContext is an <see cref="IReorderTarget"/> that takes it.
 /// </para>
@@ -123,14 +127,29 @@ public sealed class ReorderArea : Panel
 
         if (GripAt(source) is not { DataContext: { } item } grip
             || ContainerOf(grip, item) is not { } container
+            || ItemsControl.ItemsControlFromItemContainer(container) is not { DataContext: IReorderTarget owner } group
             || Children.OfType<ScrollViewer>().FirstOrDefault() is not { Content: Control content } scroller
-            || this.TranslatePoint(finger, container) is not { } grabbed
-            || container.TranslatePoint(default, content) is not { } place)
+            || this.TranslatePoint(finger, container) is not { } grabbed)
         {
             return false;
         }
 
-        _drag = new Drag(item, container, scroller, content, finger, grabbed.Y, place.Y, FindGaps(content, item, container));
+        Vector offset = scroller.Offset;
+        double height = content.DesiredSize.Height;
+
+        owner.SetDragging(true);
+        scroller.UpdateLayout();
+
+        Folding? folding = content.DesiredSize.Height < height
+            ? new Folding(offset, content.Margin, Lengthen(scroller, content, container, finger.Y - grabbed.Y))
+            : null;
+
+        _drag = new Drag(item, container, group, owner, scroller, content, finger, grabbed.Y)
+        {
+            Place = container.TranslatePoint(default, content)?.Y ?? 0,
+            Gaps = FindGaps(content, item, container),
+            Folding = folding,
+        };
 
         container.Classes.Add("dragged");
 
@@ -160,7 +179,7 @@ public sealed class ReorderArea : Panel
         drag.Finger = finger;
         drag.Container.RenderTransform = new TranslateTransform(0, at.Y - drag.Grabbed - drag.Place);
 
-        Gap nearest = drag.Gaps.MinBy(gap => Math.Abs(gap.Y - at.Y));
+        Gap nearest = drag.Gaps.MinBy(gap => gap.DistanceTo(at.Y));
         drag.Target = nearest.IsWhereItWas ? null : nearest;
         _line.IsVisible = drag.Target is not null;
 
@@ -176,16 +195,22 @@ public sealed class ReorderArea : Panel
     /// </summary>
     internal void Drop()
     {
-        if (End() is { Target: { } gap } drag)
+        if (End() is { } drag)
         {
-            gap.Owner.Drop(drag.Item, gap.SlotIndex);
+            Unfold(drag, moved: drag.Target is { } gap && gap.Owner.Drop(drag.Item, gap.SlotIndex));
         }
     }
 
     /// <summary>
     /// Puts what is dragged back where it was.
     /// </summary>
-    internal void PutBack() => End();
+    internal void PutBack()
+    {
+        if (End() is { } drag)
+        {
+            Unfold(drag, moved: false);
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -226,6 +251,18 @@ public sealed class ReorderArea : Panel
                 continue;
             }
 
+            if (!group.IsEffectivelyVisible)
+            {
+                // The card is folded: all of it stands for the end of the category.
+                if (group.GetVisualAncestors().OfType<Control>().FirstOrDefault(control => control.IsEffectivelyVisible) is { } card
+                    && card.TranslatePoint(default, content) is { } top)
+                {
+                    gaps.Add(new Gap(owner, group.ItemCount, top.WithY(top.Y + card.Bounds.Height), card.Bounds.Width, card.Bounds.Height, false));
+                }
+
+                continue;
+            }
+
             int from = group.IndexFromContainer(dragged);
             double y = origin.Y;
 
@@ -245,11 +282,75 @@ public sealed class ReorderArea : Panel
                     slot,
                     new Point(origin.X, y - (margin / 2)),
                     group.Bounds.Width,
+                    0,
                     from >= 0 && (slot == from || slot == from + 1)));
             }
         }
 
         return gaps;
+    }
+
+    /// <summary>
+    /// Scrolls the page until something is where it should be.
+    /// </summary>
+    /// <param name="scroller">The page's scroller.</param>
+    /// <param name="control">What to scroll to.</param>
+    /// <param name="top">Where its top should be, in this control.</param>
+    private void ScrollTo(ScrollViewer scroller, Control control, double top)
+    {
+        if (control.TranslatePoint(default, this) is { } at)
+        {
+            scroller.Offset = scroller.Offset.WithY(scroller.Offset.Y + at.Y - top);
+            scroller.UpdateLayout();
+        }
+    }
+
+    /// <summary>
+    /// Scrolls the folded page until the card is back under the finger, and makes it longer where it has become
+    /// too short for that.
+    /// </summary>
+    /// <returns>What was added above and below the content.</returns>
+    private Thickness Lengthen(ScrollViewer scroller, Control content, Control container, double top)
+    {
+        double offset = scroller.Offset.Y + (container.TranslatePoint(default, this)?.Y ?? top) - top;
+        double most = content.DesiredSize.Height - scroller.Viewport.Height;
+        Thickness added = offset < 0
+            ? new Thickness(0, -offset, 0, 0)
+            : new Thickness(0, 0, 0, Math.Max(0, offset - most));
+
+        content.Margin += added;
+        scroller.UpdateLayout();
+        scroller.Offset = scroller.Offset.WithY(Math.Max(0, offset));
+        scroller.UpdateLayout();
+
+        return added;
+    }
+
+    /// <summary>
+    /// Opens the cards that were folded for the drag. What was dropped stays under the finger; when nothing
+    /// moved, the page goes back to where it was.
+    /// </summary>
+    private void Unfold(Drag drag, bool moved)
+    {
+        drag.Owner.SetDragging(false);
+
+        if (drag.Folding is not { } folding)
+        {
+            return;
+        }
+
+        drag.Content.Margin = folding.Margin;
+        drag.Scroller.UpdateLayout();
+
+        // Another container than the one that was dragged: moving a card makes it a new one.
+        if (moved && drag.Group.ContainerFromItem(drag.Item) is { } container)
+        {
+            ScrollTo(drag.Scroller, container, drag.Finger.Y - drag.Grabbed);
+        }
+        else
+        {
+            drag.Scroller.Offset = folding.Offset;
+        }
     }
 
     private void ScrollNearAnEdge()
@@ -265,7 +366,14 @@ public sealed class ReorderArea : Panel
             : at.Y > bottom && moved > EdgeSlack ? at.Y - bottom
             : 0;
         Vector before = drag.Scroller.Offset;
-        drag.Scroller.Offset = before.WithY(before.Y + (Math.Clamp(pull / EdgeHeight, -1, 1) * ScrollStep));
+        double y = before.Y + (Math.Clamp(pull / EdgeHeight, -1, 1) * ScrollStep);
+
+        // As far as the cards go, not into what was added around them.
+        Thickness added = drag.Folding?.Added ?? default;
+        double last = drag.Scroller.Extent.Height - drag.Scroller.Viewport.Height - added.Bottom;
+        drag.Scroller.Offset = before.WithY(pull < 0
+            ? Math.Max(y, Math.Min(before.Y, added.Top))
+            : Math.Min(y, Math.Max(before.Y, last)));
 
         if (drag.Scroller.Offset != before)
         {
@@ -303,13 +411,24 @@ public sealed class ReorderArea : Panel
     /// <param name="SlotIndex">Which of its gaps it is.</param>
     /// <param name="At">Its left end, in the content.</param>
     /// <param name="Width">How wide the cards are.</param>
+    /// <param name="Height">How far above it the finger is already on it: a folded card, or nothing.</param>
     /// <param name="IsWhereItWas">Whether dropping there moves nothing.</param>
-    private readonly record struct Gap(IReorderTarget Owner, int SlotIndex, Point At, double Width, bool IsWhereItWas)
+    private readonly record struct Gap(IReorderTarget Owner, int SlotIndex, Point At, double Width, double Height, bool IsWhereItWas)
     {
         public double X => At.X;
 
         public double Y => At.Y;
+
+        public double DistanceTo(double y) => Math.Max(0, Math.Max(y - Y, Y - Height - y));
     }
+
+    /// <summary>
+    /// What the page was like before its cards folded.
+    /// </summary>
+    /// <param name="Offset">How far it was scrolled.</param>
+    /// <param name="Margin">The space around its content.</param>
+    /// <param name="Added">What was added to that space.</param>
+    private sealed record Folding(Vector Offset, Thickness Margin, Thickness Added);
 
     /// <summary>
     /// What is being dragged.
@@ -317,16 +436,22 @@ public sealed class ReorderArea : Panel
     private sealed class Drag(
         object item,
         Control container,
+        ItemsControl group,
+        IReorderTarget owner,
         ScrollViewer scroller,
         Control content,
         Point start,
-        double grabbed,
-        double place,
-        IReadOnlyList<Gap> gaps)
+        double grabbed)
     {
         public object Item => item;
 
         public Control Container => container;
+
+        /// <summary>Gets what shows the card and those beside it.</summary>
+        public ItemsControl Group => group;
+
+        /// <summary>Gets who holds the card, which is not always who takes it.</summary>
+        public IReorderTarget Owner => owner;
 
         public ScrollViewer Scroller => scroller;
 
@@ -339,10 +464,13 @@ public sealed class ReorderArea : Panel
         public double Grabbed => grabbed;
 
         /// <summary>Gets where the top of the card is in the content, its drag aside.</summary>
-        public double Place => place;
+        public required double Place { get; init; }
 
         /// <summary>Gets everywhere it can go. Never empty: there is at least where it was.</summary>
-        public IReadOnlyList<Gap> Gaps => gaps;
+        public required IReadOnlyList<Gap> Gaps { get; init; }
+
+        /// <summary>Gets what folding the cards changed; none when they did not fold.</summary>
+        public required Folding? Folding { get; init; }
 
         /// <summary>Gets the card and what it is in, up to the content.</summary>
         public IReadOnlyList<Visual> Raised { get; } =

@@ -112,6 +112,23 @@ public interface IListEditor
     bool MoveItem(TaskItem item, int delta);
 
     /// <summary>
+    /// Moves a category onto a drop slot.
+    /// </summary>
+    /// <param name="category">The category.</param>
+    /// <param name="slotIndex">The gap it goes to, counted while the category is still at its old place.</param>
+    /// <returns><see langword="true"/> when the order actually changed.</returns>
+    bool MoveCategoryToSlot(TaskCategory category, int slotIndex);
+
+    /// <summary>
+    /// Moves an item onto a drop slot, of its own category or of another one.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="to">The category it goes to.</param>
+    /// <param name="slotIndex">The gap it goes to, counted while the item is still at its old place.</param>
+    /// <returns><see langword="true"/> when something actually moved.</returns>
+    bool MoveItemToSlot(TaskItem item, TaskCategory to, int slotIndex);
+
+    /// <summary>
     /// Puts back the last thing deleted.
     /// </summary>
     /// <returns><see langword="true"/> when something was put back.</returns>

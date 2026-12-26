@@ -232,7 +232,11 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **Lists** holds every list with its progress. **+** creates one, the arrow into a page imports some, and each list's
   ⋮ menu renames, duplicates, exports, moves or deletes it.
 - **Your own order**: hold a list or a catalog, then drag it. They are sorted by name until you move one. After that they
-  stay where you put them, and a new one goes last. The order is kept on the phone: other devices, and other people, have their own.
+  stay where you put them, and a new one goes last. The order is kept on the phone: other devices, and other people, have
+  their own.
+- **Categories and items** are dragged the same way, in a catalog, and in a list while the pencil is on. The cards fold
+  while you drag a category, and an item can go to another category. *Move up* and *Move down*, in every ⋮ menu, do the
+  same one step at a time.
 - **Catalogs** hold everything you might ever need, such as all you could pack for a
   holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
 - **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
@@ -351,7 +355,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 942 tests
+dotnet test --solution Enigma.Tasks.slnx       # 955 tests
 ```
 
 ```

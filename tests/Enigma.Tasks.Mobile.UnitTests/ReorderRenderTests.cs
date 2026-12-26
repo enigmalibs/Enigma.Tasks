@@ -30,27 +30,27 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
             Button bread = Body(window, "Bread");
 
             Finger finger = Finger.Hold(window, bread);
-            Assert.Contains("dragged", ContainerOf(bread).Classes);
-            Assert.False(Line(window).IsVisible);
+            Assert.Contains("dragged", bread.ItemContainer.Classes);
+            Assert.False(window.DropLine.IsVisible);
 
             finger.MoveTo(Finger.CentreOf(window, Body(window, "Dates")).Y - 10);
             Assert.Equal(finger.At.Y, Finger.CentreOf(window, bread).Y, 3);
-            Assert.True(Line(window).IsVisible);
-            Assert.True(ContainerOf(bread).ZIndex > ContainerOf(Body(window, "Dates")).ZIndex);
+            Assert.True(window.DropLine.IsVisible);
+            Assert.True(bread.ItemContainer.ZIndex > Body(window, "Dates").ItemContainer.ZIndex);
 
             // Between the third card and the fourth.
-            double line = Line(window).TranslatePoint(new Point(0, 2), window)!.Value.Y;
+            double line = window.DropLine.TranslatePoint(new Point(0, 2), window)!.Value.Y;
             Assert.InRange(line, Bottom(window, "Cheese"), Top(window, "Dates"));
 
             finger.Release();
 
             Assert.Equal(["Apples", "Cheese", "Bread", "Dates"], Names(app));
             Assert.Equal(Names(app), Shown(window));
-            Assert.False(Line(window).IsVisible);
+            Assert.False(window.DropLine.IsVisible);
             Assert.DoesNotContain(Containers(window), container => container.Classes.Contains("dragged") || container.ZIndex != 0 || container.RenderTransform is not null);
             Assert.Null(app.Get<IActiveListService>().Current);
 
@@ -68,7 +68,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
 
             Finger finger = Finger.Hold(window, Body(window, dragged));
             finger.MoveTo(Finger.CentreOf(window, Body(window, onto)).Y + past);
@@ -90,7 +90,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
             await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
             Finger.Settle(window);
 
@@ -112,7 +112,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
 
             Finger.Press(window, Finger.CentreOf(window, Body(window, "Bread"))).Release();
 
@@ -129,17 +129,17 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
 
             Finger finger = Finger.Press(window, new Point(150, 600));
             finger.MoveTo(400);
-            double scrolled = Scroller(window).Offset.Y;
+            double scrolled = window.Scroller.Offset.Y;
             Assert.InRange(scrolled, 150, 200);
 
             finger.Wait();
-            Assert.DoesNotContain(Containers(window), container => container.Classes.Contains("dragged"));
+            Assert.False(window.IsDragging);
             finger.MoveTo(300);
-            Assert.True(Scroller(window).Offset.Y > scrolled);
+            Assert.True(window.Scroller.Offset.Y > scrolled);
             finger.Release();
 
             Assert.Equal(Many, Names(app));
@@ -155,14 +155,14 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
             Button menu = window.GetVisualDescendants()
                 .OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == "Actions for Apples");
 
             Finger finger = Finger.Hold(window, menu);
 
-            Assert.DoesNotContain(Containers(window), container => container.Classes.Contains("dragged"));
+            Assert.False(window.IsDragging);
             finger.Release();
             Assert.Equal(["Apples", "Bread"], Names(app));
 
@@ -179,10 +179,10 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
+            Window window = await app.ShowAsync();
             Finger finger = Finger.Hold(window, Body(window, "Apples"));
             finger.MoveTo(Bottom(window, "Cheese"));
-            Assert.True(Line(window).IsVisible);
+            Assert.True(window.DropLine.IsVisible);
 
             if (byAnotherPage)
             {
@@ -200,7 +200,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal(["Apples", "Bread", "Cheese"], Names(app));
             Assert.Equal(Names(app), Shown(window));
-            Assert.False(Line(window).IsVisible);
+            Assert.False(window.DropLine.IsVisible);
             Assert.DoesNotContain(Containers(window), container => container.RenderTransform is not null);
 
             window.Close();
@@ -214,8 +214,8 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            Window window = await ShowAsync(app);
-            ScrollViewer scroller = Scroller(window);
+            Window window = await app.ShowAsync();
+            ScrollViewer scroller = window.Scroller;
             Finger finger = Finger.Hold(window, Body(window, Many[0]));
             Assert.Equal(0, scroller.Offset.Y);
 
@@ -224,7 +224,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
 
             // The card is past the end of the list, where only the page may cut it off.
             Assert.DoesNotContain(
-                ContainerOf(Body(window, Many[0])).GetSelfAndVisualAncestors().TakeWhile(visual => visual is not ScrollContentPresenter),
+                Body(window, Many[0]).ItemContainer.GetSelfAndVisualAncestors().TakeWhile(visual => visual is not ScrollContentPresenter),
                 visual => visual.ClipToBounds);
 
             finger.Release();
@@ -249,17 +249,6 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
         return app;
     }
 
-    private static async Task<Window> ShowAsync(TempApp app)
-    {
-        ShellView shell = App.CreateShell(app.Services);
-        Window window = new() { Width = 400, Height = 800, Content = shell };
-        window.Show();
-        await app.Get<ShellViewModel>().InitializeAsync();
-        Finger.Settle(window);
-
-        return window;
-    }
-
     private static IEnumerable<string> Names(TempApp app)
         => app.Get<IActiveListService>().Entries.Select(entry => entry.List.Name);
 
@@ -281,22 +270,10 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
             _ => false,
         });
 
-    private static Control ContainerOf(Button body)
-        => body.GetVisualAncestors().OfType<Control>().First(control => ItemsControl.ItemsControlFromItemContainer(control) is not null);
-
-    private static IEnumerable<Control> Containers(Window window) => Bodies(window).Select(ContainerOf);
+    private static IEnumerable<Control> Containers(Window window) => Bodies(window).Select(body => body.ItemContainer);
 
     private static double Top(Window window, string name) => Body(window, name).TranslatePoint(default, window)!.Value.Y;
 
     private static double Bottom(Window window, string name)
         => Top(window, name) + Body(window, name).Bounds.Height;
-
-    private static ReorderArea Area(Window window)
-        => window.GetVisualDescendants().OfType<ReorderArea>().Single(area => area.IsEffectivelyVisible);
-
-    private static Border Line(Window window)
-        => Area(window).Children.OfType<Border>().Single();
-
-    private static ScrollViewer Scroller(Window window)
-        => Area(window).Children.OfType<ScrollViewer>().Single();
 }

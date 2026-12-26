@@ -22,7 +22,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// <see cref="ItemRowViewModel"/>, which reach it through <see cref="IListEditorPage"/>; every edit
 /// goes through the catalog editor, to the open catalog, and Undo comes with it.
 /// </remarks>
-public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage
+public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage, IReorderTarget
 {
     private readonly IActiveCatalogService _catalogs;
     private readonly ICatalogActions _actions;
@@ -122,6 +122,23 @@ public sealed class CatalogPageViewModel : ObservableObject, IListEditorPage
 
     /// <inheritdoc />
     public IDialogService Dialogs { get; }
+
+    /// <inheritdoc />
+    public bool CanTake(object dragged) => dragged is CategoryCardViewModel;
+
+    /// <inheritdoc />
+    public bool Drop(object dragged, int slotIndex)
+        => dragged is CategoryCardViewModel card && Editor.MoveCategoryToSlot(card.Category, slotIndex);
+
+    /// <inheritdoc />
+    /// <remarks>The cards fold: an open category is often taller than the screen.</remarks>
+    public void SetDragging(bool dragging)
+    {
+        foreach (CategoryCardViewModel card in Categories)
+        {
+            card.IsMakingRoom = dragging;
+        }
+    }
 
     /// <inheritdoc />
     public async Task ToggleCollapsedAsync(CategoryCardViewModel card)

@@ -1,6 +1,6 @@
 # FEATURE-DBFB — Phone: reorder by drag and drop
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-26-phone-drag-reorder
@@ -77,7 +77,7 @@ a restart of the application, and the pages still scroll.
 ## PHASE03 — Hold and drag categories and items
 
 **Branch:** `feature/feature-dbfb-phase03-drag-categories`
-**Status:** TODO
+**Status:** DONE
 
 1. `IListEditor.MoveCategoryToSlot` and `MoveItemToSlot`.
 2. The Checklist page, in edit mode, and the catalog editor use `ReorderArea`: headings drag categories, rows drag items,
