@@ -36,7 +36,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             (Window window, ShellView shell) = await ShowAsync(app);
 
             StackPanel bar = shell.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "CommandBar");
-            Button[] buttons = [.. bar.Children.OfType<Button>()];
+            Button[] buttons = [.. bar.Children.OfType<Button>().Where(button => button.IsVisible)];
             ListsPageViewModel lists = app.Get<ListsPageViewModel>();
 
             Assert.Equal(["ImportButton", "NewListButton", "RefreshButton"], buttons.Select(button => button.Name));
@@ -59,7 +59,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
             window.UpdateLayout();
 
-            CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
+            OverviewPage page = Assert.IsType<OverviewPage>(shell.Stack.NavigationStack[^1]);
             Assert.Equal("Catalogs", page.Header);
             Assert.Contains(VisibleTexts(page), text => text == "No catalogs yet");
             Assert.Contains(page.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && Equals(button.Content, "New catalog"));
@@ -82,7 +82,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
             window.UpdateLayout();
 
-            CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
+            OverviewPage page = Assert.IsType<OverviewPage>(shell.Stack.NavigationStack[^1]);
             string?[] texts = [.. VisibleTexts(page)];
 
             Assert.Contains("Holidays", texts);
@@ -108,11 +108,11 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
         fixture.RunAsync(async () =>
         {
-            (Window window, CatalogPage page) = await OpenHolidaysAsync(app);
+            (Window window, ListPage page) = await OpenHolidaysAsync(app);
 
             Assert.Equal("Holidays", page.Header);
-            Assert.Empty(page.GetVisualDescendants().OfType<CheckBox>());
-            Assert.Empty(page.GetVisualDescendants().OfType<ProgressBar>());
+            Assert.DoesNotContain(page.GetVisualDescendants().OfType<CheckBox>(), box => box.IsEffectivelyVisible);
+            Assert.DoesNotContain(page.GetVisualDescendants().OfType<ProgressBar>(), bar => bar.IsEffectivelyVisible);
             Assert.Equal(["Passport", "Socks", "Shirts"], page.GetVisualDescendants().OfType<TextBlock>()
                 .Where(text => text.Classes.Contains("catalogitem") && text.IsEffectivelyVisible)
                 .Select(text => text.Text));
@@ -128,6 +128,46 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
         });
     }
 
+    /// <summary>
+    /// The view is the checklist's, so its menus must leave out what only makes sense for a list.
+    /// </summary>
+    [Fact]
+    public void CatalogMenus_OfferNothingAboutTicksOrOtherCatalogs()
+    {
+        using TempApp app = new();
+        app.AddCatalog(CatalogsPageViewModelTests.Holidays);
+
+        fixture.RunAsync(async () =>
+        {
+            (Window window, ShellView shell) = await ShowAsync(app);
+            await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
+            window.UpdateLayout();
+            Assert.Equal(
+                ["Rename", "Duplicate", "Share…", "Export as JSON", "Move up", "Move down", "Delete"],
+                OfferedBy("Actions for Holidays"));
+
+            await app.Get<CatalogsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            Assert.Equal(["Rename the catalog", "Export as JSON"], OfferedBy("More actions"));
+            Assert.Equal(["Rename", "Move up", "Move down", "Delete"], OfferedBy("Actions for Clothes"));
+
+            window.Close();
+
+            IEnumerable<object?> OfferedBy(string name)
+            {
+                Button button = shell.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.IsEffectivelyVisible && AutomationProperties.GetName(button) == name);
+                MenuFlyout menu = Assert.IsType<MenuFlyout>(button.Flyout);
+                menu.ShowAt(button);
+                window.UpdateLayout();
+                object?[] offered = [.. menu.Items.OfType<MenuItem>().Where(entry => entry.IsVisible).Select(entry => entry.Header)];
+                menu.Hide();
+
+                return offered;
+            }
+        });
+    }
+
     private static async Task<(Window Window, ShellView Shell)> ShowAsync(TempApp app)
     {
         ShellView shell = App.CreateShell(app.Services);
@@ -139,7 +179,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
         return (window, shell);
     }
 
-    private static async Task<(Window Window, CatalogPage Page)> OpenHolidaysAsync(TempApp app)
+    private static async Task<(Window Window, ListPage Page)> OpenHolidaysAsync(TempApp app)
     {
         (Window window, ShellView shell) = await ShowAsync(app);
         await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
@@ -149,7 +189,7 @@ public sealed class CatalogRenderTests(HeadlessAvaloniaFixture fixture)
         NavigationPage root = shell.Stack;
         Assert.Equal(2, root.StackDepth);
 
-        return (window, Assert.IsType<CatalogPage>(root.NavigationStack[^1]));
+        return (window, Assert.IsType<ListPage>(root.NavigationStack[^1]));
     }
 
     private static IEnumerable<string?> VisibleTexts(Visual page)

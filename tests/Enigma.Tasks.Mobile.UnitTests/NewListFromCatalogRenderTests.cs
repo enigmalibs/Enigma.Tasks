@@ -100,8 +100,8 @@ public sealed class NewListFromCatalogRenderTests(HeadlessAvaloniaFixture fixtur
             window.UpdateLayout();
 
             Assert.Equal(2, root.StackDepth);
-            Assert.IsType<ListsPage>(root.NavigationStack[0]);
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(root.NavigationStack[1]);
+            Assert.IsType<ListsPageViewModel>(Assert.IsType<OverviewPage>(root.NavigationStack[0]).DataContext);
+            ListPage checklist = Assert.IsType<ListPage>(root.NavigationStack[1]);
             Assert.Equal("Holidays", checklist.Header);
 
             await app.Get<INavigationService>().GoBackAsync(ShellTab.Lists);

@@ -33,7 +33,13 @@ public sealed class CatalogPageViewModel : ListPageViewModel
     public override bool CanTick => false;
 
     /// <inheritdoc />
-    protected override string RenameTitle => Strings.RenameCatalogTitle;
+    public override string RenameLabel => Strings.RenameCatalogTitle;
+
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.EmptyCatalogTitle;
+
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.EmptyCatalogHint;
 
     /// <inheritdoc />
     protected override string NamePlaceholder => Strings.CatalogNamePlaceholder;

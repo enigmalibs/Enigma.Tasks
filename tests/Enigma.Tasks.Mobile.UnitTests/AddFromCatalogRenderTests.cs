@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -46,7 +45,7 @@ public sealed class AddFromCatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
+            ListPage checklist = Assert.IsType<ListPage>(shell.Stack.NavigationStack[^1]);
             Button pageMenu = checklist.GetVisualDescendants().OfType<Button>()
                 .Concat(shell.GetVisualDescendants().OfType<Button>())
                 .First(button => AutomationProperties.GetName(button) == "More actions" && button.Flyout is not null);
@@ -76,7 +75,7 @@ public sealed class AddFromCatalogRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
             NavigationPage root = shell.Stack;
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(root.NavigationStack[^1]);
+            ListPage checklist = Assert.IsType<ListPage>(root.NavigationStack[^1]);
 
             await app.Get<ChecklistPageViewModel>().AddFromCatalogCommand.ExecuteAsync(null);
             await app.Get<ChooseCatalogPageViewModel>().Cards[0].ChooseCommand.ExecuteAsync(null);

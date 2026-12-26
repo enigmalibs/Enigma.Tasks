@@ -14,6 +14,11 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 public interface IListEditorPage
 {
     /// <summary>
+    /// Gets a value indicating whether the items can be ticked: those of a list, not those of a catalog.
+    /// </summary>
+    bool CanTick { get; }
+
+    /// <summary>
     /// Gets whether the cards and rows show their editing controls.
     /// </summary>
     bool IsEditing { get; }

@@ -275,7 +275,7 @@ Acceptance:
 
 ## PHASE13 — [Medium] Phone: one view per role
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase13-phone-views`
 **Finding:** XAML-01, first part

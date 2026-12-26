@@ -72,14 +72,9 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     public ObservableCollection<ItemRowViewModel> Items { get; } = [];
 
     /// <summary>
-    /// Gets the category's progress as text — "3 / 18".
+    /// Gets what the category holds: "3 / 18" when its items are ticked, "18" in a catalog.
     /// </summary>
-    public string ProgressText { get; private set => SetProperty(ref field, value); } = string.Empty;
-
-    /// <summary>
-    /// Gets how many items the category holds, which is what a catalog's card shows.
-    /// </summary>
-    public int ItemCount { get; private set => SetProperty(ref field, value); }
+    public string DetailText { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>
     /// Gets a value indicating whether every item of the category is ticked.
@@ -198,9 +193,10 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     {
         ListProgress progress = ListProgress.Of(Category);
 
-        ProgressText = string.Create(CultureInfo.CurrentCulture, $"{progress.Done} / {progress.Total}");
-        ItemCount = progress.Total;
-        IsComplete = progress.IsComplete;
+        DetailText = Page.CanTick
+            ? string.Create(CultureInfo.CurrentCulture, $"{progress.Done} / {progress.Total}")
+            : progress.Total.ToString(CultureInfo.CurrentCulture);
+        IsComplete = Page.CanTick && progress.IsComplete;
     }
 
     private async Task OnAddItemAsync()

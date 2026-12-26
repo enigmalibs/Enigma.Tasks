@@ -41,7 +41,13 @@ public sealed class ChecklistPageViewModel : ListPageViewModel
     public override AsyncRelayCommand AddFromCatalogCommand { get; }
 
     /// <inheritdoc />
-    protected override string RenameTitle => Strings.RenameListTitle;
+    public override string RenameLabel => Strings.RenameListTitle;
+
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.EmptyListTitle;
+
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.EmptyListHint;
 
     /// <inheritdoc />
     protected override string NamePlaceholder => Strings.ListNamePlaceholder;

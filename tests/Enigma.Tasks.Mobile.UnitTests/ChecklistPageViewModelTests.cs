@@ -39,14 +39,14 @@ public sealed class ChecklistPageViewModelTests
         using TempApp app = new(RecordingNavigation.Register);
         ChecklistPageViewModel page = await OpenJudithAsync(app);
         (CategoryCardViewModel card, ItemRowViewModel row) = FirstUndone(page);
-        string before = card.ProgressText;
+        string before = card.DetailText;
 
         row.IsDone = true;
         await app.Get<IActiveListService>().FlushAsync(TestContext.Current.CancellationToken);
 
         Assert.True(row.Item.Done);
         Assert.Equal("81 / 94", page.ProgressText);
-        Assert.NotEqual(before, card.ProgressText);
+        Assert.NotEqual(before, card.DetailText);
         TaskList saved = (await app.StoredAsync(ListKind.List, app.Get<IActiveListService>().Current!.Id))!;
         Assert.True(saved.Categories.SelectMany(category => category.Items).Single(item => item.Id == row.Item.Id).Done);
     }

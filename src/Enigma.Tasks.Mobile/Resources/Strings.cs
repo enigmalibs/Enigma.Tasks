@@ -72,7 +72,7 @@ public static class Strings
     /// <summary>The menu entry and confirm button that renames something.</summary>
     public static string Rename => Text("Rename", "Renommer");
 
-    /// <summary>The title of the dialog that renames a list.</summary>
+    /// <summary>The title of the dialog that renames a list, and the page's menu entry.</summary>
     public static string RenameListTitle => Text("Rename the list", "Renommer la liste");
 
     /// <summary>The menu entry that duplicates a list.</summary>
@@ -134,9 +134,6 @@ public static class Strings
 
     /// <summary>The menu entry that unticks every item of the list or of a category.</summary>
     public static string UntickAll => Text("Untick everything", "Tout décocher");
-
-    /// <summary>The menu entry that renames the open list.</summary>
-    public static string RenameListMenu => Text("Rename the list", "Renommer la liste");
 
     /// <summary>The button that adds a category.</summary>
     public static string AddCategory => Text("Add a category", "Ajouter une catégorie");

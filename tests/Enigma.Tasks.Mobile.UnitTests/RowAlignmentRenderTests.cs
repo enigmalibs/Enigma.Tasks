@@ -42,7 +42,7 @@ public sealed class RowAlignmentRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            ChecklistPage page = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
+            ListPage page = Assert.IsType<ListPage>(shell.Stack.NavigationStack[^1]);
             CheckBox[] rows = [.. page.GetVisualDescendants().OfType<CheckBox>().Where(box => box.Classes.Contains("row") && box.IsEffectivelyVisible)];
 
             Assert.NotEmpty(rows);

@@ -112,13 +112,15 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
         (Window window, ShellView shell) = await ShowAsync(app);
         await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
         window.UpdateLayout();
-        CatalogsPage page = Assert.IsType<CatalogsPage>(shell.Stack.NavigationStack[^1]);
+        OverviewPage page = Assert.IsType<OverviewPage>(shell.Stack.NavigationStack[^1]);
         Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
 
         StackPanel bar = shell.GetVisualDescendants()
             .OfType<StackPanel>()
             .Single(panel => panel.Name == "CommandBar" && panel.IsEffectivelyVisible && panel.DataContext is CatalogsPageViewModel);
-        Assert.Equal(["Import catalogs", "New catalog", "Refresh"], bar.Children.OfType<Button>().Select(AutomationProperties.GetName));
+        Assert.Equal(
+            ["Import catalogs", "New catalog", "Refresh"],
+            bar.Children.OfType<Button>().Where(button => button.IsVisible).Select(AutomationProperties.GetName));
         Assert.Same(app.Get<CatalogsPageViewModel>().RefreshCommand, bar.Children.OfType<Button>().Last().Command);
 
         string? caption = FindCaption(page)?.Text;
@@ -169,7 +171,7 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
         window.Show();
         await app.Get<ShellViewModel>().InitializeAsync();
         window.UpdateLayout();
-        ListsPage page = Assert.IsType<ListsPage>(shell.Stack.NavigationStack[^1]);
+        OverviewPage page = Assert.IsType<OverviewPage>(shell.Stack.NavigationStack[^1]);
         Assert.Equal(Color.Parse(foreground), Assert.IsAssignableFrom<ISolidColorBrush>(page.Foreground).Color);
 
         TextBlock caption = Assert.IsType<TextBlock>(FindCaption(page));

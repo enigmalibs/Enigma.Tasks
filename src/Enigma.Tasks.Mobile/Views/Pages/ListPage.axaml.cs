@@ -4,18 +4,18 @@ using Avalonia.Controls;
 namespace Enigma.Tasks.Mobile.Views.Pages;
 
 /// <summary>
-/// The Catalogs page: every catalog on the phone.
+/// The open list, or the open catalog: its categories and their items.
 /// </summary>
-public partial class CatalogsPage : ContentPage
+public partial class ListPage : ContentPage
 {
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    public CatalogsPage() => InitializeComponent();
+    public ListPage() => InitializeComponent();
 
     /// <summary>
-    /// Hands the page's ViewModel to its command bar, which the navigation bar shows outside this
-    /// page's own tree — see <see cref="ListsPage"/>.
+    /// Hands the page's ViewModel to its command bar, which is shown inside the navigation bar's
+    /// template and so does not inherit the page's DataContext.
     /// </summary>
     /// <param name="e">The event data.</param>
     protected override void OnDataContextChanged(EventArgs e)

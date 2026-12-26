@@ -1,10 +1,8 @@
 using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
-using Avalonia.Headless;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -66,7 +64,7 @@ public sealed class CommandBarRenderTests(HeadlessAvaloniaFixture fixture)
             .OfType<ContentPresenter>()
             .Single(ancestor => ancestor.Name == "PART_TopCommandBar");
         Rect room = BoundsIn(window, presenter).Intersect(new Rect(window.ClientSize));
-        Button[] buttons = [.. bar.Children.OfType<Button>()];
+        Button[] buttons = [.. bar.Children.OfType<Button>().Where(button => button.IsVisible)];
 
         Assert.All(buttons, button => Assert.True(
             room.Contains(BoundsIn(window, button)),

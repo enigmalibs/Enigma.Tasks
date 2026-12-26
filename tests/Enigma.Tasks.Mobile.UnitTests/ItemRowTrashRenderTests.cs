@@ -6,14 +6,13 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Enigma.Tasks.Mobile.Navigation;
+using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
-using Enigma.Tasks.Core.Model;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -44,7 +43,7 @@ public sealed class ItemRowTrashRenderTests(HeadlessAvaloniaFixture fixture)
         fixture.RunAsync(async () =>
         {
             Window window = await OpenAsync(app);
-            ChecklistPage page = Page(window);
+            ListPage page = Page(window);
 
             ItemRow[] rows = VisibleRows(page);
             Assert.NotEmpty(rows);
@@ -151,13 +150,13 @@ public sealed class ItemRowTrashRenderTests(HeadlessAvaloniaFixture fixture)
         return window;
     }
 
-    private static ChecklistPage Page(Window window)
-        => Assert.IsType<ChecklistPage>(((ShellView)window.Content!).Stack.NavigationStack[^1]);
+    private static ListPage Page(Window window)
+        => Assert.IsType<ListPage>(((ShellView)window.Content!).Stack.NavigationStack[^1]);
 
     /// <summary>
     /// Every item row on screen — folded cards' rows are not — with its two buttons.
     /// </summary>
-    private static ItemRow[] VisibleRows(ChecklistPage page)
+    private static ItemRow[] VisibleRows(ListPage page)
         => [.. page.GetVisualDescendants()
             .OfType<CheckBox>()
             .Where(box => box.Classes.Contains("row") && box.IsEffectivelyVisible)

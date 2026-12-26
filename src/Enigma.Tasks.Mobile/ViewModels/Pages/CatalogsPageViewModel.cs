@@ -1,3 +1,4 @@
+using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -27,7 +28,22 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
         => Sync();
 
     /// <inheritdoc />
-    protected override string NewTitle => Strings.NewCatalog;
+    public override string Title => Strings.CatalogsHeader;
+
+    /// <inheritdoc />
+    public override PhosphorIcon Icon => PhosphorIcon.Books;
+
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.NoCatalogsTitle;
+
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.NoCatalogsHint;
+
+    /// <inheritdoc />
+    public override string NewLabel => Strings.NewCatalog;
+
+    /// <inheritdoc />
+    public override string ImportLabel => Strings.ImportCatalogs;
 
     /// <inheritdoc />
     protected override string RenameTitle => Strings.RenameCatalogTitle;

@@ -43,7 +43,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
 
             NavigationPage root = shell.Stack;
             Assert.Equal(ShellTab.Lists, shell.Tabs.SelectedTab);
-            Assert.IsType<ListsPage>(root.Content);
+            Assert.IsType<ListsPageViewModel>(Assert.IsType<OverviewPage>(root.Content).DataContext);
             Assert.Equal(1, root.StackDepth);
             Assert.Same(app.Get<ShellViewModel>(), shell.DataContext);
 
@@ -145,7 +145,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             window.UpdateLayout();
 
             Assert.Equal(2, root.StackDepth);
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(root.NavigationStack[^1]);
+            ListPage checklist = Assert.IsType<ListPage>(root.NavigationStack[^1]);
             Assert.Equal("Liste Judith", checklist.Header);
 
             window.Close();
@@ -171,7 +171,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            ChecklistPage page = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
+            ListPage page = Assert.IsType<ListPage>(shell.Stack.NavigationStack[^1]);
             ToggleButton toggle = shell.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "EditToggle");
 
             Assert.Contains(page.GetVisualDescendants().OfType<CheckBox>(), box => box.IsChecked == true);

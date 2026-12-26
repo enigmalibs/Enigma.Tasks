@@ -62,11 +62,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<RemoteDatabasePageViewModel>();
 
             services.AddTransient<ShellView>();
-            services.AddTransient<ListsPage>();
-            services.AddTransient<ChecklistPage>();
+            services.AddTransient<OverviewPage>();
+            services.AddTransient<ListPage>();
             services.AddTransient<SettingsPage>();
-            services.AddTransient<CatalogsPage>();
-            services.AddTransient<CatalogPage>();
             services.AddTransient<ChooseCatalogPage>();
             services.AddTransient<PickItemsPage>();
             services.AddTransient<RemoteDatabasePage>();

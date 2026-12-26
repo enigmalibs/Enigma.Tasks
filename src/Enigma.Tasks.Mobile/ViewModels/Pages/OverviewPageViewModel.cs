@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -64,6 +65,36 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     public ObservableCollection<CardViewModel> Cards { get; } = [];
 
     /// <summary>
+    /// Gets the page's header.
+    /// </summary>
+    public abstract string Title { get; }
+
+    /// <summary>
+    /// Gets the icon of the empty state.
+    /// </summary>
+    public abstract PhosphorIcon Icon { get; }
+
+    /// <summary>
+    /// Gets what the empty state says.
+    /// </summary>
+    public abstract string EmptyTitle { get; }
+
+    /// <summary>
+    /// Gets what the empty state explains.
+    /// </summary>
+    public abstract string EmptyHint { get; }
+
+    /// <summary>
+    /// Gets what the button that creates one is called, and the dialog that names it.
+    /// </summary>
+    public abstract string NewLabel { get; }
+
+    /// <summary>
+    /// Gets what the import button is called.
+    /// </summary>
+    public abstract string ImportLabel { get; }
+
+    /// <summary>
     /// Gets a value indicating whether there is nothing to show, which shows the empty state.
     /// </summary>
     public bool IsEmpty { get; private set => SetProperty(ref field, value); } = true;
@@ -72,6 +103,12 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// Gets the command that asks for a name, creates an empty one and opens it.
     /// </summary>
     public AsyncRelayCommand NewCommand { get; }
+
+    /// <summary>
+    /// Gets the command that builds a new list from the items picked in a catalog; <see langword="null"/> for
+    /// the catalogs, which start from nothing.
+    /// </summary>
+    public virtual AsyncRelayCommand? NewListFromCatalogCommand => null;
 
     /// <summary>
     /// Gets the command that imports the files picked in the system picker, exported by Enigma.Tasks or by
@@ -83,11 +120,6 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// Gets the command that reads everything again from the database, as somebody else may have left it.
     /// </summary>
     public AsyncRelayCommand RefreshCommand { get; }
-
-    /// <summary>
-    /// Gets what the dialog that names a new one is called.
-    /// </summary>
-    protected abstract string NewTitle { get; }
 
     /// <summary>
     /// Gets what the dialog that renames one is called.
@@ -249,7 +281,7 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
 
     private async Task OnNewAsync()
     {
-        string? name = await _dialogs.PromptAsync(NewTitle, null, Strings.Create, NamePlaceholder);
+        string? name = await _dialogs.PromptAsync(NewLabel, null, Strings.Create, NamePlaceholder);
 
         if (name is null || await _actions.CreateAsync(name) is not { } entry)
         {

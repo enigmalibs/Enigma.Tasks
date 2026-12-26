@@ -138,10 +138,10 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.IsType<SettingsPage>(Shown(shell));
 
             Tap(window, ShellTab.Catalogs);
-            Assert.IsType<CatalogsPage>(Shown(shell));
+            Assert.IsType<CatalogsPageViewModel>(Assert.IsType<OverviewPage>(Shown(shell)).DataContext);
 
             Tap(window, ShellTab.Lists);
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(Shown(shell));
+            ListPage checklist = Assert.IsType<ListPage>(Shown(shell));
             Assert.Equal("Liste Judith", checklist.Header);
             Assert.True(checklist.IsEffectivelyVisible);
 
@@ -163,7 +163,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             Tap(window, ShellTab.Lists);
             await SettleAsync(window, shell);
 
-            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ListsPageViewModel>(shell);
 
             window.Close();
         });
@@ -222,7 +222,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.IsType<SettingsPage>(Shown(shell));
 
             Assert.True(await BackAsync(window, shell));
-            Assert.IsType<ListsPage>(Shown(shell));
+            Assert.IsType<ListsPageViewModel>(Assert.IsType<OverviewPage>(Shown(shell)).DataContext);
 
             // Not handled: Android closes the application.
             Assert.False(await BackAsync(window, shell));
@@ -256,9 +256,9 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             Assert.IsType<SettingsPage>(Shown(shell));
             Tap(window, ShellTab.Lists);
-            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ListsPageViewModel>(shell);
             Tap(window, ShellTab.Catalogs);
-            Assert.True(Assert.IsType<CatalogsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<CatalogsPageViewModel>(shell);
 
             window.Close();
         });
@@ -283,7 +283,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             await navigation.GoBackAsync(ShellTab.Settings);
 
-            Assert.IsType<ChecklistPage>(Shown(shell));
+            Assert.IsType<ChecklistPageViewModel>(Assert.IsType<ListPage>(Shown(shell)).DataContext);
             Tap(window, ShellTab.Settings);
             Assert.True(Assert.IsType<SettingsPage>(Shown(shell)).IsEffectivelyVisible);
 
@@ -313,9 +313,9 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             Assert.False(lists.IsNavigating);
             Tap(window, ShellTab.Lists);
-            Assert.True(Assert.IsType<ChecklistPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ChecklistPageViewModel>(shell);
             await app.Get<INavigationService>().GoBackAsync(ShellTab.Lists);
-            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ListsPageViewModel>(shell);
 
             window.Close();
         });
@@ -352,6 +352,14 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     private static TabItem[] Tabs(Window window) => [.. window.GetVisualDescendants().OfType<TabItem>()];
+
+    private static void AssertShown<TViewModel>(ShellView shell)
+    {
+        Page page = Shown(shell);
+
+        Assert.IsType<TViewModel>(page.DataContext);
+        Assert.True(page.IsEffectivelyVisible);
+    }
 
     private static Page Shown(ShellView shell) => shell.Stack.NavigationStack[^1];
 

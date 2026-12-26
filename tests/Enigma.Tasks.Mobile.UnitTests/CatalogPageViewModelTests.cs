@@ -28,7 +28,7 @@ public sealed class CatalogPageViewModelTests
         Assert.True(page.IsEditing);
         Assert.True(page.HasCategories);
         Assert.Equal(["Papers", "Clothes"], page.Categories.Select(card => card.Name));
-        Assert.Equal([1, 2], page.Categories.Select(card => card.ItemCount));
+        Assert.Equal(["1", "2"], page.Categories.Select(card => card.DetailText));
         Assert.Equal(["Socks", "Shirts"], page.Categories[1].Items.Select(row => row.Text));
     }
 
@@ -78,7 +78,7 @@ public sealed class CatalogPageViewModelTests
 
         Assert.Equal(["Socks", "Shirts", "Jumper"], clothes.Items.Select(row => row.Text));
         Assert.False(clothes.Items[^1].Item.Done);
-        Assert.Equal(3, clothes.ItemCount);
+        Assert.Equal("3", clothes.DetailText);
     }
 
     [Fact]

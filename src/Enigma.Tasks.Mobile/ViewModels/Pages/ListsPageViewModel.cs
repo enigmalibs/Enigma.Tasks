@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -34,13 +35,26 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
         Sync();
     }
 
-    /// <summary>
-    /// Gets the command that builds a new list from the items picked in a catalog.
-    /// </summary>
-    public AsyncRelayCommand NewListFromCatalogCommand { get; }
+    /// <inheritdoc />
+    public override string Title => Strings.ListsHeader;
 
     /// <inheritdoc />
-    protected override string NewTitle => Strings.NewList;
+    public override PhosphorIcon Icon => PhosphorIcon.ListChecks;
+
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.NoListsTitle;
+
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.NoListsHint;
+
+    /// <inheritdoc />
+    public override string NewLabel => Strings.NewList;
+
+    /// <inheritdoc />
+    public override string ImportLabel => Strings.Import;
+
+    /// <inheritdoc />
+    public override AsyncRelayCommand NewListFromCatalogCommand { get; }
 
     /// <inheritdoc />
     protected override string RenameTitle => Strings.RenameListTitle;

@@ -83,10 +83,23 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
     /// </summary>
     public string Title { get; private set => SetProperty(ref field, value); } = string.Empty;
 
-    /// <summary>
-    /// Gets a value indicating whether the items can be ticked: those of a list, not those of a catalog.
-    /// </summary>
+    /// <inheritdoc />
     public abstract bool CanTick { get; }
+
+    /// <summary>
+    /// Gets what the entry that renames is called, and the dialog it opens.
+    /// </summary>
+    public abstract string RenameLabel { get; }
+
+    /// <summary>
+    /// Gets what the empty state says.
+    /// </summary>
+    public abstract string EmptyTitle { get; }
+
+    /// <summary>
+    /// Gets what the empty state explains.
+    /// </summary>
+    public abstract string EmptyHint { get; }
 
     /// <summary>
     /// Gets the whole list's progress as text — "80 / 94".
@@ -167,12 +180,7 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
     public IDialogService Dialogs { get; }
 
     /// <summary>
-    /// Gets what the dialog that renames is called.
-    /// </summary>
-    protected abstract string RenameTitle { get; }
-
-    /// <summary>
-    /// Gets what the empty box of that dialog says.
+    /// Gets what the empty box of the dialog that renames says.
     /// </summary>
     protected abstract string NamePlaceholder { get; }
 
@@ -281,7 +289,7 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
 
     private Task OnRenameAsync() => WithOpenedAsync(async entry =>
     {
-        string? name = await Dialogs.PromptAsync(RenameTitle, entry.List.Name, Strings.Rename, NamePlaceholder);
+        string? name = await Dialogs.PromptAsync(RenameLabel, entry.List.Name, Strings.Rename, NamePlaceholder);
 
         if (name is not null)
         {
