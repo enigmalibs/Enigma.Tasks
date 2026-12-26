@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
@@ -85,6 +86,48 @@ public sealed class SaveSchedulerTests
         Assert.Contains("b: Essai", _writer.Saved);
     }
 
+    /// <summary>
+    /// One is made at every change: none may be left to the garbage collector.
+    /// </summary>
+    [Theory(Timeout = 30_000)]
+    [InlineData("replaced")]
+    [InlineData("flushed")]
+    [InlineData("elapsed")]
+    [InlineData("discarded")]
+    public async Task HoweverTheWaitEnds_ItsSourceIsReleased(string ending)
+    {
+        using SaveScheduler scheduler = new(_writer, Delay, _time);
+        scheduler.Schedule(Entry("a"));
+        CancellationTokenSource source = Assert.IsType<CancellationTokenSource>(scheduler.DelayOf("a"));
+        Assert.False(IsReleased(source));
+
+        switch (ending)
+        {
+            case "replaced":
+                scheduler.Schedule(Entry("a"));
+                break;
+
+            case "flushed":
+                await scheduler.FlushAsync(TestContext.Current.CancellationToken);
+                break;
+
+            case "elapsed":
+                _time.Advance(Delay);
+                break;
+
+            default:
+                scheduler.Dispose();
+                break;
+        }
+
+        while (!IsReleased(source))
+        {
+            await Task.Delay(1, TestContext.Current.CancellationToken);
+        }
+
+        Assert.NotSame(source, scheduler.DelayOf("a"));
+    }
+
     [Fact]
     public async Task FlushAsync_WithNothingWaiting_DoesNothing()
     {
@@ -147,4 +190,18 @@ public sealed class SaveSchedulerTests
     }
 
     private static WorkspaceEntry Entry(string id) => new(id, new TaskList("Essai"));
+
+    private static bool IsReleased(CancellationTokenSource source)
+    {
+        try
+        {
+            _ = source.Token;
+
+            return false;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
+    }
 }

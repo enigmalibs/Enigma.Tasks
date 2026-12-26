@@ -79,6 +79,19 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     }
 
     /// <summary>
+    /// Finds what would cut short the wait of a list, for the tests to see that it is released.
+    /// </summary>
+    /// <param name="id">The list.</param>
+    /// <returns>Its source, or <see langword="null"/> when nothing waits.</returns>
+    internal CancellationTokenSource? DelayOf(string id)
+    {
+        lock (_gate)
+        {
+            return _pending.GetValueOrDefault(id)?.Cancellation;
+        }
+    }
+
+    /// <summary>
     /// Notes that a list changed and should be written shortly.
     /// </summary>
     /// <param name="entry">The list that changed.</param>
@@ -155,13 +168,16 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             foreach (Pending pending in _pending.Values)
             {
                 pending.Cancellation.Cancel();
-                pending.Cancellation.Dispose();
             }
 
             _pending.Clear();
         }
     }
 
+    /// <summary>
+    /// Waits for the changes to stop, then writes the list unless something else took care of it. Owns the source of
+    /// the wait, which the others only cancel.
+    /// </summary>
     private async Task WaitThenWriteAsync(Pending pending)
     {
         try
@@ -173,18 +189,24 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
         catch (OperationCanceledException)
         {
             // Replaced by a later change, or flushed already.
-            return;
         }
 
         lock (_gate)
         {
-            if (!_pending.TryGetValue(pending.Entry.Id, out Pending? current) || current != pending)
+            try
             {
-                return;
+                if (_pending.TryGetValue(pending.Entry.Id, out Pending? current) && current == pending)
+                {
+                    _pending.Remove(pending.Entry.Id);
+                    Enqueue(pending.Entry, CancellationToken.None);
+                }
             }
-
-            _pending.Remove(pending.Entry.Id);
-            Enqueue(pending.Entry, CancellationToken.None);
+            finally
+            {
+                // Here and nowhere else, whatever ended the wait. The others cancel it while they hold the gate, and
+                // forget it before they let go: none can be left with a source that is gone.
+                pending.Cancellation.Dispose();
+            }
         }
     }
 

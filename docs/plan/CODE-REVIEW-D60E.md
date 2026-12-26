@@ -454,7 +454,7 @@ Acceptance:
 
 ## PHASE26 — [Low] Dispose the save timers
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase26-save-timers`
 **Finding:** EXC-05
