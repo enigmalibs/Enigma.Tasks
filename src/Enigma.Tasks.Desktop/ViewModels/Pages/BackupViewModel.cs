@@ -7,6 +7,7 @@ using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;

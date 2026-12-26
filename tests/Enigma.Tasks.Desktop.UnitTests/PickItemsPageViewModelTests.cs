@@ -6,16 +6,16 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Enigma.Tasks.Desktop.Navigation;
-using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
-using Enigma.Tasks.Desktop.ViewModels.Pages;
-using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Desktop.Views.Pages;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -367,7 +367,7 @@ public sealed class PickItemsPageViewModelTests
         {
             WorkspaceEntry entry = await App.Store.ImportTextAsync(json);
             App.Lists.Track(entry);
-            await App.Lists.OpenAsync(entry);
+            App.Lists.Open(entry);
 
             return entry;
         }

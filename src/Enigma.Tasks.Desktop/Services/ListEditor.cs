@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.Services;
 

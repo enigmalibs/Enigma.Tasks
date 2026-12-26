@@ -1,9 +1,9 @@
 using System;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -24,7 +24,7 @@ public sealed class CatalogCardViewModel : ViewModelBase
 
         Entry = entry;
 
-        OpenCommand = new AsyncRelayCommand(() => page.OpenAsync(this));
+        OpenCommand = new RelayCommand(() => page.Open(this));
         NewListCommand = new RelayCommand(() => page.StartList(this));
         RenameCommand = new AsyncRelayCommand(() => page.RenameAsync(this));
         DuplicateCommand = new AsyncRelayCommand(() => page.DuplicateAsync(this));
@@ -61,7 +61,7 @@ public sealed class CatalogCardViewModel : ViewModelBase
     public string DeleteLabel => IsOwner ? Strings.Delete : Strings.Leave;
 
     /// <summary>Gets the command that opens the catalog to edit it.</summary>
-    public AsyncRelayCommand OpenCommand { get; }
+    public RelayCommand OpenCommand { get; }
 
     /// <summary>Gets the command that picks a new list's items in the catalog.</summary>
     public RelayCommand NewListCommand { get; }

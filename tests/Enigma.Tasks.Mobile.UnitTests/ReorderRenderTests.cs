@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Navigation;
-using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;

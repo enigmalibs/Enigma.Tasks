@@ -4,11 +4,12 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -189,7 +190,7 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
             // The editor works on the open list, and a file dropped on the window may have opened another.
             if (!ReferenceEquals(_lists.Current, target))
             {
-                await _lists.OpenAsync(target);
+                _lists.Open(target);
             }
 
             _editor.AddFromCatalog(catalog.List, picked);

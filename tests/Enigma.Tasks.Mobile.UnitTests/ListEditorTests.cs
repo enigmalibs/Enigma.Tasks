@@ -1,9 +1,9 @@
-using System.Linq;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Workspace;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;

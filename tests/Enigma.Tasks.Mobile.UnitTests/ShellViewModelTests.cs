@@ -5,13 +5,14 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
-using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

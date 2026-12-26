@@ -83,6 +83,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();
             services.AddSingleton<IRemoteDatabaseService, RemoteDatabaseService>();
 
+            services.AddSingleton<IActiveListService, ActiveListService>();
+            services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<BackgroundTasks>();
             services.AddSingleton<LastResort>();
 

@@ -4,12 +4,13 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.Tasks.Mobile.Resources;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Mobile.Resources;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.Services;
@@ -160,7 +161,7 @@ public class ListActions : IListActions
         }
         catch (ListChangedElsewhereException exception)
         {
-            _notifications.Show(await _lists.ReloadAfterAsync(exception, cancellationToken));
+            _notifications.Show(await _lists.ReloadAfterAsync(exception, _logger, cancellationToken));
 
             return false;
         }

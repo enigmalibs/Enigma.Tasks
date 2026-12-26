@@ -1,6 +1,5 @@
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Diagnostics;
-using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.Navigation;
@@ -59,13 +58,14 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(provider => DesktopSecretStore.Create(
                 provider.GetRequiredService<DataLocation>(),
                 provider.GetRequiredService<ICommandRunner>()));
-            services.AddSingleton<IActiveListService, ActiveListService>();
+
+            // In the place of the Core's, which opens nothing by itself.
+            services.AddSingleton<IActiveListService, LastListService>();
+
             services.AddSingleton<IShellNavigation, ShellNavigation>();
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();
             services.AddSingleton<IListEditor, ListEditor>();
-            services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
-            services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<IPickSession, PickSession>();

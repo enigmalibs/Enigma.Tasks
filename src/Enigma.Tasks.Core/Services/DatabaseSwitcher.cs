@@ -1,14 +1,15 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Settings;
 using Microsoft.Extensions.Logging;
 
-namespace Enigma.Tasks.Desktop.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
-/// Default <see cref="IDatabaseSwitcher"/>, over the setting and the two services the pages observe.
+/// Default <see cref="IDatabaseSwitcher"/>, over the setting and the two services the pages observe. Every
+/// await comes back to the caller's thread, which is the UI's.
 /// </summary>
 public sealed class DatabaseSwitcher : IDatabaseSwitcher
 {
@@ -16,6 +17,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     private readonly IActiveListService _lists;
     private readonly IActiveCatalogService _catalogs;
     private readonly ILogger<DatabaseSwitcher> _logger;
+    private readonly IOpenPages? _pages;
 
     /// <summary>
     /// Initialises a new instance.
@@ -24,11 +26,13 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     /// <param name="lists">The lists.</param>
     /// <param name="catalogs">The catalogs.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
+    /// <param name="pages">Leaves the pages opened on the other database; an application may have none.</param>
     public DatabaseSwitcher(
         ISettingsService settings,
         IActiveListService lists,
         IActiveCatalogService catalogs,
-        ILogger<DatabaseSwitcher> logger)
+        ILogger<DatabaseSwitcher> logger,
+        IOpenPages? pages = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(lists);
@@ -36,9 +40,10 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
         ArgumentNullException.ThrowIfNull(logger);
 
         _settings = settings;
-        _logger = logger;
         _lists = lists;
         _catalogs = catalogs;
+        _logger = logger;
+        _pages = pages;
     }
 
     /// <inheritdoc />
@@ -47,8 +52,8 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     /// <inheritdoc />
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
-        await _lists.FlushAsync(cancellationToken);
-        await _catalogs.FlushAsync(cancellationToken);
+        await _lists.FlushAsync(cancellationToken).ConfigureAwait(true);
+        await _catalogs.FlushAsync(cancellationToken).ConfigureAwait(true);
     }
 
     /// <inheritdoc />
@@ -56,11 +61,16 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     {
         Clear();
 
+        if (_pages is not null)
+        {
+            await _pages.LeaveAsync().ConfigureAwait(true);
+        }
+
         try
         {
             // Not a plain reload: a list made while a slow server answers would be missing from it.
-            await _lists.RefreshAsync(cancellationToken);
-            await _catalogs.RefreshAsync(cancellationToken);
+            await _lists.RefreshAsync(cancellationToken).ConfigureAwait(true);
+            await _catalogs.RefreshAsync(cancellationToken).ConfigureAwait(true);
 
             return null;
         }
@@ -86,13 +96,13 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
         // Emptied before anything is awaited. A list that stayed on screen could still be changed, and the
         // change would be saved to the database it does not come from.
         Clear();
-        await FlushAsync(cancellationToken);
+        await FlushAsync(cancellationToken).ConfigureAwait(true);
 
         string? notRemembered = null;
 
         try
         {
-            await _settings.UpdateAsync(settings => settings with { Database = kind }, cancellationToken);
+            await _settings.UpdateAsync(settings => settings with { Database = kind }, cancellationToken).ConfigureAwait(true);
         }
         catch (Exception exception) when (exception.IsExpected)
         {
@@ -101,7 +111,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
             notRemembered = exception.Message;
         }
 
-        return await ReloadAsync(cancellationToken) ?? notRemembered;
+        return await ReloadAsync(cancellationToken).ConfigureAwait(true) ?? notRemembered;
     }
 
     private void Clear()

@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 
-namespace Enigma.Tasks.Desktop.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
 /// Moves the whole application from one database to the other: what was typed is saved where it was typed,

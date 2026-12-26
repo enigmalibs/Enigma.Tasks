@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.Services;

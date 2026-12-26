@@ -5,15 +5,15 @@ using System.Linq;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Core.Storage;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -588,7 +588,7 @@ public sealed class ListsPageViewModelTests
             await context.Page.NewListCommand.ExecuteAsync(null);
 
             ListCardViewModel judith = context.Page.Cards.Single(card => card.Name == "Liste Judith");
-            await judith.OpenCommand.ExecuteAsync(null);
+            judith.OpenCommand.Execute(null);
 
             Assert.True(judith.IsOpen);
             Assert.False(context.Page.Cards.Single(card => card.Name == "New list").IsOpen);

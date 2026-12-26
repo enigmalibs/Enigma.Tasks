@@ -3,12 +3,13 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -92,12 +93,11 @@ public sealed class CatalogsPageViewModel : PageViewModelBase
     /// Opens a catalog in the editor.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the catalog is open.</returns>
-    public Task OpenAsync(CatalogCardViewModel card)
+    public void Open(CatalogCardViewModel card)
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        return _catalogs.OpenAsync(card.Entry);
+        _catalogs.Open(card.Entry);
     }
 
     /// <summary>

@@ -5,13 +5,13 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Core.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.ViewModels;
@@ -184,7 +184,7 @@ public sealed class ShellViewModel : ObservableObject
         }
 
         bool wasOpen = source.Current is not null;
-        Notifications.Show(await source.ReloadAfterAsync(refusal));
+        Notifications.Show(await source.ReloadAfterAsync(refusal, _logger));
         await LeaveWhatIsGoneAsync(source, wasOpen);
     }
 

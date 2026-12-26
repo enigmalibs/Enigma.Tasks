@@ -3,9 +3,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.Services;

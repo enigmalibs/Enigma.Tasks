@@ -6,10 +6,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Mobile.Resources;
-using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Mobile.Resources;
+using Enigma.Tasks.Mobile.Services;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 

@@ -8,15 +8,15 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Workspace;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -126,9 +126,10 @@ public sealed class CatalogsPageViewModelTests
             Assert.Equal("Papers", Assert.Single(stored.Categories).Name);
             Assert.Equal(["Tickets", "Passport"], stored.Categories[0].Items.Select(item => item.Text));
 
+            editor.BackCommand.Execute(null);
             await context.App.Catalogs.ReloadAsync();
             Assert.True(context.Page.IsBrowsing);
-            await Assert.Single(context.Page.Cards).OpenCommand.ExecuteAsync(null);
+            Assert.Single(context.Page.Cards).OpenCommand.Execute(null);
             Assert.True(Assert.Single(editor.Categories).IsCollapsed);
         });
     }
@@ -140,11 +141,11 @@ public sealed class CatalogsPageViewModelTests
         {
             WorkspaceEntry list = await context.App.Store.CreateAsync("Rome");
             context.App.Lists.Track(list);
-            await context.App.Lists.OpenAsync(list);
+            context.App.Lists.Open(list);
             await context.Page.NewCatalogCommand.ExecuteAsync(null);
 
             Assert.True(context.Page.Editor.CanGoBack);
-            await context.Page.Editor.BackCommand.ExecuteAsync(null);
+            context.Page.Editor.BackCommand.Execute(null);
 
             Assert.True(context.Page.IsBrowsing);
             Assert.Single(context.Page.Cards);
@@ -159,7 +160,7 @@ public sealed class CatalogsPageViewModelTests
         Run(async context =>
         {
             await ImportJudithAsync(context);
-            await context.Page.Editor.BackCommand.ExecuteAsync(null);
+            context.Page.Editor.BackCommand.Execute(null);
 
             context.Dialogs.Respond = dialog =>
             {
@@ -369,7 +370,7 @@ public sealed class CatalogsPageViewModelTests
         {
             await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
             await bob.Page.RefreshCommand.ExecuteAsync(null);
-            await Assert.Single(bob.Page.Cards).OpenCommand.ExecuteAsync(null);
+            Assert.Single(bob.Page.Cards).OpenCommand.Execute(null);
             Assert.True(bob.Page.IsOpen);
 
             anna.Dialogs.Respond = _ => DialogResult.Primary;

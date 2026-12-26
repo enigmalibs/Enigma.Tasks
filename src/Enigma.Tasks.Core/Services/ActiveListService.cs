@@ -5,15 +5,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Core.Services;
 
-namespace Enigma.Tasks.Mobile.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
 /// Default <see cref="IActiveListService"/>, over the workspace store and the save scheduler.
 /// </summary>
 /// <remarks>
-/// Not sealed so <see cref="ActiveCatalogService"/> can keep the catalogs with the very same code.
+/// Not sealed: <see cref="ActiveCatalogService"/> keeps the catalogs with the very same code, and an
+/// application says what it opens by itself. Every await comes back to the caller's thread, which is the UI's.
 /// </remarks>
 public class ActiveListService : IActiveListService
 {
@@ -72,7 +72,7 @@ public class ActiveListService : IActiveListService
     /// <inheritdoc />
     public async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
-        Replace(await _store.LoadAsync(cancellationToken));
+        Replace(await _store.LoadAsync(cancellationToken).ConfigureAwait(true));
     }
 
     /// <inheritdoc />
@@ -84,8 +84,8 @@ public class ActiveListService : IActiveListService
         do
         {
             changes = _changes;
-            await FlushAsync(cancellationToken);
-            entries = await _store.LoadAsync(cancellationToken);
+            await FlushAsync(cancellationToken).ConfigureAwait(true);
+            entries = await _store.LoadAsync(cancellationToken).ConfigureAwait(true);
         }
         while (changes != _changes);
 
@@ -113,6 +113,11 @@ public class ActiveListService : IActiveListService
 
         Current = entry;
         CurrentChanged?.Invoke(this, EventArgs.Empty);
+
+        if (entry is not null)
+        {
+            OnOpened(entry);
+        }
     }
 
     /// <inheritdoc />
@@ -144,7 +149,7 @@ public class ActiveListService : IActiveListService
 
         if (ReferenceEquals(entry, Current))
         {
-            Open(null);
+            Open(ChooseNext());
         }
     }
 
@@ -192,6 +197,20 @@ public class ActiveListService : IActiveListService
         => _scheduler.FlushAsync(cancellationToken);
 
     /// <summary>
+    /// Says what is opened when nothing is, or when the open list is gone.
+    /// </summary>
+    /// <returns>The list, or <see langword="null"/>, the default, to open none.</returns>
+    protected virtual WorkspaceEntry? ChooseNext() => null;
+
+    /// <summary>
+    /// Called once a list is open.
+    /// </summary>
+    /// <param name="entry">Which one.</param>
+    protected virtual void OnOpened(WorkspaceEntry entry)
+    {
+    }
+
+    /// <summary>
     /// Puts what the store read in the place of what was known, keeping the entries that did not change.
     /// </summary>
     /// <param name="read">What the store read.</param>
@@ -205,8 +224,8 @@ public class ActiveListService : IActiveListService
         Sort();
         EntriesChanged?.Invoke(this, EventArgs.Empty);
 
-        // The page showing the open list gets the entry that took its place, or nothing when the list is gone.
-        Open(Find(Current?.Id));
+        // The page showing the open list gets the entry that took its place.
+        Open(Find(Current?.Id) ?? ChooseNext());
     }
 
     /// <summary>

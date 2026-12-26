@@ -205,7 +205,7 @@ Acceptance:
 
 ## PHASE08 — [Medium] One active-list service
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase08-active-lists`
 **Finding:** SOLID-01, second part

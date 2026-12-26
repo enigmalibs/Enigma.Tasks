@@ -57,9 +57,6 @@ public static class Strings
         "\"{0}\" could not be saved: {1}",
         "« {0} » n’a pas pu être enregistré : {1}");
 
-    /// <summary>The message shown once the lists were read again after a refused save; {0} is why it was refused, as a sentence.</summary>
-    public static string ChangedElsewhere => Text("{0} The lists were read again.", "{0} Les listes ont été relues.");
-
     /// <summary>The button of the Lists and Catalogs pages that reads them again from the database.</summary>
     public static string Refresh => Text("Refresh", "Actualiser");
 

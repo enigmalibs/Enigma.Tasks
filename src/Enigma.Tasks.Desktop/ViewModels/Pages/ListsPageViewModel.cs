@@ -1,15 +1,15 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -112,12 +112,11 @@ public sealed class ListsPageViewModel : PageViewModelBase
     /// Opens a list and shows it.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the list is open.</returns>
-    public async Task OpenAsync(ListCardViewModel card)
+    public void Open(ListCardViewModel card)
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        await _lists.OpenAsync(card.Entry);
+        _lists.Open(card.Entry);
         _shell.GoTo(ShellPage.Checklist);
     }
 

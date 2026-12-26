@@ -1,9 +1,8 @@
 using System;
-using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
-namespace Enigma.Tasks.Mobile.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
 /// Default <see cref="IActiveCatalogService"/>: the lists' service over the catalog store, with a

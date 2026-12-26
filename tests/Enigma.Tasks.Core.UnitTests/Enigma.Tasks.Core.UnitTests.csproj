@@ -7,6 +7,8 @@
     <RootNamespace>Enigma.Tasks.Core.UnitTests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The container the shared registrations are resolved from. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>

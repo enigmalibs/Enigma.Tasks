@@ -1,9 +1,9 @@
 using System;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -28,7 +28,7 @@ public sealed class ListCardViewModel : ViewModelBase
         Entry = entry;
         _page = page;
 
-        OpenCommand = new AsyncRelayCommand(() => _page.OpenAsync(this));
+        OpenCommand = new RelayCommand(() => _page.Open(this));
         DuplicateCommand = new AsyncRelayCommand(() => _page.DuplicateAsync(this));
         SaveAsCatalogCommand = new AsyncRelayCommand(() => _page.SaveAsCatalogAsync(this));
         RenameCommand = new AsyncRelayCommand(() => _page.RenameAsync(this));
@@ -104,7 +104,7 @@ public sealed class ListCardViewModel : ViewModelBase
     public string DeleteLabel => IsOwner ? Strings.Delete : Strings.Leave;
 
     /// <summary>Gets the command that opens this list.</summary>
-    public AsyncRelayCommand OpenCommand { get; }
+    public RelayCommand OpenCommand { get; }
 
     /// <summary>Gets the command that copies this list.</summary>
     public AsyncRelayCommand DuplicateCommand { get; }

@@ -1,5 +1,6 @@
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 
 namespace Enigma.Tasks.Desktop.Services;
 

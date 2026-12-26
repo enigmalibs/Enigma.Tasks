@@ -8,13 +8,13 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Diagnostics;
-using Enigma.Tasks.Desktop.Navigation;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.ViewModels;
@@ -249,7 +249,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         if (e.Exception is ListChangedElsewhereException refusal && sender is IActiveListService source)
         {
-            string message = await source.ReloadAfterAsync(refusal);
+            string message = await source.ReloadAfterAsync(refusal, _logger);
             _infoBar.Announce(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
 
             return;

@@ -5,13 +5,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -169,7 +169,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <summary>
     /// Gets the command that leaves the page, where there is somewhere to go back to.
     /// </summary>
-    public virtual AsyncRelayCommand? BackCommand => null;
+    public virtual RelayCommand? BackCommand => null;
 
     /// <summary>
     /// Gets a value indicating whether the page shows a back button.

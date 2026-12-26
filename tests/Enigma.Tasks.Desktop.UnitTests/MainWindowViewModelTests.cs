@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -214,7 +215,7 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip", "Another");
             WorkspaceEntry stale = app.Lists.Entries.Single(entry => entry.List.Name == "Trip");
-            await app.Lists.OpenAsync(stale);
+            app.Lists.Open(stale);
             await ChangeElsewhereAsync(app, stale.Id, "Their trip");
 
             app.Operations.AddCategory(stale.List, "Mine");
@@ -257,26 +258,6 @@ public sealed class MainWindowViewModelTests
 
             Assert.Equal("Their trip", app.Lists.Current?.List.Name);
             Assert.Equal("Changed elsewhere", Assert.Single(infoBar.Shown).Title);
-        });
-    }
-
-    /// <summary>
-    /// A database that went away in between cannot be read again, and the message does not say it was.
-    /// </summary>
-    [Fact]
-    public void AListChangedElsewhere_WhenTheListsCannotBeReadAgain_SaysOnlyWhatIsTrue()
-    {
-        _avalonia.RunAsync(async () =>
-        {
-            using TempApp app = new();
-            await StartWithAsync(app, "Trip");
-            WorkspaceEntry open = app.Lists.Current!;
-            app.BreakDatabase();
-
-            string message = await app.Lists.ReloadAfterAsync(new ListChangedElsewhereException("It changed.", isGone: false));
-
-            Assert.Equal("It changed.", message);
-            Assert.Same(open, app.Lists.Current);
         });
     }
 

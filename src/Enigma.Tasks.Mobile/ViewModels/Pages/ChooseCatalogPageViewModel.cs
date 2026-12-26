@@ -3,9 +3,10 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 

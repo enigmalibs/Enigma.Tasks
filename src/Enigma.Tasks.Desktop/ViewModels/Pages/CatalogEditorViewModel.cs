@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -29,7 +29,7 @@ public sealed class CatalogEditorViewModel : ChecklistPageViewModel
         ICatalogActions actions,
         BackgroundTasks background)
         : base(catalogs, settings, editor, dialogs, actions, background, canTick: false)
-        => BackCommand = new AsyncRelayCommand(() => catalogs.OpenAsync(null));
+        => BackCommand = new RelayCommand(() => catalogs.Open(null));
 
     /// <inheritdoc />
     public override string RenameLabel => Strings.RenameCatalog;
@@ -38,5 +38,5 @@ public sealed class CatalogEditorViewModel : ChecklistPageViewModel
     public override string EmptyTitle => Strings.EmptyCatalogTitle;
 
     /// <inheritdoc />
-    public override AsyncRelayCommand BackCommand { get; }
+    public override RelayCommand BackCommand { get; }
 }

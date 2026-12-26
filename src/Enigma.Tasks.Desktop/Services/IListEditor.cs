@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 
 namespace Enigma.Tasks.Desktop.Services;
 

@@ -6,11 +6,12 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Diagnostics;
-using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.Services;
@@ -67,8 +68,7 @@ public class ListActions : IListActions
         CancellationToken cancellationToken = default)
         => await StoreAsync(
             () => _store.CreateAsync(name ?? Strings.NewListName, cancellationToken),
-            open: true,
-            cancellationToken);
+            open: true);
 
     /// <inheritdoc />
     public async Task<WorkspaceEntry?> AddAsync(
@@ -78,7 +78,7 @@ public class ListActions : IListActions
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        return await StoreAsync(() => _store.AddAsync(list, cancellationToken), open, cancellationToken);
+        return await StoreAsync(() => _store.AddAsync(list, cancellationToken), open);
     }
 
     /// <inheritdoc />
@@ -96,7 +96,7 @@ public class ListActions : IListActions
         try
         {
             WorkspaceEntry entry = await _store.ImportTextAsync(text, cancellationToken);
-            await AdoptAsync(entry, cancellationToken);
+            Adopt(entry);
             Report(Strings.DoneTitle, ImportedMessage(entry), InfoBarSeverity.Success);
 
             return entry;
@@ -139,7 +139,7 @@ public class ListActions : IListActions
 
         if (last is not null)
         {
-            await _lists.OpenAsync(last, cancellationToken);
+            _lists.Open(last);
         }
 
         return added;
@@ -188,15 +188,15 @@ public class ListActions : IListActions
             // Reopened, so that whatever shows the open list's name reads it again.
             if (ReferenceEquals(_lists.Current, entry))
             {
-                await _lists.OpenAsync(null, cancellationToken);
-                await _lists.OpenAsync(entry, cancellationToken);
+                _lists.Open(null);
+                _lists.Open(entry);
             }
 
             return true;
         }
         catch (ListChangedElsewhereException exception)
         {
-            string message = await _lists.ReloadAfterAsync(exception, cancellationToken);
+            string message = await _lists.ReloadAfterAsync(exception, _logger, cancellationToken);
             Report(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
 
             return false;
@@ -230,13 +230,7 @@ public class ListActions : IListActions
             return false;
         }
 
-        bool wasOpen = ReferenceEquals(_lists.Current, entry);
         _lists.Forget(entry);
-
-        if (wasOpen)
-        {
-            await _lists.OpenAsync(_lists.Entries.Count > 0 ? _lists.Entries[0] : null, cancellationToken);
-        }
 
         Report(
             Strings.DoneTitle,
@@ -371,7 +365,7 @@ public class ListActions : IListActions
         try
         {
             WorkspaceEntry entry = await _store.ImportAsync(path, cancellationToken);
-            await AdoptAsync(entry, cancellationToken);
+            Adopt(entry);
 
             if (report)
             {
@@ -392,10 +386,7 @@ public class ListActions : IListActions
         }
     }
 
-    private async Task<WorkspaceEntry?> StoreAsync(
-        Func<Task<WorkspaceEntry>> store,
-        bool open,
-        CancellationToken cancellationToken)
+    private async Task<WorkspaceEntry?> StoreAsync(Func<Task<WorkspaceEntry>> store, bool open)
     {
         try
         {
@@ -404,7 +395,7 @@ public class ListActions : IListActions
 
             if (open)
             {
-                await _lists.OpenAsync(entry, cancellationToken);
+                _lists.Open(entry);
             }
 
             return entry;
@@ -417,10 +408,10 @@ public class ListActions : IListActions
         }
     }
 
-    private async Task AdoptAsync(WorkspaceEntry entry, CancellationToken cancellationToken)
+    private void Adopt(WorkspaceEntry entry)
     {
         _lists.Track(entry);
-        await _lists.OpenAsync(entry, cancellationToken);
+        _lists.Open(entry);
     }
 
     /// <summary>

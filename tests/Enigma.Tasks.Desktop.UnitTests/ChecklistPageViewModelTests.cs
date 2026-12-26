@@ -1,16 +1,14 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
-using Enigma.Avalonia.Desktop.Controls.InfoBar;
-using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
-using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -175,7 +173,7 @@ public sealed class ChecklistPageViewModelTests
         {
             WorkspaceEntry other = await context.App.Store.CreateAsync("Vide");
             context.App.Lists.Track(other);
-            await context.App.Lists.OpenAsync(other);
+            context.App.Lists.Open(other);
 
             Assert.Equal("Vide", context.Page.Title);
             Assert.Empty(context.Page.Categories);
@@ -481,7 +479,7 @@ public sealed class ChecklistPageViewModelTests
 
             WorkspaceEntry other = await context.App.Store.CreateAsync("Autre");
             context.App.Lists.Track(other);
-            await context.App.Lists.OpenAsync(other);
+            context.App.Lists.Open(other);
 
             Assert.False(context.Page.UndoCommand.CanExecute(null));
         });
@@ -823,7 +821,7 @@ public sealed class ChecklistPageViewModelTests
         {
             WorkspaceEntry entry = await App.Store.ImportAsync(TestLists.JudithJsonPath);
             App.Lists.Track(entry);
-            await App.Lists.OpenAsync(entry);
+            App.Lists.Open(entry);
 
             Page = BuildPage();
         }

@@ -46,6 +46,11 @@ internal static class CoreText
         "Something went wrong. The last thing you did may not be complete.",
         "Un problème est survenu. Votre dernière action n’est peut-être pas terminée.");
 
+    /// <summary>A save was refused as the list changed elsewhere, and what is shown is up to date again.</summary>
+    public static string Reloaded(string refusal) => Text(
+        $"{refusal} The lists were read again.",
+        $"{refusal} Les listes ont été relues.");
+
     // --- Files that are refused ---------------------------------------------------------------------
 
     /// <summary>The text is not JSON.</summary>
