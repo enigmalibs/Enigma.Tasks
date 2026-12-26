@@ -31,6 +31,8 @@ public sealed class CatalogCardViewModel : ObservableObject
         ShareCommand = new AsyncRelayCommand(() => page.ShareAsync(this));
         StopSharingCommand = new AsyncRelayCommand(() => page.StopSharingAsync(this));
         ExportCommand = new AsyncRelayCommand(() => page.ExportAsync(this));
+        MoveUpCommand = new RelayCommand(() => page.Move(this, -1));
+        MoveDownCommand = new RelayCommand(() => page.Move(this, 1));
         DeleteCommand = new AsyncRelayCommand(() => page.DeleteAsync(this));
 
         Refresh();
@@ -130,6 +132,16 @@ public sealed class CatalogCardViewModel : ObservableObject
     /// Gets the command that exports the catalog as a list file.
     /// </summary>
     public AsyncRelayCommand ExportCommand { get; }
+
+    /// <summary>
+    /// Gets the command that moves the catalog up.
+    /// </summary>
+    public RelayCommand MoveUpCommand { get; }
+
+    /// <summary>
+    /// Gets the command that moves the catalog down.
+    /// </summary>
+    public RelayCommand MoveDownCommand { get; }
 
     /// <summary>
     /// Gets the command that deletes the catalog, or leaves it when it is somebody else's, once confirmed.

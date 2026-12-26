@@ -8,7 +8,6 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -55,14 +54,14 @@ public sealed class ListsPageViewModel : ObservableObject
         ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
         RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
 
-        _lists.EntriesChanged += (_, _) => Rebuild();
+        _lists.EntriesChanged += (_, _) => Sync();
         _lists.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();
 
-        Rebuild();
+        Sync();
     }
 
     /// <summary>
-    /// Gets one card per list, in the order the service keeps them (by name).
+    /// Gets one card per list, in the order the service keeps them.
     /// </summary>
     public ObservableCollection<ListCardViewModel> Cards { get; } = [];
 
@@ -137,6 +136,13 @@ public sealed class ListsPageViewModel : ObservableObject
     internal Task SaveAsCatalogAsync(ListCardViewModel card) => _actions.SaveAsCatalogAsync(card.Entry);
 
     internal Task ExportAsync(ListCardViewModel card) => _actions.ExportAsync(card.Entry);
+
+    /// <summary>
+    /// Moves the list up or down by one.
+    /// </summary>
+    /// <param name="card">The list's card.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    internal void Move(ListCardViewModel card, int delta) => _lists.Move(card.Entry, delta);
 
     /// <summary>
     /// Asks for somebody's name and shares a list with them.
@@ -219,14 +225,13 @@ public sealed class ListsPageViewModel : ObservableObject
         }
     }
 
-    private void Rebuild()
+    /// <summary>
+    /// Brings the cards in step with the service, keeping those still there: a card that moves must not take
+    /// the whole page with it.
+    /// </summary>
+    private void Sync()
     {
-        Cards.Clear();
-
-        foreach (WorkspaceEntry entry in _lists.Entries)
-        {
-            Cards.Add(new ListCardViewModel(entry, this));
-        }
+        Cards.SyncWith(_lists.Entries, card => card.Entry, entry => new ListCardViewModel(entry, this), card => card.Refresh());
 
         IsEmpty = Cards.Count == 0;
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.Services;
@@ -17,6 +18,7 @@ public class ActiveListService : IActiveListService
 {
     private readonly IWorkspaceStore _store;
     private readonly SaveScheduler _scheduler;
+    private readonly ISettingsService _settings;
     private readonly List<WorkspaceEntry> _entries = [];
 
     // Counts what the user did, so that a read it overtook is done again rather than undoing it.
@@ -27,13 +29,16 @@ public class ActiveListService : IActiveListService
     /// </summary>
     /// <param name="store">The stored lists.</param>
     /// <param name="scheduler">Writes a changed list shortly after it stops changing.</param>
-    public ActiveListService(IWorkspaceStore store, SaveScheduler scheduler)
+    /// <param name="settings">Remembers the order the user put the lists in.</param>
+    public ActiveListService(IWorkspaceStore store, SaveScheduler scheduler, ISettingsService settings)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(scheduler);
+        ArgumentNullException.ThrowIfNull(settings);
 
         _store = store;
         _scheduler = scheduler;
+        _settings = settings;
         _scheduler.SaveFailed += (_, e) => SaveFailed?.Invoke(this, e);
     }
 
@@ -137,19 +142,29 @@ public class ActiveListService : IActiveListService
     /// <inheritdoc />
     public void Resort()
     {
-        _entries.Sort(static (left, right) =>
-        {
-            int byName = string.Compare(
-                left.List.Name,
-                right.List.Name,
-                StringComparison.InvariantCultureIgnoreCase);
-
-            return byName != 0
-                ? byName
-                : string.CompareOrdinal(left.Id, right.Id);
-        });
-
+        Sort();
         EntriesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public bool Move(WorkspaceEntry entry, int delta)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        int from = _entries.IndexOf(entry);
+
+        return from >= 0 && MoveTo(from, from + delta);
+    }
+
+    /// <inheritdoc />
+    public bool MoveToSlot(WorkspaceEntry entry, int slotIndex)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        int from = _entries.IndexOf(entry);
+
+        // The gaps below the list all move up by one once it has left its place.
+        return from >= 0 && MoveTo(from, slotIndex > from ? slotIndex - 1 : slotIndex);
     }
 
     /// <inheritdoc />
@@ -178,10 +193,67 @@ public class ActiveListService : IActiveListService
 
         _entries.Clear();
         _entries.AddRange(entries);
+        Sort();
         EntriesChanged?.Invoke(this, EventArgs.Empty);
 
         // The page showing the open list gets the entry that took its place, or nothing when the list is gone.
         Open(Find(Current?.Id));
+    }
+
+    /// <summary>
+    /// Puts the lists in the user's order, then by name those that have no place in it.
+    /// </summary>
+    private void Sort()
+    {
+        Dictionary<string, int> places = new(StringComparer.Ordinal);
+
+        foreach (string id in _settings.Current.ListOrder)
+        {
+            // The settings are a file: the same identity twice must not stop the lists from being shown.
+            places.TryAdd(id, places.Count);
+        }
+
+        _entries.Sort((left, right) =>
+        {
+            int byPlace = places.GetValueOrDefault(left.Id, int.MaxValue)
+                .CompareTo(places.GetValueOrDefault(right.Id, int.MaxValue));
+
+            if (byPlace != 0)
+            {
+                return byPlace;
+            }
+
+            int byName = string.Compare(
+                left.List.Name,
+                right.List.Name,
+                StringComparison.InvariantCultureIgnoreCase);
+
+            return byName != 0
+                ? byName
+                : string.CompareOrdinal(left.Id, right.Id);
+        });
+    }
+
+    private bool MoveTo(int from, int to)
+    {
+        if (to == from || to < 0 || to >= _entries.Count)
+        {
+            return false;
+        }
+
+        _changes++;
+
+        WorkspaceEntry entry = _entries[from];
+        _entries.RemoveAt(from);
+        _entries.Insert(to, entry);
+        EntriesChanged?.Invoke(this, EventArgs.Empty);
+
+        // Not waited for: the lists are already where the user put them, and the settings service writes
+        // one change at a time. An order that could not be written is not worth interrupting anyone over.
+        string[] ids = [.. _entries.Select(known => known.Id)];
+        _ = _settings.UpdateAsync(settings => settings.WithListOrder(ids));
+
+        return true;
     }
 
     private WorkspaceEntry? Find(string? id)

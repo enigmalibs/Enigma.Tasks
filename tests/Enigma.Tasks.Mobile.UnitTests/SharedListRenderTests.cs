@@ -41,10 +41,10 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
             await anna.Get<IListActions>().ShareAsync(anna.Get<IActiveListService>().Entries.Single(), "Bob");
 
             Assert.Equal(
-                ("Shared with Bob", "Rename | Duplicate | Save as catalog | Share… | Stop sharing | Export as JSON | Delete"),
+                ("Shared with Bob", "Rename | Duplicate | Save as catalog | Share… | Stop sharing | Export as JSON | Move up | Move down | Delete"),
                 await ReadAsync(anna, foreground));
             Assert.Equal(
-                ("Shared by Anna", "Rename | Duplicate | Save as catalog | Export as JSON | Leave"),
+                ("Shared by Anna", "Rename | Duplicate | Save as catalog | Export as JSON | Move up | Move down | Leave"),
                 await ReadAsync(bob, foreground));
 
             App.ApplyTheme(ThemePreference.System);
@@ -64,16 +64,16 @@ public sealed class SharedListRenderTests(HeadlessAvaloniaFixture fixture)
             using TempApp bobScope = bob;
             WorkspaceEntry catalog = (await anna.Get<ICatalogActions>().CreateAsync("Holidays"))!;
             Assert.Equal(
-                (null, "Rename | Duplicate | Share… | Export as JSON | Delete"),
+                (null, "Rename | Duplicate | Share… | Export as JSON | Move up | Move down | Delete"),
                 await ReadCatalogAsync(anna, foreground));
 
             await anna.Get<ICatalogActions>().ShareAsync(catalog, "Bob");
 
             Assert.Equal(
-                ("Shared with Bob", "Rename | Duplicate | Share… | Stop sharing | Export as JSON | Delete"),
+                ("Shared with Bob", "Rename | Duplicate | Share… | Stop sharing | Export as JSON | Move up | Move down | Delete"),
                 await ReadCatalogAsync(anna, foreground));
             Assert.Equal(
-                ("Shared by Anna", "Rename | Duplicate | Export as JSON | Leave"),
+                ("Shared by Anna", "Rename | Duplicate | Export as JSON | Move up | Move down | Leave"),
                 await ReadCatalogAsync(bob, foreground));
 
             App.ApplyTheme(ThemePreference.System);

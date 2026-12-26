@@ -1,6 +1,6 @@
 # FEATURE-DBFB — Phone: reorder by drag and drop
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-26-phone-drag-reorder
@@ -46,7 +46,7 @@ number the run prints.
 ## PHASE01 — Lists and catalogs in your own order
 
 **Branch:** `feature/feature-dbfb-phase01-own-order`
-**Status:** TODO
+**Status:** DONE
 
 1. `AppSettings.ListOrder`, the identities in order, and `WithListOrder`, which puts some first and keeps the rest.
 2. The phone's `ActiveListService` sorts by it, then by name. `Move` and `MoveToSlot` change it, and remember it.
