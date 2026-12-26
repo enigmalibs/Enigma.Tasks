@@ -213,6 +213,11 @@ internal static class CoreText
         "Enter your name in the settings: it tells your lists from other people's in the remote database.",
         "Saisissez votre nom dans les paramètres : il distingue vos listes de celles des autres dans la base de données distante.");
 
+    /// <summary>The person who uses the database is not registered in it any more.</summary>
+    public static string UserGone => Text(
+        "Your name is not in the database any more. Refresh the lists and try again.",
+        "Votre nom n’est plus dans la base de données. Actualisez les listes et réessayez.");
+
     /// <summary>The remote database is used without a connection, or without its password.</summary>
     public static string RemoteNotReady => Text(
         "The remote database is not set up, or its password has to be entered again: see the settings.",

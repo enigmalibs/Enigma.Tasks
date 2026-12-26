@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 
@@ -43,7 +44,7 @@ public sealed class ListOperations
     /// <param name="name">Its name; blank falls back to the default.</param>
     /// <returns>The new list.</returns>
     public TaskList CreateList(string? name = null)
-        => new(IsBlank(name) ? ListSchema.DefaultListName : name!.Trim());
+        => new(IsBlank(name) ? ListSchema.DefaultListName : name.Trim());
 
     /// <summary>
     /// Creates a category, detached from any list.
@@ -51,7 +52,7 @@ public sealed class ListOperations
     /// <param name="name">Its name; blank falls back to the default.</param>
     /// <returns>The new category.</returns>
     public TaskCategory CreateCategory(string? name = null)
-        => new(_ids.NewId("c"), IsBlank(name) ? ListSchema.DefaultCategoryName : name!.Trim());
+        => new(_ids.NewId("c"), IsBlank(name) ? ListSchema.DefaultCategoryName : name.Trim());
 
     /// <summary>
     /// Creates an item, detached from any category.
@@ -136,7 +137,7 @@ public sealed class ListOperations
         }
 
         string previous = list.Name;
-        list.Name = name!.Trim();
+        list.Name = name.Trim();
 
         return previous == list.Name ? null : previous;
     }
@@ -175,7 +176,7 @@ public sealed class ListOperations
         }
 
         string previous = category.Name;
-        category.Name = name!.Trim();
+        category.Name = name.Trim();
 
         return previous == category.Name ? null : previous;
     }
@@ -243,7 +244,7 @@ public sealed class ListOperations
         }
 
         string previous = item.Text;
-        item.Text = text!.Trim();
+        item.Text = text.Trim();
 
         return previous == item.Text ? null : previous;
     }
@@ -608,7 +609,7 @@ public sealed class ListOperations
         return -1;
     }
 
-    private static bool IsBlank(string? value) => string.IsNullOrWhiteSpace(value);
+    private static bool IsBlank([NotNullWhen(false)] string? value) => string.IsNullOrWhiteSpace(value);
 
     /// <summary>
     /// Keeps an index inside <c>[0, length]</c>, treating "no index given" as "at the end" —

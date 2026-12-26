@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Resources;
 
 namespace Enigma.Tasks.Core.Storage.Sql;
 
@@ -306,12 +307,12 @@ public sealed class SqlListRepository : IListRepository
             ("@name", name.Trim()),
             ("@key", key)).ConfigureAwait(false);
 
-        return (string)(await ScalarAsync(
+        return await ReadUserAsync(
             connection,
             transaction,
             "SELECT id FROM users WHERE name_key = @key;",
             cancellationToken,
-            ("@key", key)).ConfigureAwait(false))!;
+            ("@key", key)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -529,12 +530,12 @@ public sealed class SqlListRepository : IListRepository
         string user,
         CancellationToken cancellationToken)
     {
-        string owner = (string)(await ScalarAsync(
+        string owner = await ReadUserAsync(
             connection,
             transaction,
             "SELECT name FROM users WHERE id = @user;",
             cancellationToken,
-            ("@user", user)).ConfigureAwait(false))!;
+            ("@user", user)).ConfigureAwait(false);
 
         List<string> members = [];
         await QueryAsync(
@@ -547,6 +548,19 @@ public sealed class SqlListRepository : IListRepository
 
         return new ListSharing(true, owner, members);
     }
+
+    /// <summary>
+    /// Reads something about a person who is registered.
+    /// </summary>
+    /// <exception cref="ListStorageException">They are not, or not any more.</exception>
+    private static async Task<string> ReadUserAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string sql,
+        CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+        => await ScalarAsync(connection, transaction, sql, cancellationToken, parameters).ConfigureAwait(false) as string
+            ?? throw new ListStorageException(CoreText.UserGone);
 
     private static Task<bool> OwnsAsync(
         DbConnection connection,

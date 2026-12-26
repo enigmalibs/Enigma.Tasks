@@ -87,6 +87,7 @@ public sealed class SettingsService : ISettingsService
     /// </remarks>
     private AppSettings Read(JsonObject file)
     {
+        // Never null: the defaults are an object, and so is their JSON.
         JsonObject merged = JsonSerializer.SerializeToNode(_defaults, SettingsJsonContext.Default.AppSettings)!.AsObject();
 
         foreach ((string name, JsonNode? value) in file)
@@ -97,7 +98,7 @@ public sealed class SettingsService : ISettingsService
             }
         }
 
-        return merged.Deserialize(SettingsJsonContext.Default.AppSettings)!;
+        return merged.Deserialize(SettingsJsonContext.Default.AppSettings) ?? _defaults;
     }
 
     /// <inheritdoc />

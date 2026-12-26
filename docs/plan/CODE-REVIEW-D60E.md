@@ -358,7 +358,7 @@ Acceptance:
 
 ## PHASE19 — [Medium] No unexplained null-forgiving !
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase19-null-forgiving`
 **Finding:** STYLE-01

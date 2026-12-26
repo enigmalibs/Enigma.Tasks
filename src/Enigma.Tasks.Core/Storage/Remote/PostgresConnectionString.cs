@@ -167,13 +167,14 @@ public static class PostgresConnectionString
         [NotNullWhen(true)] out PostgresConnectionImport? import)
     {
         import = null;
+        string pasted = after ?? "";
 
-        if (CountInserted(before ?? "", after ?? "") < 2 || !TryParse(after, out PostgresConnectionImport? read, out _))
+        if (CountInserted(before ?? "", pasted) < 2 || !TryParse(pasted, out PostgresConnectionImport? read, out _))
         {
             return false;
         }
 
-        if (read.Password is not null || read.Ignored.Count > 0 || IsUri(after!.Trim()))
+        if (read.Password is not null || read.Ignored.Count > 0 || IsUri(pasted.Trim()))
         {
             import = read;
         }
