@@ -44,7 +44,7 @@ public sealed class ListsPageViewTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             ListsPageView view = provider.GetRequiredService<ListsPageView>();
             view.DataContext = provider.GetRequiredService<ListsPageViewModel>();
@@ -157,14 +157,5 @@ public sealed class ListsPageViewTests
         {
             window.Close();
         }
-    }
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider();
     }
 }

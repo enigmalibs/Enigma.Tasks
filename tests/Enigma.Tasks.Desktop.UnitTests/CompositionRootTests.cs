@@ -46,7 +46,7 @@ public sealed class CompositionRootTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             // The model layer.
             Assert.NotNull(provider.GetRequiredService<ListOperations>());
@@ -95,7 +95,7 @@ public sealed class CompositionRootTests
     [Fact]
     public void ThePasswordStore_IsTheSystemsOwn()
     {
-        using ServiceProvider provider = BuildProvider();
+        using ServiceProvider provider = AppContainer.Build();
 
         ISecretStore store = provider.GetRequiredService<ISecretStore>();
 
@@ -118,7 +118,7 @@ public sealed class CompositionRootTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             Assert.NotSame(
                 provider.GetRequiredService<ListsPageView>(),
@@ -134,29 +134,13 @@ public sealed class CompositionRootTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             INavigationService navigation = provider.GetRequiredService<IShellNavigation>().Service;
 
             Assert.Equal(["Checklist", "Lists", "Catalogs"], navigation.Items.Select(item => item.Header));
             Assert.Equal(["Settings"], navigation.FooterItems.Select(item => item.Header));
             Assert.All(navigation.Items, item => Assert.NotNull(item.IconData));
-        });
-    }
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-
-        // The application gets logging from the host builder; a bare collection has to be given
-        // it, or every ILogger<T> dependency is unresolvable.
-        services.AddLogging();
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true,
         });
     }
 }

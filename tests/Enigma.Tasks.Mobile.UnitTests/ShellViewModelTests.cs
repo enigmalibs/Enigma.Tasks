@@ -217,6 +217,33 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
+    /// A save, a load and a change of database: each leaves its exception, and none of them the list's name.
+    /// </summary>
+    [Fact]
+    public async Task WhatFails_IsLogged_WithoutTheNameOfTheList()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using TempApp app = new(RecordingNavigation.Register);
+        app.AddList("""{ "name": "Birthday surprise", "categories": [] }""");
+        ShellViewModel shell = app.Get<ShellViewModel>();
+        await shell.InitializeAsync();
+        IActiveListService lists = app.Get<IActiveListService>();
+        app.BreakDatabase();
+
+        lists.Touch(lists.Entries[0]);
+        await lists.FlushAsync(cancellationToken);
+        await shell.RefreshAsync();
+        app.RemoteRepository.Failure = "The server could not be reached.";
+        await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, cancellationToken);
+
+        Assert.Equal(
+            ["Saving a list failed", "Reading the lists failed", "Reading the database failed"],
+            app.Log.Entries.Select(entry => entry.Message));
+        Assert.All(app.Log.Entries, entry => Assert.IsAssignableFrom<ListStorageException>(entry.Exception), throwIfEmpty: true);
+        Assert.DoesNotContain(app.Log.Entries, entry => entry.ToString().Contains("Birthday", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// The first read starts as the shell is built, and nobody waits for it.
     /// </summary>
     [Fact]

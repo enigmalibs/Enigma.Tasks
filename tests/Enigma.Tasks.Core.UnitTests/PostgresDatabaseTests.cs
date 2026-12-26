@@ -7,6 +7,7 @@ using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Xunit;
 
@@ -40,7 +41,7 @@ public sealed class PostgresDatabaseTests : IDisposable
     /// </summary>
     public PostgresDatabaseTests()
     {
-        _remote = new RemoteDatabaseService(_workspace.Settings, new RecordingSecretStore(), new ScriptedConnectionTester());
+        _remote = new RemoteDatabaseService(_workspace.Settings, new RecordingSecretStore(), new ScriptedConnectionTester(), NullLogger<RemoteDatabaseService>.Instance);
         _database = new PostgresDatabase(_remote);
     }
 

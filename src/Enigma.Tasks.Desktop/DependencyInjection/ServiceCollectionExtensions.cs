@@ -7,6 +7,7 @@ using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Enigma.Tasks.Core.Backup;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Security;
@@ -20,6 +21,7 @@ using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.DependencyInjection;
 
@@ -117,6 +119,8 @@ public static class ServiceCollectionExtensions
         public IServiceCollection AddTasksApp()
         {
             services.AddLogging();
+            services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(
+                provider.GetRequiredService<DataLocation>().LogPath));
             services.AddSingleton<IFailureReporter, InfoBarFailureReporter>();
             services.AddSingleton<BackgroundTasks>();
             services.AddSingleton<IActiveListService, ActiveListService>();

@@ -11,6 +11,8 @@ using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Core.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.ViewModels;
 
@@ -25,6 +27,7 @@ public sealed class ShellViewModel : ObservableObject
     private readonly IActiveCatalogService _catalogs;
     private readonly INavigationService _navigation;
     private readonly BackgroundTasks _background;
+    private readonly ILogger<ShellViewModel> _logger;
     private Task? _initialization;
 
     /// <summary>
@@ -37,6 +40,7 @@ public sealed class ShellViewModel : ObservableObject
     /// <param name="notifications">The snackbar's state.</param>
     /// <param name="navigation">Leaves the page of a list that is gone.</param>
     /// <param name="background">Watches what is not waited for.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public ShellViewModel(
         IWorkspaceInitializer initializer,
         IActiveListService lists,
@@ -44,7 +48,8 @@ public sealed class ShellViewModel : ObservableObject
         DialogService dialog,
         NotificationService notifications,
         INavigationService navigation,
-        BackgroundTasks background)
+        BackgroundTasks background,
+        ILogger<ShellViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(initializer);
         ArgumentNullException.ThrowIfNull(lists);
@@ -53,8 +58,10 @@ public sealed class ShellViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(background);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _initializer = initializer;
+        _logger = logger;
         _background = background;
         _lists = lists;
         _catalogs = catalogs;
@@ -106,6 +113,7 @@ public sealed class ShellViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            _logger.LogFailure(exception, "Reading the lists");
             Notifications.Show(Format(Strings.LoadFailed, exception.Message));
         }
     }
@@ -131,6 +139,7 @@ public sealed class ShellViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            _logger.LogFailure(exception, "Reading the lists");
             Notifications.Show(Format(Strings.LoadFailed, exception.Message));
         }
     }
@@ -158,7 +167,12 @@ public sealed class ShellViewModel : ObservableObject
     /// background can be waiting on that very thread.
     /// </summary>
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
-        => Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
+    {
+        // Here and not with the report: Android may end the process before there is anybody to report to.
+        _logger.LogFailure(e.Exception, "Saving a list");
+
+        Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
+    }
 
     private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
     {

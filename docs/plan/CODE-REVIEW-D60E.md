@@ -134,7 +134,7 @@ Acceptance:
 
 ## PHASE04 — [Medium] Log what fails
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase04-logging`
 **Finding:** LOG-01

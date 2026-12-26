@@ -5,11 +5,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.Services;
 
@@ -29,6 +31,7 @@ public class ListActions : IListActions
     private readonly IActiveListService _lists;
     private readonly IFilePicker _picker;
     private readonly IInfoBarService _infoBar;
+    private readonly ILogger<ListActions> _logger;
 
     /// <summary>
     /// Initialises a new instance.
@@ -37,18 +40,22 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about.</param>
     /// <param name="picker">Asks the user for a path.</param>
     /// <param name="infoBar">Where the outcome is reported.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         IFilePicker picker,
-        IInfoBarService infoBar)
+        IInfoBarService infoBar,
+        ILogger<ListActions> logger)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _store = store;
+        _logger = logger;
         _lists = lists;
         _picker = picker;
         _infoBar = infoBar;
@@ -96,7 +103,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.ImportFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Importing a text", Strings.ImportFailedTitle, exception);
 
             return null;
         }
@@ -155,7 +162,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Duplicating a list", Strings.SaveFailedTitle, exception);
 
             return null;
         }
@@ -196,7 +203,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Renaming a list", Strings.SaveFailedTitle, exception);
 
             return false;
         }
@@ -218,10 +225,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(
-                isLeaving ? Strings.ShareTitle : Strings.DeleteFailedTitle,
-                exception.Message,
-                InfoBarSeverity.Error);
+            Fail("Deleting a list", isLeaving ? Strings.ShareTitle : Strings.DeleteFailedTitle, exception);
 
             return false;
         }
@@ -273,7 +277,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.ExportFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Exporting a list", Strings.ExportFailedTitle, exception);
 
             return null;
         }
@@ -297,7 +301,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.ShareTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Sharing a list", Strings.ShareTitle, exception);
 
             return false;
         }
@@ -332,7 +336,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.ShareTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Stopping the sharing of a list", Strings.ShareTitle, exception);
         }
 
         return false;
@@ -349,7 +353,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Reading the lists again", Strings.LoadFailedTitle, exception);
 
             return false;
         }
@@ -388,6 +392,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
+            _logger.LogFailure(exception, "Importing a file");
             Report(
                 Strings.ImportFailedTitle,
                 Messages.FileProblem(Path.GetFileName(path), exception.Message),
@@ -416,7 +421,7 @@ public class ListActions : IListActions
         }
         catch (Exception exception) when (IsExpected(exception))
         {
-            Report(Strings.SaveFailedTitle, exception.Message, InfoBarSeverity.Error);
+            Fail("Adding a list", Strings.SaveFailedTitle, exception);
 
             return null;
         }
@@ -426,6 +431,18 @@ public class ListActions : IListActions
     {
         _lists.Track(entry);
         await _lists.OpenAsync(entry, cancellationToken);
+    }
+
+    /// <summary>
+    /// Logs what stopped an action, and says it.
+    /// </summary>
+    /// <param name="operation">What was being done, for the log.</param>
+    /// <param name="title">The bar's title.</param>
+    /// <param name="exception">What was thrown.</param>
+    private void Fail(string operation, string title, Exception exception)
+    {
+        _logger.LogFailure(exception, operation);
+        Report(title, exception.Message, InfoBarSeverity.Error);
     }
 
     /// <summary>

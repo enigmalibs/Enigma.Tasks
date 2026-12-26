@@ -13,6 +13,8 @@ using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -31,6 +33,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
     private readonly IDatabaseSwitcher _switcher;
+    private readonly ILogger<RemoteDatabasePageViewModel> _logger;
     private bool _isRewriting;
 
     /// <summary>
@@ -41,20 +44,24 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <param name="dialogs">Asks before the connection is removed.</param>
     /// <param name="navigation">Goes back once there is nothing left to do here.</param>
     /// <param name="switcher">Reads the lists again when the connection they come from changes.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public RemoteDatabasePageViewModel(
         IRemoteDatabaseService remote,
         INotificationService notifications,
         IDialogService dialogs,
         INavigationService navigation,
-        IDatabaseSwitcher switcher)
+        IDatabaseSwitcher switcher,
+        ILogger<RemoteDatabasePageViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(switcher);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _remote = remote;
+        _logger = logger;
         _notifications = notifications;
         _dialogs = dialogs;
         _navigation = navigation;
@@ -246,6 +253,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // The settings file could not be written.
+            _logger.LogFailure(exception, "Saving the remote connection");
             _notifications.Show(exception.Message);
         }
         finally
@@ -291,10 +299,12 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
         catch (SecretStoreException exception)
         {
             // The connection stays, so that Remove can be tried again.
+            _logger.LogFailure(exception, "Removing the kept password");
             _notifications.Show(string.Format(CultureInfo.CurrentCulture, Strings.RemoteNotRemoved, exception.Message));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            _logger.LogFailure(exception, "Removing the remote connection");
             _notifications.Show(exception.Message);
         }
         finally

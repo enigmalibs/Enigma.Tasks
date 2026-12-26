@@ -102,7 +102,7 @@ public sealed class ShellRenderTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             MainWindow window = provider.GetRequiredService<MainWindow>();
             window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
@@ -166,7 +166,7 @@ public sealed class ShellRenderTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
             INavigationService navigation = provider.GetRequiredService<INavigationService>();
             IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
             IPickSession picking = provider.GetRequiredService<IPickSession>();
@@ -199,7 +199,7 @@ public sealed class ShellRenderTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
             INavigationService navigation = provider.GetRequiredService<INavigationService>();
             IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
             DatabaseViewModel form = provider.GetRequiredService<SettingsPageViewModel>().Database;
@@ -250,14 +250,5 @@ public sealed class ShellRenderTests
         }
 
         throw new InvalidOperationException("The window produced no rendered frame.");
-    }
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider();
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
@@ -10,6 +11,7 @@ using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -279,6 +281,36 @@ public sealed class MainWindowViewModelTests
     }
 
     /// <summary>
+    /// A save, a load and a change of database: each leaves its exception, and the file says so.
+    /// </summary>
+    [Fact]
+    public void WhatFails_IsInTheLogFile_WithoutTheNameOfTheList()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (MainWindowViewModel viewModel, _) = await StartWithAsync(app, "Birthday surprise");
+            app.BreakDatabase();
+
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            await app.Switcher.UseAsync(DatabaseKind.Remote);
+
+            Assert.Equal(
+                ["Saving a list failed", "Reading the lists failed", "Reading the database failed"],
+                app.Log.Entries.Select(entry => entry.Message));
+            Assert.All(app.Log.Entries, entry => Assert.IsAssignableFrom<ListStorageException>(entry.Exception), throwIfEmpty: true);
+
+            string file = await File.ReadAllTextAsync(app.Location.LogPath);
+            Assert.Contains("Saving a list failed", file, StringComparison.Ordinal);
+            Assert.Contains("   at Enigma.Tasks.Core.Workspace.WorkspaceStore.SaveAsync(", file, StringComparison.Ordinal);
+            Assert.DoesNotContain("Birthday", file, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>
     /// A save is refused, and the lists cannot be read again for a reason nobody expected.
     /// </summary>
     [Fact]
@@ -301,7 +333,7 @@ public sealed class MainWindowViewModelTests
             Assert.Equal(
                 "Something went wrong. The last thing you did may not be complete.",
                 (await app.InfoBar.WaitForAsync(1)).Message);
-            Assert.Same(bug, Assert.Single(app.Log.Entries).Exception);
+            Assert.Same(bug, Assert.Single(app.Log.Entries, entry => entry.Level == LogLevel.Error).Exception);
         });
     }
 

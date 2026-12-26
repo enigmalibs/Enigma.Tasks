@@ -7,6 +7,7 @@ using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.Services;
 
@@ -30,6 +31,7 @@ public sealed class ListCatalogActions : ListActions, IListCatalogActions
     /// <param name="catalogs">Writes and tracks a new catalog.</param>
     /// <param name="operations">Turns lists and catalogs into each other.</param>
     /// <param name="picking">Starts the catalog chooser and the item picker.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public ListCatalogActions(
         IWorkspaceStore store,
         IActiveListService lists,
@@ -37,8 +39,9 @@ public sealed class ListCatalogActions : ListActions, IListCatalogActions
         IFilePicker picker,
         ICatalogActions catalogs,
         CatalogOperations operations,
-        IPickSession picking)
-        : base(store, lists, notifications, picker)
+        IPickSession picking,
+        ILogger<ListCatalogActions> logger)
+        : base(store, lists, notifications, picker, logger)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(operations);

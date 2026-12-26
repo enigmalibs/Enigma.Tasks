@@ -19,6 +19,8 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Enigma.Tasks.Core.Diagnostics;
 
 namespace Enigma.Tasks.Mobile;
 
@@ -331,6 +333,7 @@ public partial class App : Application
         {
             // An exception that leaves an async void handler ends the application, and what is on
             // screen is still there to work with.
+            services.GetRequiredService<ILogger<App>>().LogFailure(exception, "Coming back from the background");
             services.GetRequiredService<INotificationService>().Show(
                 string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Message));
         }

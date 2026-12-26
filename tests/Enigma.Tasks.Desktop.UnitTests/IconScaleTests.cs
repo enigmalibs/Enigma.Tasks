@@ -63,7 +63,7 @@ public sealed class IconScaleTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             Control view = page switch
             {
@@ -129,13 +129,4 @@ public sealed class IconScaleTests
         // The two that sit beside a label, for the backup; the settings cards' own icons are geometry.
         { nameof(SettingsPageView), [16, 16] },
     };
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider();
-    }
 }

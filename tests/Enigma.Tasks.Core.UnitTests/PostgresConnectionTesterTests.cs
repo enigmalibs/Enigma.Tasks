@@ -11,6 +11,7 @@ using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage.Remote;
 using Npgsql;
 using Xunit;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Enigma.Tasks.Core.UnitTests;
 
@@ -25,7 +26,7 @@ public sealed class PostgresConnectionTesterTests
     {
         string connectionString = ToAFreedPort();
 
-        RemoteConnectionResult result = await new PostgresConnectionTester()
+        RemoteConnectionResult result = await new PostgresConnectionTester(NullLogger<PostgresConnectionTester>.Instance)
             .TestAsync(connectionString, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
@@ -41,7 +42,7 @@ public sealed class PostgresConnectionTesterTests
         await cancelled.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new PostgresConnectionTester().TestAsync(ToAFreedPort(), cancelled.Token));
+            () => new PostgresConnectionTester(NullLogger<PostgresConnectionTester>.Instance).TestAsync(ToAFreedPort(), cancelled.Token));
     }
 
     [Theory]
@@ -99,7 +100,7 @@ public sealed class PostgresConnectionTesterTests
             Parameters = "Timeout=5;" + parameters,
         };
 
-        RemoteConnectionResult result = await new PostgresConnectionTester()
+        RemoteConnectionResult result = await new PostgresConnectionTester(NullLogger<PostgresConnectionTester>.Instance)
             .TestAsync(PostgresConnectionString.Build(settings, "hunter2"), cancellationToken);
 
         Assert.False(result.Succeeded);

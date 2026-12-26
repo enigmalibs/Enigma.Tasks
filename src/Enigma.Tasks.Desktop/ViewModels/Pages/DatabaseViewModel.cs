@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Security;
@@ -13,6 +14,7 @@ using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -32,6 +34,7 @@ public sealed class DatabaseViewModel : ViewModelBase
     private readonly IInfoBarService _infoBar;
     private readonly IContentDialogService _dialogs;
     private readonly BackgroundTasks _background;
+    private readonly ILogger<DatabaseViewModel> _logger;
     private bool _isRewriting;
 
     /// <summary>
@@ -42,20 +45,24 @@ public sealed class DatabaseViewModel : ViewModelBase
     /// <param name="infoBar">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
     /// <param name="background">Watches what is not waited for.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public DatabaseViewModel(
         IRemoteDatabaseService remote,
         IDatabaseSwitcher switcher,
         IInfoBarService infoBar,
         IContentDialogService dialogs,
-        BackgroundTasks background)
+        BackgroundTasks background,
+        ILogger<DatabaseViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(background);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _remote = remote;
+        _logger = logger;
         _background = background;
         _switcher = switcher;
         _infoBar = infoBar;
@@ -273,6 +280,7 @@ public sealed class DatabaseViewModel : ViewModelBase
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // The settings file could not be written.
+            _logger.LogFailure(exception, "Saving the remote connection");
             Report(Strings.RemoteFailedTitle, exception.Message, InfoBarSeverity.Error);
         }
         finally
@@ -315,10 +323,12 @@ public sealed class DatabaseViewModel : ViewModelBase
         catch (SecretStoreException exception)
         {
             // The connection stays, so that Remove can be tried again.
+            _logger.LogFailure(exception, "Removing the kept password");
             Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            _logger.LogFailure(exception, "Removing the remote connection");
             Report(Strings.DatabaseHeader, exception.Message, InfoBarSeverity.Error);
         }
         finally

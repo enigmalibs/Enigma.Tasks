@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
@@ -14,6 +15,7 @@ using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.ViewModels;
 
@@ -29,6 +31,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly IWorkspaceInitializer _initializer;
     private readonly IActiveCatalogService _catalogs;
     private readonly BackgroundTasks _background;
+    private readonly ILogger<MainWindowViewModel> _logger;
 
     /// <summary>
     /// Initialises a new instance.
@@ -40,6 +43,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="initializer">Gets the database ready before the lists are read.</param>
     /// <param name="catalogs">The catalogs, read and watched like the lists.</param>
     /// <param name="background">Watches what is not waited for.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public MainWindowViewModel(
         IShellNavigation shell,
         IActiveListService lists,
@@ -47,7 +51,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         IListActions actions,
         IWorkspaceInitializer initializer,
         IActiveCatalogService catalogs,
-        BackgroundTasks background)
+        BackgroundTasks background,
+        ILogger<MainWindowViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(lists);
@@ -56,8 +61,10 @@ public sealed class MainWindowViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(initializer);
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(background);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _shell = shell;
+        _logger = logger;
         _background = background;
         _lists = lists;
         _infoBar = infoBar;
@@ -134,6 +141,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            _logger.LogFailure(exception, "Reading the lists");
             _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
             _shell.Start(ShellPage.Lists);
 
@@ -210,6 +218,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            _logger.LogFailure(exception, "Reading the lists");
             _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
         }
     }
@@ -226,6 +235,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
     {
+        // Here and not with the report: a save that fails on the way out has nobody left to report to.
+        _logger.LogFailure(e.Exception, "Saving a list");
+
         // The scheduler writes on a thread of its own; the InfoBar is a control, and the lists feed others.
         Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
     }

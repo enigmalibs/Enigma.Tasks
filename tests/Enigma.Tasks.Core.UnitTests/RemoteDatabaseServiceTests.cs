@@ -5,6 +5,7 @@ using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Xunit;
 
@@ -28,6 +29,7 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     private readonly TempWorkspace _workspace = new();
     private readonly RecordingSecretStore _secrets = new();
     private readonly ScriptedConnectionTester _tester = new();
+    private readonly RecordingLog _log = new();
 
     /// <inheritdoc />
     public void Dispose() => _workspace.Dispose();
@@ -345,6 +347,24 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
         Assert.Null(await service.GetConnectionStringAsync(TestContext.Current.CancellationToken));
     }
 
+    /// <summary>
+    /// A password store that fails leaves a trace, and the trace is not the password.
+    /// </summary>
+    [Fact]
+    public async Task WhatThePasswordStoreRefuses_IsLogged_WithoutAnythingOfTheConnection()
+    {
+        SecretStoreException locked = new("locked");
+        _secrets.Failure = locked;
+        RemoteDatabaseService service = Open();
+
+        await service.SaveAsync(_server, Password, TestContext.Current.CancellationToken);
+
+        LogEntry entry = Assert.Single(_log.Entries);
+        Assert.Equal((LogLevel.Error, "Keeping the password failed", locked), (entry.Level, entry.Message, entry.Exception));
+        Assert.DoesNotContain(Password, entry.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(_server.Host, entry.ToString(), StringComparison.Ordinal);
+    }
+
     private static string? PasswordIn(string? connectionString)
         => new NpgsqlConnectionStringBuilder(connectionString).Password;
 
@@ -382,5 +402,5 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     }
 
     private RemoteDatabaseService Open(ISettingsService? settings = null)
-        => new(settings ?? _workspace.Settings, _secrets, _tester);
+        => new(settings ?? _workspace.Settings, _secrets, _tester, _log.CreateLogger<RemoteDatabaseService>());
 }
