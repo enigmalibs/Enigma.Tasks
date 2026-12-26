@@ -413,7 +413,7 @@ Acceptance:
 
 ## PHASE23 — [Low] Name the colours
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase23-colours`
 **Finding:** XAML-02
