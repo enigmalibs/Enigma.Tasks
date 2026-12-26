@@ -195,7 +195,7 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
         // A folder where the settings service writes its temporary file.
         string obstacle = _workspace.Settings.SettingsPath + ".tmp";
         Directory.CreateDirectory(obstacle);
-        await Assert.ThrowsAnyAsync<Exception>(() => Open().SaveAsync(
+        await Assert.ThrowsAsync<SettingsNotSavedException>(() => Open().SaveAsync(
             _server with { Host = "other.example.org" },
             "the other password",
             TestContext.Current.CancellationToken));

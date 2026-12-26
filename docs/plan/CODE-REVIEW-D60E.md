@@ -505,7 +505,7 @@ Acceptance:
 
 ## PHASE30 — [Low] Assert the exact exception
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase30-exact-exception`
 **Finding:** TEST-04
