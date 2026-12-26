@@ -1,6 +1,5 @@
 using System;
 using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 
 namespace Enigma.Tasks.Core.Workspace;
@@ -82,7 +81,7 @@ public sealed class WorkspaceEntry
         // The content too: a change whose save failed is only here, at an unchanged version.
         if (!string.Equals(Id, read.Id, StringComparison.Ordinal)
             || Version != read.Version
-            || !string.Equals(ListJsonSerializer.Serialize(List), ListJsonSerializer.Serialize(read.List), StringComparison.Ordinal))
+            || !List.HasSameContentAs(read.List))
         {
             return false;
         }

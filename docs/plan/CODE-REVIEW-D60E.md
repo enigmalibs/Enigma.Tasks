@@ -1,6 +1,6 @@
 # CODE-REVIEW-D60E — Solution review at 3.3.0
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d60e-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-26-solution-review-fixes
@@ -585,7 +585,7 @@ Acceptance:
 
 ## PHASE36 — [Low] Compare lists without JSON
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase36-compare-lists`
 **Finding:** PERF-03
