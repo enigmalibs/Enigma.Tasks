@@ -8,14 +8,13 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
 /// <summary>
 /// The Catalogs page: one card per catalog, the empty state, and what the page and each card can do.
 /// </summary>
-public sealed class CatalogsPageViewModel : ObservableObject
+public sealed class CatalogsPageViewModel : ObservableObject, IReorderTarget
 {
     private readonly IActiveCatalogService _catalogs;
     private readonly ICatalogActions _actions;
@@ -49,14 +48,14 @@ public sealed class CatalogsPageViewModel : ObservableObject
         ImportCommand = new AsyncRelayCommand(() => _actions.ImportAsync());
         RefreshCommand = new AsyncRelayCommand(() => _actions.RefreshAsync());
 
-        _catalogs.EntriesChanged += (_, _) => Rebuild();
+        _catalogs.EntriesChanged += (_, _) => Sync();
         _catalogs.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();
 
-        Rebuild();
+        Sync();
     }
 
     /// <summary>
-    /// Gets one card per catalog, ordered by name.
+    /// Gets one card per catalog, in the order the service keeps them.
     /// </summary>
     public ObservableCollection<CatalogCardViewModel> Cards { get; } = [];
 
@@ -79,6 +78,13 @@ public sealed class CatalogsPageViewModel : ObservableObject
     /// Gets the command that reads the catalogs again, as somebody else may have left them.
     /// </summary>
     public AsyncRelayCommand RefreshCommand { get; }
+
+    /// <inheritdoc />
+    public bool CanTake(object dragged) => dragged is CatalogCardViewModel;
+
+    /// <inheritdoc />
+    public bool Drop(object dragged, int slotIndex)
+        => dragged is CatalogCardViewModel card && _catalogs.MoveToSlot(card.Entry, slotIndex);
 
     internal async Task OpenAsync(CatalogCardViewModel card)
     {
@@ -103,6 +109,13 @@ public sealed class CatalogsPageViewModel : ObservableObject
     internal Task DuplicateAsync(CatalogCardViewModel card) => _actions.DuplicateAsync(card.Entry);
 
     internal Task ExportAsync(CatalogCardViewModel card) => _actions.ExportAsync(card.Entry);
+
+    /// <summary>
+    /// Moves the catalog up or down by one.
+    /// </summary>
+    /// <param name="card">The catalog's card.</param>
+    /// <param name="delta">-1 for up, 1 for down.</param>
+    internal void Move(CatalogCardViewModel card, int delta) => _catalogs.Move(card.Entry, delta);
 
     /// <summary>
     /// Asks for somebody's name and shares the catalog with them.
@@ -180,14 +193,13 @@ public sealed class CatalogsPageViewModel : ObservableObject
         }
     }
 
-    private void Rebuild()
+    /// <summary>
+    /// Brings the cards in step with the service, keeping those still there: a card that moves must not take
+    /// the whole page with it.
+    /// </summary>
+    private void Sync()
     {
-        Cards.Clear();
-
-        foreach (WorkspaceEntry entry in _catalogs.Entries)
-        {
-            Cards.Add(new CatalogCardViewModel(entry, this));
-        }
+        Cards.SyncWith(_catalogs.Entries, card => card.Entry, entry => new CatalogCardViewModel(entry, this), card => card.Refresh());
 
         IsEmpty = Cards.Count == 0;
     }

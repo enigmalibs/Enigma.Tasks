@@ -1,4 +1,5 @@
 using System;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.Services;
@@ -20,13 +21,14 @@ public sealed class ActiveCatalogService : ActiveListService, IActiveCatalogServ
     /// Initialises a new instance.
     /// </summary>
     /// <param name="store">The stored catalogs.</param>
-    public ActiveCatalogService(ICatalogStore store)
-        : this(store, new SaveScheduler(store))
+    /// <param name="settings">Remembers the order the user put the catalogs in.</param>
+    public ActiveCatalogService(ICatalogStore store, ISettingsService settings)
+        : this(store, new SaveScheduler(store), settings)
     {
     }
 
-    private ActiveCatalogService(ICatalogStore store, SaveScheduler scheduler)
-        : base(store, scheduler)
+    private ActiveCatalogService(ICatalogStore store, SaveScheduler scheduler, ISettingsService settings)
+        : base(store, scheduler, settings)
         => _scheduler = scheduler;
 
     /// <inheritdoc />

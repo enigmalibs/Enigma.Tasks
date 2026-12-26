@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:views="using:Enigma.Tasks.Mobile.Views"
              xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
              x:Class="Enigma.Tasks.Mobile.Views.Pages.ChecklistPage"
              x:DataType="vm:ChecklistPageViewModel"
@@ -51,172 +52,179 @@
   </NavigationPage.TopCommandBar>
 
   <Grid>
-    <ScrollViewer IsVisible="{Binding HasCategories}">
-      <StackPanel Margin="16,12,16,96" Spacing="12">
+    <!-- In edit mode, hold a heading or a row to drag it to another place. -->
+    <views:ReorderArea IsVisible="{Binding HasCategories}">
+      <ScrollViewer>
+        <StackPanel Margin="16,12,16,96" Spacing="12">
 
-        <!-- The whole list at a glance. -->
-        <Grid ColumnDefinitions="*,Auto" Margin="4,0">
-          <ProgressBar Classes="listprogress"
-                       Classes.complete="{Binding IsComplete}"
-                       Value="{Binding Percent}"
-                       Maximum="100"
-                       VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1"
-                     Classes="caption"
-                     Text="{Binding ProgressText}"
-                     VerticalAlignment="Center"
-                     Margin="12,0,0,0" />
-        </Grid>
+          <!-- The whole list at a glance. -->
+          <Grid ColumnDefinitions="*,Auto" Margin="4,0">
+            <ProgressBar Classes="listprogress"
+                         Classes.complete="{Binding IsComplete}"
+                         Value="{Binding Percent}"
+                         Maximum="100"
+                         VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Classes="caption"
+                       Text="{Binding ProgressText}"
+                       VerticalAlignment="Center"
+                       Margin="12,0,0,0" />
+          </Grid>
 
-        <ItemsControl ItemsSource="{Binding Categories}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:CategoryCardViewModel">
-              <Border Classes="card" Padding="0" Margin="0,0,0,12">
-                <StackPanel>
+          <ItemsControl ItemsSource="{Binding Categories}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CategoryCardViewModel">
+                <Border Classes="card" Padding="0" Margin="0,0,0,12">
+                  <StackPanel>
 
-                  <!-- The heading folds the card; in edit mode the corner button carries the rest. -->
-                  <Grid ColumnDefinitions="*,Auto">
-                    <Button Classes="cardheader" Command="{Binding ToggleCollapsedCommand}">
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                        <Panel VerticalAlignment="Center">
-                          <ei:Icon Kind="CaretDown" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsExpanded}" />
-                          <ei:Icon Kind="CaretRight" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsCollapsed}" />
-                        </Panel>
-                        <TextBlock Grid.Column="1"
-                                   Classes="title"
-                                   Text="{Binding Name}"
+                    <!-- The heading folds the card; in edit mode the corner button carries the rest. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                      <Button Classes="cardheader"
+                              Command="{Binding ToggleCollapsedCommand}"
+                              views:ReorderArea.IsGrip="{Binding Page.IsEditing}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                          <Panel VerticalAlignment="Center">
+                            <ei:Icon Kind="CaretDown" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsExpanded}" />
+                            <ei:Icon Kind="CaretRight" Size="{StaticResource IconSizeSmall}" IsVisible="{Binding IsCollapsed}" />
+                          </Panel>
+                          <TextBlock Grid.Column="1"
+                                     Classes="title"
+                                     Text="{Binding Name}"
+                                     VerticalAlignment="Center"
+                                     Margin="10,0,8,0" />
+                          <ei:Icon Grid.Column="2"
+                                   Kind="CheckCircle"
+                                   Weight="Fill"
+                                   Size="{StaticResource IconSizeSmall}"
+                                   Foreground="{DynamicResource EnigmaSuccessBrush}"
+                                   IsVisible="{Binding IsComplete}"
                                    VerticalAlignment="Center"
-                                   Margin="10,0,8,0" />
-                        <ei:Icon Grid.Column="2"
-                                 Kind="CheckCircle"
-                                 Weight="Fill"
-                                 Size="{StaticResource IconSizeSmall}"
-                                 Foreground="{DynamicResource EnigmaSuccessBrush}"
-                                 IsVisible="{Binding IsComplete}"
-                                 VerticalAlignment="Center"
-                                 Margin="0,0,6,0" />
-                        <TextBlock Grid.Column="3"
-                                   Classes="caption"
-                                   Text="{Binding ProgressText}"
-                                   VerticalAlignment="Center" />
-                      </Grid>
-                    </Button>
-                    <Button Grid.Column="1"
-                            Classes="icon"
-                            Margin="0,0,4,0"
-                            IsVisible="{Binding Page.IsEditing}"
-                            AutomationProperties.Name="{Binding ActionsLabel}">
-                      <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
-                      <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                          <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <MenuItem Header="{x:Static res:Strings.UntickAll}" Command="{Binding UntickCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="ArrowCounterClockwise" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                          <Separator />
-                          <MenuItem Header="{x:Static res:Strings.Delete}" Command="{Binding DeleteCommand}">
-                            <MenuItem.Icon>
-                              <ei:Icon Kind="Trash" Size="{StaticResource IconSizeSmall}" />
-                            </MenuItem.Icon>
-                          </MenuItem>
-                        </MenuFlyout>
-                      </Button.Flyout>
-                    </Button>
-                  </Grid>
+                                   Margin="0,0,6,0" />
+                          <TextBlock Grid.Column="3"
+                                     Classes="caption"
+                                     Text="{Binding ProgressText}"
+                                     VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                      <Button Grid.Column="1"
+                              Classes="icon"
+                              Margin="0,0,4,0"
+                              IsVisible="{Binding Page.IsEditing}"
+                              AutomationProperties.Name="{Binding ActionsLabel}">
+                        <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static res:Strings.UntickAll}" Command="{Binding UntickCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="ArrowCounterClockwise" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="{x:Static res:Strings.Delete}" Command="{Binding DeleteCommand}">
+                              <MenuItem.Icon>
+                                <ei:Icon Kind="Trash" Size="{StaticResource IconSizeSmall}" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </Grid>
 
-                  <StackPanel IsVisible="{Binding IsExpanded}" Margin="8,0,8,8">
-                    <ItemsControl ItemsSource="{Binding Items}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ItemRowViewModel">
-                          <!-- The trash closes every row, in both modes, so it never moves under the thumb;
-                               edit mode slides its menu in beside it. -->
-                          <Grid ColumnDefinitions="*,Auto,Auto">
-                            <CheckBox Classes="row" IsChecked="{Binding IsDone, Mode=TwoWay}">
-                              <TextBlock Classes="label" Text="{Binding Text}" TextWrapping="Wrap" />
-                            </CheckBox>
-                            <Button Grid.Column="1"
-                                    Classes="icon"
-                                    IsVisible="{Binding Card.Page.IsEditing}"
-                                    AutomationProperties.Name="{Binding ActionsLabel}">
-                              <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
-                              <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                  <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
-                                    <MenuItem.Icon>
-                                      <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
-                                    </MenuItem.Icon>
-                                  </MenuItem>
-                                  <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
-                                    <MenuItem.Icon>
-                                      <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
-                                    </MenuItem.Icon>
-                                  </MenuItem>
-                                  <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
-                                    <MenuItem.Icon>
-                                      <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
-                                    </MenuItem.Icon>
-                                  </MenuItem>
-                                </MenuFlyout>
-                              </Button.Flyout>
-                            </Button>
-                            <Button Grid.Column="2"
-                                    Classes="icon"
-                                    Command="{Binding DeleteCommand}"
-                                    AutomationProperties.Name="{Binding DeleteLabel}">
-                              <ei:Icon Kind="Trash" Size="{StaticResource IconSizeMedium}" />
-                            </Button>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <StackPanel IsVisible="{Binding ShowsItems}" Margin="8,0,8,8">
+                      <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ItemRowViewModel">
+                            <!-- The trash closes every row, in both modes, so it never moves under the thumb;
+                                 edit mode slides its menu in beside it. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                              <CheckBox Classes="row"
+                                        IsChecked="{Binding IsDone, Mode=TwoWay}"
+                                        views:ReorderArea.IsGrip="{Binding Card.Page.IsEditing}">
+                                <TextBlock Classes="label" Text="{Binding Text}" TextWrapping="Wrap" />
+                              </CheckBox>
+                              <Button Grid.Column="1"
+                                      Classes="icon"
+                                      IsVisible="{Binding Card.Page.IsEditing}"
+                                      AutomationProperties.Name="{Binding ActionsLabel}">
+                                <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
+                                <Button.Flyout>
+                                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
+                                      <MenuItem.Icon>
+                                        <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
+                                      </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
+                                      <MenuItem.Icon>
+                                        <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
+                                      </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
+                                      <MenuItem.Icon>
+                                        <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
+                                      </MenuItem.Icon>
+                                    </MenuItem>
+                                  </MenuFlyout>
+                                </Button.Flyout>
+                              </Button>
+                              <Button Grid.Column="2"
+                                      Classes="icon"
+                                      Command="{Binding DeleteCommand}"
+                                      AutomationProperties.Name="{Binding DeleteLabel}">
+                                <ei:Icon Kind="Trash" Size="{StaticResource IconSizeMedium}" />
+                              </Button>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
 
-                    <Button Classes="outline"
-                            HorizontalAlignment="Stretch"
-                            Margin="4,6,0,0"
-                            IsVisible="{Binding Page.IsEditing}"
-                            Command="{Binding AddItemCommand}"
-                            AutomationProperties.Name="{Binding AddItemLabel}">
-                      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                        <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
-                        <TextBlock Text="{x:Static res:Strings.AddItem}" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
+                      <Button Classes="outline"
+                              HorizontalAlignment="Stretch"
+                              Margin="4,6,0,0"
+                              IsVisible="{Binding Page.IsEditing}"
+                              Command="{Binding AddItemCommand}"
+                              AutomationProperties.Name="{Binding AddItemLabel}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                          <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
+                          <TextBlock Text="{x:Static res:Strings.AddItem}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+
                   </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+          <Button Classes="outline"
+                  HorizontalAlignment="Stretch"
+                  IsVisible="{Binding IsEditing}"
+                  Command="{Binding AddCategoryCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+              <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
+              <TextBlock Text="{x:Static res:Strings.AddCategory}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
 
-        <Button Classes="outline"
-                HorizontalAlignment="Stretch"
-                IsVisible="{Binding IsEditing}"
-                Command="{Binding AddCategoryCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
-            <TextBlock Text="{x:Static res:Strings.AddCategory}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-
-      </StackPanel>
-    </ScrollViewer>
+        </StackPanel>
+      </ScrollViewer>
+    </views:ReorderArea>
 
     <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
       <ei:Icon Kind="ListPlus"

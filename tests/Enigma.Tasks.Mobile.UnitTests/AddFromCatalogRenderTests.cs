@@ -39,7 +39,7 @@ public sealed class AddFromCatalogRenderTests(HeadlessAvaloniaFixture fixture)
 
             Button cardMenu = shell.GetVisualDescendants().OfType<Button>().Single(button => AutomationProperties.GetName(button) == "Actions for Rome");
             Assert.Equal(
-                ["Rename", "Duplicate", "Save as catalog", "Share…", "Export as JSON", "Delete"],
+                ["Rename", "Duplicate", "Save as catalog", "Share…", "Export as JSON", "Move up", "Move down", "Delete"],
                 OpenedHeaders(cardMenu, window));
             Assert.Same(app.Get<ListsPageViewModel>().Cards[0].SaveAsCatalogCommand, Entry(cardMenu, "Save as catalog").Command);
             ((MenuFlyout)cardMenu.Flyout!).Hide();

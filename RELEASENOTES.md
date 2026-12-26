@@ -1,3 +1,31 @@
+# Enigma.Tasks v3.3.0 Release Notes
+
+On the phone, hold what you want to move, then drag it. Lists and catalogs have an order of your own. The desktop
+application is the same as in 3.2.0.
+
+## New Features
+
+- **Hold and drag, on the phone**: lists, catalogs, categories and items. Hold one until it lifts, then drag it; a line
+  shows where it goes, and the page scrolls near its top and its bottom. In a list, categories and items are dragged
+  while the pencil is on; out of it, a list is ticked as before.
+- **An item can be dragged to another category**, and the cards fold while you drag a category, so that a long list fits
+  the screen.
+- **Your own order for lists and catalogs**, on the phone. They are sorted by name until you move one. After that they
+  stay where you put them, and a new one goes last.
+- ***Move up* and *Move down*** are now in the **⋮** menu of lists and catalogs too, to move them without dragging.
+
+## Dependencies
+
+- None changed. Avalonia 12.2, Enigma.Avalonia.Desktop 1.3 and the .NET 11 packages are held back for a release of their
+  own.
+
+## Compatibility
+
+- Lists, catalogs, databases and exported files are the same as in 3.2.
+- The order of lists and catalogs is kept on the phone. The desktop, other phones, and the people you share a list with
+  do not see it.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+
 # Enigma.Tasks v3.2.0 Release Notes
 
 On the phone, what you add starts with a capital letter. The desktop application is the same as in 3.1.0.

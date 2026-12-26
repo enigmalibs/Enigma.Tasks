@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.2** — on the phone, the keyboard starts the name of an item, a category, a list or a catalog with a
-> capital letter. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.3** — on the phone, hold a list, a catalog, a category or an item, then drag it where you want it.
+> Lists and catalogs keep the order you give them. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -230,7 +230,13 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
 - **The bar at the bottom** goes to the three main pages, *Lists*, *Catalogs* and *Settings*, from anywhere. Each one
   stays where you left it; tap it again to go back to its first page.
 - **Lists** holds every list with its progress. **+** creates one, the arrow into a page imports some, and each list's
-  ⋮ menu renames, duplicates, exports or deletes it.
+  ⋮ menu renames, duplicates, exports, moves or deletes it.
+- **Your own order**: hold a list or a catalog, then drag it. They are sorted by name until you move one. After that they
+  stay where you put them, and a new one goes last. The order is kept on the phone: other devices, and other people, have
+  their own.
+- **Categories and items** are dragged the same way, in a catalog, and in a list while the pencil is on. The cards fold
+  while you drag a category, and an item can go to another category. *Move up* and *Move down*, in every ⋮ menu, do the
+  same one step at a time.
 - **Catalogs** hold everything you might ever need, such as all you could pack for a
   holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
 - **New list from a catalog**: **+** → *From a catalog…*, then pick what you need this time. The list is
@@ -349,7 +355,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 915 tests
+dotnet test --solution Enigma.Tasks.slnx       # 955 tests
 ```
 
 ```

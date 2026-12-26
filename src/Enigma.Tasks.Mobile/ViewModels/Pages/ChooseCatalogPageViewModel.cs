@@ -42,7 +42,7 @@ public sealed class ChooseCatalogPageViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets one card per catalog, ordered by name.
+    /// Gets one card per catalog, in the order of the Catalogs page.
     /// </summary>
     public ObservableCollection<CatalogChoiceViewModel> Cards { get; } = [];
 

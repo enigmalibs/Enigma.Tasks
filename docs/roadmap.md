@@ -105,3 +105,8 @@ completion records live in `docs/done/`.
 | FEATURE-7207     | Release 3.1.0                           | DONE   | docs/plan/FEATURE-7207.md     |
 | FEATURE-0230     | Phone: names start with a capital       | DONE   | docs/plan/FEATURE-0230.md     |
 | FEATURE-716A     | Release 3.2.0                           | DONE   | docs/plan/FEATURE-716A.md     |
+| FEATURE-DBFB     | Phone: reorder by drag and drop         | DONE   | docs/plan/FEATURE-DBFB.md     |
+| - PHASE01        | Lists and catalogs in your own order    | DONE   | (in FEATURE-DBFB.md)          |
+| - PHASE02        | Hold and drag lists and catalogs        | DONE   | (in FEATURE-DBFB.md)          |
+| - PHASE03        | Hold and drag categories and items      | DONE   | (in FEATURE-DBFB.md)          |
+| FEATURE-107E     | Release 3.3.0                           | DONE   | docs/plan/FEATURE-107E.md     |
