@@ -121,13 +121,13 @@ public sealed class LocalizationTests : IDisposable
     {
         using TempWorkspace workspace = new();
         await File.WriteAllTextAsync(workspace.Settings.SettingsPath, """{ "theme": "Light" }""", TestContext.Current.CancellationToken);
-        Assert.Null(await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(workspace.Settings.Load());
         Assert.Equal((ThemePreference.Light, AppLanguage.English), (workspace.Settings.Current.Theme, workspace.Settings.Current.Language));
 
         await workspace.Settings.UpdateAsync(settings => settings with { Language = AppLanguage.French }, TestContext.Current.CancellationToken);
 
         SettingsService reopened = new(workspace.Location);
-        Assert.Null(await reopened.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(reopened.Load());
         Assert.Equal(AppLanguage.French, reopened.Current.Language);
         Assert.Contains(
             "\"language\": \"French\"",

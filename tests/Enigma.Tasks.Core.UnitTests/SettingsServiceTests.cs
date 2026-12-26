@@ -14,11 +14,11 @@ namespace Enigma.Tasks.Core.UnitTests;
 public sealed class SettingsServiceTests
 {
     [Fact]
-    public async Task LoadAsync_WithNoFile_LeavesTheDefaultsInPlace()
+    public void Load_WithNoFile_LeavesTheDefaultsInPlace()
     {
         using TempWorkspace workspace = new();
 
-        string? warning = await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken);
+        string? warning = workspace.Settings.Load();
 
         Assert.Null(warning);
         Assert.Equal(ThemePreference.Dark, workspace.Settings.Current.Theme);
@@ -61,7 +61,7 @@ public sealed class SettingsServiceTests
             TestContext.Current.CancellationToken);
 
         SettingsService reopened = new(workspace.Location);
-        Assert.Null(await reopened.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(reopened.Load());
 
         Assert.Equal(ThemePreference.System, reopened.Current.Theme);
         Assert.Equal("list-1", reopened.Current.LastListId);
@@ -85,14 +85,14 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public async Task LoadAsync_WithAnUnreadableFile_FallsBackAndSaysSoWithoutDeletingIt()
+    public async Task Load_WithAnUnreadableFile_FallsBackAndSaysSoWithoutDeletingIt()
     {
         using TempWorkspace workspace = new();
         Directory.CreateDirectory(Path.GetDirectoryName(workspace.Settings.SettingsPath)!);
         const string Broken = "{ \"theme\": ";
         await File.WriteAllTextAsync(workspace.Settings.SettingsPath, Broken, TestContext.Current.CancellationToken);
 
-        string? warning = await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken);
+        string? warning = workspace.Settings.Load();
 
         Assert.Equal(
             "The saved preferences could not be read back (There is a mistake on line 1.); the default values are used.",
@@ -134,7 +134,7 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public async Task LoadAsync_ReadsAFileOfVersion1()
+    public async Task Load_ReadsAFileOfVersion1()
     {
         using TempWorkspace workspace = new();
         Directory.CreateDirectory(Path.GetDirectoryName(workspace.Settings.SettingsPath)!);
@@ -143,7 +143,7 @@ public sealed class SettingsServiceTests
             """{ "theme": "Light", "workspacePath": "/lists", "lastListFile": "trip.json" }""",
             TestContext.Current.CancellationToken);
 
-        Assert.Null(await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(workspace.Settings.Load());
 
         Assert.Equal(ThemePreference.Light, workspace.Settings.Current.Theme);
         Assert.Equal("/lists", workspace.Settings.Current.WorkspacePath);
@@ -162,8 +162,8 @@ public sealed class SettingsServiceTests
         SettingsService phone = new(workspace.Location, new AppSettings { Theme = ThemePreference.System });
 
         Assert.Equal(ThemePreference.System, phone.Current.Theme);
-        await desktop.LoadAsync(TestContext.Current.CancellationToken);
-        await phone.LoadAsync(TestContext.Current.CancellationToken);
+        desktop.Load();
+        phone.Load();
 
         Assert.Equal(ThemePreference.Dark, desktop.Current.Theme);
         Assert.Equal(ThemePreference.System, phone.Current.Theme);
@@ -191,7 +191,7 @@ public sealed class SettingsServiceTests
             TestContext.Current.CancellationToken);
 
         SettingsService reopened = new(workspace.Location);
-        Assert.Null(await reopened.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(reopened.Load());
         Assert.Equal(remote, reopened.Current.RemoteDatabase);
         Assert.Equal(DatabaseKind.Remote, reopened.Current.Database);
 
@@ -211,7 +211,7 @@ public sealed class SettingsServiceTests
             """{ "theme": "Light" }""",
             TestContext.Current.CancellationToken);
 
-        Assert.Null(await workspace.Settings.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(workspace.Settings.Load());
         Assert.Null(workspace.Settings.Current.RemoteDatabase);
         Assert.Equal(DatabaseKind.Local, workspace.Settings.Current.Database);
     }

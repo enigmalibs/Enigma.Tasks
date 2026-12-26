@@ -11,7 +11,7 @@ public interface ISettingsService
 {
     /// <summary>
     /// Gets the settings as they are now. Never <see langword="null"/>: before
-    /// <see cref="LoadAsync"/> runs, this is the defaults.
+    /// <see cref="Load"/> runs, this is the defaults.
     /// </summary>
     AppSettings Current { get; }
 
@@ -33,12 +33,15 @@ public interface ISettingsService
     /// <summary>
     /// Reads the settings file.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <remarks>
+    /// Not asynchronous, on purpose: it is a few hundred bytes, read once, before there is a window to keep
+    /// responsive. The start of an application cannot await, and has nothing asynchronous to block on.
+    /// </remarks>
     /// <returns>
     /// <see langword="null"/> when all went well, or a message to show when the file was there
     /// but unreadable and the defaults were used instead.
     /// </returns>
-    Task<string?> LoadAsync(CancellationToken cancellationToken = default);
+    string? Load();
 
     /// <summary>
     /// Changes the settings and writes them out.

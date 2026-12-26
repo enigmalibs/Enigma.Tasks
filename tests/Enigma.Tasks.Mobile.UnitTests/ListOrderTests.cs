@@ -172,7 +172,7 @@ public sealed class ListOrderTests
         await app.Get<ISettingsService>().UpdateAsync(settings => settings, Token);
 
         SettingsService settings = new(app.Get<DataLocation>());
-        Assert.Null(await settings.LoadAsync(Token));
+        Assert.Null(settings.Load());
         IWorkspaceStore store = app.Get<IWorkspaceStore>();
         using SaveScheduler scheduler = new(store);
         ActiveListService lists = new(store, scheduler, settings, app.Get<BackgroundTasks>());

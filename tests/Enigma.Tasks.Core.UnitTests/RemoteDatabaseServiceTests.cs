@@ -181,7 +181,7 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
     public async Task AnUntouchedSettingsFile_NeedsNoPasswordAfterARestart()
     {
         await Open().SaveAsync(_server, Password, TestContext.Current.CancellationToken);
-        RemoteDatabaseService service = Open(await ReopenSettingsAsync());
+        RemoteDatabaseService service = Open(ReopenSettings());
 
         Assert.True((await service.TestAsync(service.Current!, "", TestContext.Current.CancellationToken)).Succeeded);
         Assert.Equal(Password, PasswordIn(Assert.Single(_tester.Tried)));
@@ -201,7 +201,7 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
             TestContext.Current.CancellationToken));
         Directory.Delete(obstacle);
 
-        RemoteDatabaseService service = Open(await ReopenSettingsAsync());
+        RemoteDatabaseService service = Open(ReopenSettings());
         Assert.Equal("db.example.org", service.Current?.Host);
         Assert.Contains("the other password", Assert.Single(_secrets.Secrets).Value, StringComparison.Ordinal);
         Assert.Equal(
@@ -387,16 +387,16 @@ public sealed class RemoteDatabaseServiceTests : IDisposable
             file.Replace(written, edited, StringComparison.Ordinal),
             TestContext.Current.CancellationToken);
 
-        return await ReopenSettingsAsync();
+        return ReopenSettings();
     }
 
     /// <summary>
     /// Reads the settings file as the next start of the application does.
     /// </summary>
-    private async Task<ISettingsService> ReopenSettingsAsync()
+    private ISettingsService ReopenSettings()
     {
         SettingsService settings = new(_workspace.Location);
-        Assert.Null(await settings.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(settings.Load());
 
         return settings;
     }

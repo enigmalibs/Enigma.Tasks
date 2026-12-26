@@ -315,10 +315,9 @@ public partial class App : Application
         Dispatcher.UIThread.UnhandledException += CatchWith(lastResort);
 
         // Before the first view: the theme and the language are preferences, and a screen that paints dark
-        // and then flips to light is a worse first impression than one that starts right. The file is a few
-        // hundred bytes, and the service never resumes on this thread, so blocking cannot deadlock.
+        // and then flips to light is a worse first impression than one that starts right.
         ISettingsService settings = services.GetRequiredService<ISettingsService>();
-        _settingsWarning = settings.LoadAsync().GetAwaiter().GetResult();
+        _settingsWarning = settings.Load();
         ApplyLanguage(services.GetRequiredService<LanguageSwitcher>(), settings.Current.Language);
         ObserveTheme(settings);
 

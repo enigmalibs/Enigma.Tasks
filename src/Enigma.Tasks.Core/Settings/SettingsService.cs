@@ -49,7 +49,7 @@ public sealed class SettingsService : ISettingsService
     public event EventHandler<SettingsChangedEventArgs>? Changed;
 
     /// <inheritdoc />
-    public async Task<string?> LoadAsync(CancellationToken cancellationToken = default)
+    public string? Load()
     {
         if (!File.Exists(_location.SettingsPath))
         {
@@ -58,10 +58,7 @@ public sealed class SettingsService : ISettingsService
 
         try
         {
-            string json = await File.ReadAllTextAsync(_location.SettingsPath, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (JsonNode.Parse(json) is not JsonObject file)
+            if (JsonNode.Parse(File.ReadAllText(_location.SettingsPath)) is not JsonObject file)
             {
                 return CoreText.SettingsEmpty;
             }

@@ -181,7 +181,7 @@ public sealed class WorkspaceInitializerTests : IDisposable
     private async Task<(ISettingsService Settings, IReadOnlyList<WorkspaceProblem> Problems)> StartAsync()
     {
         SettingsService settings = new(_workspace.Location);
-        Assert.Null(await settings.LoadAsync(Token));
+        Assert.Null(settings.Load());
 
         return (settings, await _workspace.Initializer(settings).InitializeAsync(Token));
     }

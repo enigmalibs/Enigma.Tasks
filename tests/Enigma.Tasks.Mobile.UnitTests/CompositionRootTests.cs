@@ -58,7 +58,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new(TempApp.KeepRealRemote);
         app.AddList("""{ "name": "Local", "categories": [] }""");
         app.WriteSettings("""{ "database": "Remote" }""");
-        Assert.Null(await app.Get<ISettingsService>().LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(app.Get<ISettingsService>().Load());
 
         ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
             () => app.Get<IWorkspaceStore>().LoadAsync(TestContext.Current.CancellationToken));

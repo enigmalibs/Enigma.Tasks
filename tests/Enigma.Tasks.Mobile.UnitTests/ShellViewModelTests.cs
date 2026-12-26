@@ -119,7 +119,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
             }
             """);
         ISettingsService settings = app.Get<ISettingsService>();
-        Assert.Null(await settings.LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(settings.Load());
 
         await app.Get<ShellViewModel>().InitializeAsync();
 

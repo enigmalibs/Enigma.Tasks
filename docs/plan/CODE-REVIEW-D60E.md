@@ -467,7 +467,7 @@ Acceptance:
 
 ## PHASE27 — [Low] Read the settings synchronously
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase27-settings-load`
 **Finding:** ASYNC-02

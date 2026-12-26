@@ -137,7 +137,7 @@ completion records live in `docs/done/`.
 | - PHASE24        | [Low] Find the tab strip once            | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE25        | [Low] No raw system error texts          | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE26        | [Low] Dispose the save timers            | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE27        | [Low] Read the settings synchronously    | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE27        | [Low] Read the settings synchronously    | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE28        | [Low] Commands that can be cancelled     | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE29        | [Low] No vacuous Assert.All              | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE30        | [Low] Assert the exact exception         | TODO        | (in CODE-REVIEW-D60E.md)      |

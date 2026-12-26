@@ -61,7 +61,7 @@ public partial class App : Application
             // Before the window: the theme and the language are preferences, and a window that paints
             // dark and then flips to light is a worse first impression than one that starts right.
             ISettingsService settings = services.GetRequiredService<ISettingsService>();
-            settings.LoadAsync().GetAwaiter().GetResult();
+            settings.Load();
             LanguageSwitcher switcher = services.GetRequiredService<LanguageSwitcher>();
             ApplyLanguage(switcher, settings.Current.Language);
             ObserveTheme(settings);
