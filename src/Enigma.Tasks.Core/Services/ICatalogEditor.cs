@@ -1,4 +1,4 @@
-namespace Enigma.Tasks.Mobile.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
 /// Every edit of the open catalog — the same contract as the lists' <see cref="IListEditor"/>,

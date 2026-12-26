@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;

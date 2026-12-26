@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -496,7 +497,7 @@ public sealed class CatalogsPageViewModelTests
         {
             App = app ?? new TempApp();
             ICatalogActions actions = App.BuildCatalogActions(Picker, InfoBar);
-            CatalogEditor editor = new(App.Catalogs, App.Operations, App.CatalogRules, InfoBar);
+            CatalogEditor editor = new(App.Catalogs, App.Operations, App.CatalogRules, new InfoBarEditorMessages(InfoBar));
             Page = new CatalogsPageViewModel(
                 App.Catalogs,
                 actions,

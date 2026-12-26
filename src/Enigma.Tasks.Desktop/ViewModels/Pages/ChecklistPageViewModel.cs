@@ -273,15 +273,10 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (!CanTick || _lists.Current is not { } entry)
+        if (CanTick && _editor.Toggle(item, done))
         {
-            return;
+            RaiseProgressChanged();
         }
-
-        ListOperations.Toggle(entry.List, item.Id, done);
-
-        RaiseProgressChanged();
-        _lists.Touch();
     }
 
     /// <summary>
@@ -292,12 +287,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <returns>How many items actually changed.</returns>
     public int SetAllDone(CategoryCardViewModel? category, bool done)
     {
-        if (!CanTick || _lists.Current is not { } entry)
-        {
-            return 0;
-        }
-
-        int changed = ListOperations.SetAllDone(entry.List, done, category?.Category.Id);
+        int changed = CanTick ? _editor.SetAllDone(category?.Category, done) : 0;
 
         if (changed == 0)
         {
@@ -310,7 +300,6 @@ public class ChecklistPageViewModel : PageViewModelBase
         }
 
         RaiseProgressChanged();
-        _lists.Touch();
 
         return changed;
     }
@@ -589,14 +578,13 @@ public class ChecklistPageViewModel : PageViewModelBase
         {
             (ItemRowViewModel row, ItemRowViewModel over) => DropRowOnRow(entry, row, over, below),
             (ItemRowViewModel row, CategoryCardViewModel card) =>
-                ListOperations.MoveItemToSlot(entry.List, row.Item.Id, card.Category.Id, card.Items.Count),
+                _editor.MoveItemToSlot(row.Item, card.Category, card.Items.Count),
             (CategoryCardViewModel card, CategoryCardViewModel over) => DropCardOnCard(entry, card, over, below),
             _ => false,
         };
 
         if (moved)
         {
-            _lists.Touch();
             Rebuild();
         }
 
@@ -627,7 +615,7 @@ public class ChecklistPageViewModel : PageViewModelBase
         _below = false;
     }
 
-    private static bool DropRowOnRow(WorkspaceEntry entry, ItemRowViewModel row, ItemRowViewModel over, bool below)
+    private bool DropRowOnRow(WorkspaceEntry entry, ItemRowViewModel row, ItemRowViewModel over, bool below)
     {
         if (ListOperations.Locate(entry.List, over.Item.Id) is not { } destination)
         {
@@ -638,10 +626,10 @@ public class ChecklistPageViewModel : PageViewModelBase
         // below it — which is exactly the convention MoveItemToSlot expects.
         int slot = destination.Index + (below ? 1 : 0);
 
-        return ListOperations.MoveItemToSlot(entry.List, row.Item.Id, destination.Category.Id, slot);
+        return _editor.MoveItemToSlot(row.Item, destination.Category, slot);
     }
 
-    private static bool DropCardOnCard(
+    private bool DropCardOnCard(
         WorkspaceEntry entry,
         CategoryCardViewModel card,
         CategoryCardViewModel over,
@@ -649,8 +637,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         int index = entry.List.Categories.IndexOf(over.Category);
 
-        return index >= 0 &&
-            ListOperations.MoveCategoryToSlot(entry.List, card.Category.Id, index + (below ? 1 : 0));
+        return index >= 0 && _editor.MoveCategoryToSlot(card.Category, index + (below ? 1 : 0));
     }
 
     private void ClearIndicators()

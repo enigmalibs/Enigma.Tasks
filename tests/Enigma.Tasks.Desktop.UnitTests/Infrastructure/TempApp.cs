@@ -252,7 +252,7 @@ public sealed class TempApp : IDisposable
     /// </summary>
     /// <param name="infoBar">Where a deletion is announced.</param>
     /// <returns>The editor.</returns>
-    public IListEditor BuildEditor(IInfoBarService infoBar) => Create<ListEditor>(infoBar);
+    public IListEditor BuildEditor(IInfoBarService infoBar) => Create<ListEditor>(new InfoBarEditorMessages(infoBar));
 
     /// <summary>
     /// Opens the same database a second time, as another computer would a shared one.

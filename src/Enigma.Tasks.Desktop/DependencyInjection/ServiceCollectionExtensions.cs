@@ -54,6 +54,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(
                 provider.GetRequiredService<DataLocation>().LogPath));
             services.AddSingleton<IFailureReporter, InfoBarFailureReporter>();
+            services.AddSingleton<IEditorMessages, InfoBarEditorMessages>();
             services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
             services.AddSingleton(provider => DesktopSecretStore.Create(
                 provider.GetRequiredService<DataLocation>(),
@@ -65,9 +66,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IShellNavigation, ShellNavigation>();
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();
-            services.AddSingleton<IListEditor, ListEditor>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
-            services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<IPickSession, PickSession>();
 
             services.AddSingleton<MainWindow>();

@@ -1,25 +1,26 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
-using Enigma.Tasks.Core.Services;
-using Enigma.Tasks.Mobile.Resources;
 
-namespace Enigma.Tasks.Mobile.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
 /// Default <see cref="IListEditor"/>.
 /// </summary>
 /// <remarks>
-/// Not sealed so <see cref="CatalogEditor"/> can edit the open catalog with the very same code.
+/// Undo is deliberately one level deep, and only for deletions. Deleting is the one gesture here that
+/// destroys something a user cannot reconstruct by looking at the screen; renaming and reordering are
+/// visible, immediate and as easy to undo by hand as by command. A full undo stack would be a second model of
+/// the list to keep in step with the first. Not sealed so <see cref="CatalogEditor"/> can edit the open
+/// catalog with the very same code.
 /// </remarks>
 public class ListEditor : IListEditor
 {
     private readonly IActiveListService _lists;
     private readonly ListOperations _operations;
-    private readonly INotificationService _notifications;
     private readonly CatalogOperations _catalogs;
+    private readonly IEditorMessages _messages;
     private ListRemoval? _removal;
 
     /// <summary>
@@ -27,23 +28,23 @@ public class ListEditor : IListEditor
     /// </summary>
     /// <param name="lists">Which list is open, and where a change becomes a scheduled save.</param>
     /// <param name="operations">The model's rules for every change.</param>
-    /// <param name="notifications">Announces a deletion and offers to undo it.</param>
     /// <param name="catalogs">The rules for adding a catalog's items.</param>
+    /// <param name="messages">Says what an edit did.</param>
     public ListEditor(
         IActiveListService lists,
         ListOperations operations,
-        INotificationService notifications,
-        CatalogOperations catalogs)
+        CatalogOperations catalogs,
+        IEditorMessages messages)
     {
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(operations);
-        ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(messages);
 
         _lists = lists;
         _operations = operations;
-        _notifications = notifications;
         _catalogs = catalogs;
+        _messages = messages;
 
         // A removal holds a category or an item of one list; restoring it into another would be
         // nonsense.
@@ -52,6 +53,9 @@ public class ListEditor : IListEditor
 
     /// <inheritdoc />
     public event EventHandler? StructureChanged;
+
+    /// <inheritdoc />
+    public event EventHandler? ItemsAdded;
 
     /// <inheritdoc />
     public bool CanUndo => _removal is not null;
@@ -152,9 +156,10 @@ public class ListEditor : IListEditor
         if (added > 0)
         {
             Changed();
+            ItemsAdded?.Invoke(this, EventArgs.Empty);
         }
 
-        _notifications.Show(Strings.ItemsAdded(added));
+        _messages.ShowAdded(added, list.Name);
 
         return added;
     }
@@ -218,7 +223,7 @@ public class ListEditor : IListEditor
 
         _removal = null;
         Changed();
-        _notifications.Show(Format(Strings.Restored, removal.Label));
+        _messages.ShowRestored(removal);
 
         return true;
     }
@@ -227,7 +232,7 @@ public class ListEditor : IListEditor
     {
         _removal = removal;
         Changed();
-        _notifications.Show(Format(Strings.Deleted, removal.Label), Strings.Undo, () => Undo());
+        _messages.ShowDeleted(removal, () => Undo());
 
         return true;
     }
@@ -243,7 +248,4 @@ public class ListEditor : IListEditor
 
         return true;
     }
-
-    private static string Format(string format, string argument)
-        => string.Format(CultureInfo.CurrentCulture, format, argument);
 }

@@ -35,6 +35,7 @@ public sealed class TempCore : IDisposable, IFailureReporter
         services.AddSingleton<ILoggerFactory>(Log);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton<IFailureReporter>(this);
+        services.AddSingleton<IEditorMessages>(Messages);
         services.AddSingleton<ISecretStore, RecordingSecretStore>();
         services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
         services.AddSingleton(provider => new SaveScheduler(
@@ -63,6 +64,11 @@ public sealed class TempCore : IDisposable, IFailureReporter
     /// Gets what was logged.
     /// </summary>
     public RecordingLog Log { get; } = new();
+
+    /// <summary>
+    /// Gets what the editors said.
+    /// </summary>
+    public RecordingEditorMessages Messages { get; } = new();
 
     /// <summary>
     /// Gets the lists.

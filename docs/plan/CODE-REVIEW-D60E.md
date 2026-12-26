@@ -223,7 +223,7 @@ Acceptance:
 
 ## PHASE09 — [Medium] One list editor
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase09-list-editor`
 **Finding:** SOLID-01, third part

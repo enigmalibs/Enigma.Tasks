@@ -31,14 +31,13 @@ public static class ServiceCollectionExtensions
         {
             services.AddLogging();
             services.AddSingleton<IFailureReporter, NotificationFailureReporter>();
+            services.AddSingleton<IEditorMessages, NotificationEditorMessages>();
             services.AddSingleton<ISecretStore, NoSecretStore>();
             services.AddSingleton<ListCatalogActions>();
             services.AddSingleton<IListActions>(provider => provider.GetRequiredService<ListCatalogActions>());
             services.AddSingleton<IListCatalogActions>(provider => provider.GetRequiredService<ListCatalogActions>());
-            services.AddSingleton<IListEditor, ListEditor>();
             services.AddSingleton<IOpenPages, TabPages>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
-            services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<IPickSession, PickSession>();
 
             services.AddSingleton<DialogService>();

@@ -35,7 +35,8 @@ public static class ServiceCollectionExtensions
         /// </para>
         /// <para>
         /// The application adds what only it can know: logging, an <c>ISecretStore</c> for the password of the
-        /// remote database, and an <see cref="IFailureReporter"/>, which is how it talks to its user.
+        /// remote database, and how it talks to its user: an <see cref="IFailureReporter"/> and
+        /// <see cref="IEditorMessages"/>.
         /// </para>
         /// </remarks>
         public IServiceCollection AddTasksCore(DataLocation location, AppSettings? defaults = null)
@@ -86,6 +87,8 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
             services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
+            services.AddSingleton<IListEditor, ListEditor>();
+            services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<BackgroundTasks>();
             services.AddSingleton<LastResort>();
 

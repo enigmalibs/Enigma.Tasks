@@ -119,7 +119,7 @@ completion records live in `docs/done/`.
 | - PHASE06        | [Medium] One rule for expected failures  | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE07        | [Medium] Shared registrations, DB switch | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE08        | [Medium] One active-list service         | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE09        | [Medium] One list editor                 | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE09        | [Medium] One list editor                 | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE10        | [Medium] Phone: one overview ViewModel   | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE11        | [Medium] Phone: one page ViewModel       | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE12        | [Medium] Desktop: one overview ViewModel | TODO        | (in CODE-REVIEW-D60E.md)      |

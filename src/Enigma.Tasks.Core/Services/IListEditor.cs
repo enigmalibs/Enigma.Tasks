@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Services;
 
-namespace Enigma.Tasks.Mobile.Services;
+namespace Enigma.Tasks.Core.Services;
 
 /// <summary>
 /// Changes the open list — ticks, categories, items — and remembers the last thing deleted so it can
@@ -20,6 +19,12 @@ public interface IListEditor
     /// Raised after any change beyond a single tick — what was shown has to be rebuilt.
     /// </summary>
     event EventHandler? StructureChanged;
+
+    /// <summary>
+    /// Raised when <see cref="AddFromCatalog"/> added something: the one change that a page showing the list
+    /// did not ask for itself.
+    /// </summary>
+    event EventHandler? ItemsAdded;
 
     /// <summary>
     /// Gets a value indicating whether there is a deletion to undo.
