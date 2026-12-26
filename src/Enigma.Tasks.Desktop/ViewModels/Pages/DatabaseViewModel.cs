@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -277,7 +276,7 @@ public sealed class DatabaseViewModel : ViewModelBase
                     ? InfoBarSeverity.Error
                     : result.PasswordRemembered && warning is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             // The settings file could not be written.
             _logger.LogFailure(exception, "Saving the remote connection");
@@ -326,7 +325,7 @@ public sealed class DatabaseViewModel : ViewModelBase
             _logger.LogFailure(exception, "Removing the kept password");
             Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Removing the remote connection");
             Report(Strings.DatabaseHeader, exception.Message, InfoBarSeverity.Error);

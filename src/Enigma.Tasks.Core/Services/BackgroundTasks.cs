@@ -1,6 +1,6 @@
 using System;
-using System.IO;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
 using Microsoft.Extensions.Logging;
 
@@ -70,7 +70,7 @@ public sealed class BackgroundTasks
             _logger.LogError(exception, "A background task failed");
 
             // What a disk or a server refuses explains itself. The text of anything else is for a developer.
-            reporter?.Report(exception is IOException or UnauthorizedAccessException
+            reporter?.Report(exception.IsExpected
                 ? exception.Message
                 : CoreText.UnexpectedFailure);
         }

@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -250,7 +249,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
                 new[] { result.Message ?? Strings.RemoteSaved, Warn(import), unread }.Where(sentence => !string.IsNullOrEmpty(sentence))));
             await _navigation.GoBackAsync(ShellTab.Settings);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             // The settings file could not be written.
             _logger.LogFailure(exception, "Saving the remote connection");
@@ -302,7 +301,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
             _logger.LogFailure(exception, "Removing the kept password");
             _notifications.Show(string.Format(CultureInfo.CurrentCulture, Strings.RemoteNotRemoved, exception.Message));
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Removing the remote connection");
             _notifications.Show(exception.Message);

@@ -281,6 +281,40 @@ public sealed class MainWindowViewModelTests
     }
 
     /// <summary>
+    /// "Object _x is null" is not something a database says: it goes to the last resort, with its stack.
+    /// </summary>
+    [Fact]
+    public void AMistakeInTheApplication_IsNotReportedAsAFailureOfTheDatabase()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            InvalidOperationException bug = new("Object _x is null.");
+            await app.Switcher.UseAsync(DatabaseKind.Remote);
+            MainWindowViewModel viewModel = app.Get<MainWindowViewModel>();
+            app.RemoteRepository.Bug = bug;
+
+            Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(
+                () => viewModel.InitializeAsync(TestContext.Current.CancellationToken)));
+            Assert.Equal(ShellPage.Lists, app.Get<IShellNavigation>().Current);
+            Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => viewModel.RefreshCommand.ExecuteAsync(null)));
+            Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => viewModel.NewListCommand.ExecuteAsync(null)));
+            Assert.Empty(app.InfoBar.Shown);
+
+            // The same calls on a server that is down.
+            app.RemoteRepository.Bug = null;
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            await viewModel.InitializeAsync();
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+            await viewModel.NewListCommand.ExecuteAsync(null);
+
+            Assert.Equal(
+                Enumerable.Repeat("The server could not be reached.", 3),
+                app.InfoBar.Shown.Select(infoBar => infoBar.Message));
+        });
+    }
+
+    /// <summary>
     /// A save, a load and a change of database: each leaves its exception, and the file says so.
     /// </summary>
     [Fact]

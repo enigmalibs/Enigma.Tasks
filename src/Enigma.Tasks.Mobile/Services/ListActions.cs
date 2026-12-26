@@ -90,7 +90,7 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Creating a list", _wording().CreateFailed, exception);
 
@@ -110,7 +110,7 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Adding a list", _wording().CreateFailed, exception);
 
@@ -131,7 +131,7 @@ public class ListActions : IListActions
 
             return copy;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Duplicating a list", _wording().DuplicateFailed, exception);
 
@@ -164,7 +164,7 @@ public class ListActions : IListActions
 
             return false;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Renaming a list", _wording().RenameFailed, exception);
 
@@ -188,7 +188,7 @@ public class ListActions : IListActions
             await _lists.FlushAsync(cancellationToken);
             await _store.DeleteAsync(entry, cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Deleting a list");
 
@@ -235,7 +235,7 @@ public class ListActions : IListActions
 
             return true;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Exporting a list", _wording().ExportFailed, exception);
 
@@ -252,7 +252,7 @@ public class ListActions : IListActions
         {
             files = await _picker.PickFilesToOpenAsync(cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Choosing files", Strings.PickFailed, exception);
 
@@ -274,7 +274,7 @@ public class ListActions : IListActions
                     _lists.Track(entry);
                     imported.Add(entry);
                 }
-                catch (Exception exception) when (exception is ListValidationException || IsExpected(exception))
+                catch (Exception exception) when (exception.IsExpected)
                 {
                     _logger.LogFailure(exception, "Importing a file");
                     refused.Add((file.Name, exception.Message));
@@ -303,7 +303,7 @@ public class ListActions : IListActions
         {
             result = await _store.ShareAsync(entry, userName, cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Sharing a list");
             _notifications.Show(exception.Message);
@@ -337,7 +337,7 @@ public class ListActions : IListActions
 
             Report(Strings.NotYours, entry.List.Name);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Stopping the sharing of a list");
             _notifications.Show(exception.Message);
@@ -355,7 +355,7 @@ public class ListActions : IListActions
 
             return true;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Reading the lists again", Strings.LoadFailed, exception);
 
@@ -393,9 +393,6 @@ public class ListActions : IListActions
             _notifications.Show(string.Join(Environment.NewLine, lines));
         }
     }
-
-    private static bool IsExpected(Exception exception)
-        => exception is IOException or UnauthorizedAccessException;
 
     /// <summary>
     /// Logs what stopped an action, and says it.

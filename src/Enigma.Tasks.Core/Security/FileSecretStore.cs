@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 
 namespace Enigma.Tasks.Core.Security;
 
@@ -135,7 +136,7 @@ public sealed class FileSecretStore : ISecretStore
         {
             return await Task.Run(work, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException)
+        catch (Exception exception) when (exception is CryptographicException || exception.IsExpected)
         {
             throw new SecretStoreException(exception.Message, exception);
         }

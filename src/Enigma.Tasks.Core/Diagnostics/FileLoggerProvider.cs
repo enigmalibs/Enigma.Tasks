@@ -80,7 +80,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
             {
                 Append(entry.AsSpan(0, Math.Min(entry.Length, _size)));
             }
-            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            catch (Exception failure) when (failure.IsExpected)
             {
                 // See the remarks of the class.
             }

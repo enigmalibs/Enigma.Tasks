@@ -131,26 +131,29 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </remarks>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<WorkspaceProblem> problems;
+        IReadOnlyList<WorkspaceProblem> problems = [];
+        ShellPage first = ShellPage.Lists;
 
         try
         {
             problems = await _initializer.InitializeAsync(cancellationToken);
             await _lists.ReloadAsync(cancellationToken);
             await _catalogs.ReloadAsync(cancellationToken);
+
+            // Open on the list if there is one, and on the library when there is not: an empty
+            // checklist page would be a dead end on first run.
+            first = _lists.Current is null ? ShellPage.Lists : ShellPage.Checklist;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
             _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
-            _shell.Start(ShellPage.Lists);
-
-            return;
         }
-
-        // Open on the list if there is one, and on the library when there is not: an empty
-        // checklist page would be a dead end on first run.
-        _shell.Start(_lists.Current is null ? ShellPage.Lists : ShellPage.Checklist);
+        finally
+        {
+            // Whatever happened: a window without a page has no way out, not even to the settings.
+            _shell.Start(first);
+        }
 
         if (problems.Count > 0)
         {
@@ -216,7 +219,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             await _lists.RefreshAsync();
             await _catalogs.RefreshAsync();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
             _infoBar.Announce(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);

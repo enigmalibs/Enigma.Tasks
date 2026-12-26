@@ -1,8 +1,8 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Mobile.Resources;
 
@@ -31,7 +31,7 @@ internal static class ActiveListServiceExtensions
             {
                 await lists.RefreshAsync(cancellationToken);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception.IsExpected)
             {
                 // The change that was not saved is what matters, and it is reported all the same.
                 return refusal.Message;

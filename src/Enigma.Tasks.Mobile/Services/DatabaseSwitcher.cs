@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
@@ -72,7 +71,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
 
             return null;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the database");
 
@@ -102,7 +101,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
         {
             await _settings.UpdateAsync(settings => settings with { Database = kind }, cancellationToken);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             // The choice holds until the application is closed; only the file could not be written.
             _logger.LogFailure(exception, "Remembering which database is in use");

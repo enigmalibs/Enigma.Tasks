@@ -7,7 +7,6 @@ using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Diagnostics;
-using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
@@ -133,7 +132,7 @@ public sealed class BackupViewModel : ViewModelBase
         {
             await work();
         }
-        catch (Exception exception) when (exception is ListValidationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Writing or reading a backup");
             Report(exception.Message, InfoBarSeverity.Error);

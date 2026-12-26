@@ -199,6 +199,8 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            // Not only what is expected: whatever stopped the write, the list is not saved, and the writes that
+            // come after this one must still run.
             SaveFailed?.Invoke(this, new WorkspaceSaveFailedEventArgs(entry, exception));
         }
     }

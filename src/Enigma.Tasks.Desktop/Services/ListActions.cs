@@ -101,7 +101,7 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Importing a text", Strings.ImportFailedTitle, exception);
 
@@ -160,7 +160,7 @@ public class ListActions : IListActions
 
             return copy;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Duplicating a list", Strings.SaveFailedTitle, exception);
 
@@ -201,7 +201,7 @@ public class ListActions : IListActions
 
             return false;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Renaming a list", Strings.SaveFailedTitle, exception);
 
@@ -223,7 +223,7 @@ public class ListActions : IListActions
         {
             await _store.DeleteAsync(entry, cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Deleting a list", isLeaving ? Strings.ShareTitle : Strings.DeleteFailedTitle, exception);
 
@@ -275,7 +275,7 @@ public class ListActions : IListActions
 
             return written;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Exporting a list", Strings.ExportFailedTitle, exception);
 
@@ -299,7 +299,7 @@ public class ListActions : IListActions
         {
             result = await _store.ShareAsync(entry, userName, cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Sharing a list", Strings.ShareTitle, exception);
 
@@ -334,7 +334,7 @@ public class ListActions : IListActions
 
             Report(Strings.ShareTitle, Messages.NotYours(entry.List.Name), InfoBarSeverity.Error);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Stopping the sharing of a list", Strings.ShareTitle, exception);
         }
@@ -351,7 +351,7 @@ public class ListActions : IListActions
 
             return true;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Reading the lists again", Strings.LoadFailedTitle, exception);
 
@@ -365,16 +365,6 @@ public class ListActions : IListActions
     /// <param name="entry">What it became.</param>
     /// <returns>The message.</returns>
     protected virtual string ImportedMessage(WorkspaceEntry entry) => Messages.Imported(entry);
-
-    /// <summary>
-    /// Anything a file or the database is allowed to fail with. A bug in this application is not on the
-    /// list, and still crashes.
-    /// </summary>
-    /// <param name="exception">What was thrown.</param>
-    /// <returns><see langword="true"/> when it is worth reporting rather than rethrowing.</returns>
-    private static bool IsExpected(Exception exception)
-        => exception is ListValidationException or IOException or UnauthorizedAccessException
-            or NotSupportedException or InvalidOperationException;
 
     private async Task<WorkspaceEntry?> ImportOneAsync(string path, bool report, CancellationToken cancellationToken)
     {
@@ -390,7 +380,7 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Importing a file");
             Report(
@@ -419,7 +409,7 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Adding a list", Strings.SaveFailedTitle, exception);
 

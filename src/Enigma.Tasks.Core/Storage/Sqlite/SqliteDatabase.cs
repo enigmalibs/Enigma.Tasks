@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
 using Microsoft.Data.Sqlite;
 
@@ -268,7 +269,7 @@ public sealed class SqliteDatabase : IListDatabase
                 }
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             throw new ListStorageException(
                 CoreText.DatabaseNotSetAside(Path, exception.Message),

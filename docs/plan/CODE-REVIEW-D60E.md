@@ -171,7 +171,7 @@ Acceptance:
 
 ## PHASE06 — [Medium] One rule for expected failures
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase06-expected-failures`
 **Finding:** EXC-03

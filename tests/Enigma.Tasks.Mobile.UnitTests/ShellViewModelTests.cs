@@ -217,6 +217,36 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
+    /// "Object _x is null" is not something a database says: it goes to the last resort, with its stack.
+    /// </summary>
+    [Fact]
+    public async Task AMistakeInTheApplication_IsNotReportedAsAFailureOfTheDatabase()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using TempApp app = new(RecordingNavigation.Register);
+        InvalidOperationException bug = new("Object _x is null.");
+        await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote, cancellationToken);
+        ShellViewModel shell = app.Get<ShellViewModel>();
+        IListActions actions = app.Get<IListActions>();
+        app.RemoteRepository.Bug = bug;
+
+        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => shell.InitializeAsync()));
+        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(shell.RefreshAsync));
+        Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => actions.CreateAsync("New", cancellationToken)));
+        Assert.Empty(shell.Notifications.Message);
+
+        // The same calls on a server that is down.
+        app.RemoteRepository.Bug = null;
+        app.RemoteRepository.Failure = "The server could not be reached.";
+        await shell.RefreshAsync();
+        Assert.Contains("The server could not be reached.", shell.Notifications.Message, StringComparison.Ordinal);
+
+        shell.Notifications.Show("Something else");
+        await actions.CreateAsync("New", cancellationToken);
+        Assert.Contains("The server could not be reached.", shell.Notifications.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A save, a load and a change of database: each leaves its exception, and none of them the list's name.
     /// </summary>
     [Fact]

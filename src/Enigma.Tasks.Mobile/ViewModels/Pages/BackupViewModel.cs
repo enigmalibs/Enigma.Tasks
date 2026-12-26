@@ -9,7 +9,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Diagnostics;
-using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
@@ -116,7 +115,7 @@ public sealed class BackupViewModel : ObservableObject
 
             _notifications.Show(Strings.BackupExported(written.Lists, written.Catalogs));
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Writing a backup");
             _notifications.Show(Format(Strings.BackupExportFailed, exception.Message));
@@ -141,7 +140,7 @@ public sealed class BackupViewModel : ObservableObject
                 await ImportAsync(files, cancellationToken);
             }
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Choosing a backup");
             _notifications.Show(exception.Message);
@@ -171,7 +170,7 @@ public sealed class BackupViewModel : ObservableObject
                 BackupSummary summary = await _backup.ImportAsync(source, cancellationToken);
                 added = new BackupSummary(added.Lists + summary.Lists, added.Catalogs + summary.Catalogs);
             }
-            catch (Exception exception) when (exception is ListValidationException || IsExpected(exception))
+            catch (Exception exception) when (exception.IsExpected)
             {
                 _logger.LogFailure(exception, "Reading a backup");
                 refused = Format(Strings.BackupRefused, file.Name, exception.Message);
@@ -199,9 +198,6 @@ public sealed class BackupViewModel : ObservableObject
         ];
         _notifications.Show(string.Join(Environment.NewLine, sentences.Where(sentence => sentence is not null)));
     }
-
-    private static bool IsExpected(Exception exception)
-        => exception is IOException or UnauthorizedAccessException;
 
     private static string Format(string format, params object[] arguments)
         => string.Format(CultureInfo.CurrentCulture, format, arguments);

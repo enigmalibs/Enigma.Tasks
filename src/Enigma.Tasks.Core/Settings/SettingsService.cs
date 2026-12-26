@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Workspace;
 
@@ -69,7 +70,7 @@ public sealed class SettingsService : ISettingsService
 
             return null;
         }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is JsonException || exception.IsExpected)
         {
             return CoreText.SettingsUnreadable(exception.Message);
         }
@@ -125,7 +126,7 @@ public sealed class SettingsService : ISettingsService
                 .WriteAsync(_location.SettingsPath, JsonSerializer.Serialize(updated, SettingsJsonContext.Default.AppSettings), cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             throw new SettingsNotSavedException(exception);
         }

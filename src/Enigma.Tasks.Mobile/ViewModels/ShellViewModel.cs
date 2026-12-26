@@ -111,7 +111,7 @@ public sealed class ShellViewModel : ObservableObject
                 await LeaveWhatIsGoneAsync(source, wasOpen);
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
             Notifications.Show(Format(Strings.LoadFailed, exception.Message));
@@ -137,7 +137,7 @@ public sealed class ShellViewModel : ObservableObject
             await _catalogs.ReloadAsync();
             Report(problems);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
             Notifications.Show(Format(Strings.LoadFailed, exception.Message));
