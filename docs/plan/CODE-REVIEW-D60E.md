@@ -190,18 +190,18 @@ Acceptance:
 
 ## PHASE07 — [Medium] Shared registrations, DB switch
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase07-shared-core`
 **Finding:** SOLID-01, first part
 
 1. Core gets `AddTasksCore(DataLocation, AppSettings?)`: every registration the two copies share. Each
    application adds its secret store and what else is its own.
-2. `IDatabaseSwitcher` and `DatabaseSwitcher` move to Core, over a small `IOpenPages`: the phone leaves the
-   pages opened on the other database, the desktop has nothing to leave.
+2. Moved to PHASE08 while building: the switcher is made of the two active-list services, which are still two
+   copies here.
 
 Acceptance:
-- One copy of each is left, and the tests of both composition roots and both switchers pass.
+- One copy is left, and the tests of both composition roots pass.
 
 ## PHASE08 — [Medium] One active-list service
 
@@ -213,10 +213,12 @@ Acceptance:
 1. Core: `IActiveListService`, `ActiveListService`, `IActiveCatalogService`, `ActiveCatalogService` and
    `ReloadAfterAsync`. The base keeps open what was open.
 2. What is only the desktop's, reopening the last list and remembering it, is a subclass in the desktop project.
-3. The tests of the shared behaviour move to `Enigma.Tasks.Core.UnitTests`.
+3. `IDatabaseSwitcher` and `DatabaseSwitcher` move to Core, over a small `IOpenPages`: the phone leaves the
+   pages opened on the other database, the desktop has nothing to leave.
+4. The tests of the shared behaviour move to `Enigma.Tasks.Core.UnitTests`.
 
 Acceptance:
-- One copy is left; the desktop still reopens the last list; the phone keeps the user's order and closes a list
+- One copy of each is left; the desktop still reopens the last list; the phone keeps the user's order and closes a list
   that is gone.
 
 ## PHASE09 — [Medium] One list editor

@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.DependencyInjection;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
@@ -234,7 +235,7 @@ public partial class App : Application
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddEnigmaDesktopServices();
-        services.AddTasksCore();
+        services.AddTasksCore(AppPaths.Defaults());
         services.AddTasksApp();
     }
 

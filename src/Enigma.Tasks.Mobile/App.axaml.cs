@@ -8,6 +8,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Enigma.Tasks.Core.DependencyInjection;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
@@ -109,7 +110,8 @@ public partial class App : Application
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddTasksCore();
+        // A phone follows its own light and dark setting until told otherwise.
+        services.AddTasksCore(AppPaths.Defaults(), new AppSettings { Theme = ThemePreference.System });
         services.AddTasksMobile();
         platform?.Invoke(services);
     }

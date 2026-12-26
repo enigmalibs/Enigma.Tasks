@@ -1,4 +1,8 @@
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.Services.Secrets;
@@ -6,20 +10,6 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
-using Enigma.Tasks.Core.Backup;
-using Enigma.Tasks.Core.Diagnostics;
-using Enigma.Tasks.Core.Identity;
-using Enigma.Tasks.Core.Operations;
-using Enigma.Tasks.Core.Security;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Services;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Storage.Legacy;
-using Enigma.Tasks.Core.Storage.Remote;
-using Enigma.Tasks.Core.Storage.Sql;
-using Enigma.Tasks.Core.Storage.Sqlite;
-using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -50,65 +40,8 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Registers the model layer: identifiers, operations, the two serializers, the
-        /// settings and the database.
-        /// </summary>
-        /// <returns>The same collection, so calls can be chained.</returns>
-        /// <remarks>
-        /// All singletons. None of them holds per-window state, the identifier generator's
-        /// counter must be shared to stay unique, and the settings service <em>is</em> the
-        /// application's settings.
-        /// </remarks>
-        public IServiceCollection AddTasksCore()
-        {
-            services.AddSingleton<IListIdGenerator, ListIdGenerator>();
-            services.AddSingleton<ListOperations>();
-            services.AddSingleton<CatalogOperations>();
-            services.AddSingleton<ListJsonSerializer>();
-            services.AddSingleton<MarkdownListSerializer>();
-            services.AddSingleton<ListTextReader>();
-
-            services.AddSingleton(AppPaths.Defaults());
-            services.AddSingleton<ISettingsService, SettingsService>();
-
-            services.AddSingleton(provider => new SqliteDatabase(provider.GetRequiredService<DataLocation>().DatabasePath));
-            services.AddSingleton<PostgresDatabase>();
-            services.AddKeyedSingleton<IListRepository>(
-                DatabaseKind.Local,
-                (provider, _) => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
-            services.AddKeyedSingleton<IListRepository>(
-                DatabaseKind.Remote,
-                (provider, _) => new SqlListRepository(provider.GetRequiredService<PostgresDatabase>()));
-            services.AddSingleton<IListRepository>(provider => new ActiveListRepository(
-                provider.GetRequiredService<ISettingsService>(),
-                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
-                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Remote)));
-            services.AddSingleton<ILegacyImporter, LegacyFileImporter>();
-
-            // The local repository, whichever is in use: an earlier version's files are this machine's.
-            services.AddSingleton<IWorkspaceInitializer>(provider => new WorkspaceInitializer(
-                provider.GetRequiredService<DataLocation>(),
-                provider.GetRequiredService<ISettingsService>(),
-                provider.GetRequiredService<ILegacyImporter>(),
-                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
-                provider.GetRequiredService<SqliteDatabase>()));
-            services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
-            services.AddSingleton<ICatalogStore, CatalogStore>();
-            services.AddSingleton<IBackupService, BackupService>();
-            services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
-
-            services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
-            services.AddSingleton(provider => DesktopSecretStore.Create(
-                provider.GetRequiredService<DataLocation>(),
-                provider.GetRequiredService<ICommandRunner>()));
-            services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();
-            services.AddSingleton<IRemoteDatabaseService, RemoteDatabaseService>();
-
-            return services;
-        }
-
-        /// <summary>
-        /// Registers the window, the pages and their ViewModels.
+        /// Registers the window, the pages, their ViewModels, and what is the desktop's own under them: the log
+        /// file and the system's password store.
         /// </summary>
         /// <remarks>
         /// Views are transient and ViewModels are singletons on purpose: navigating back to a
@@ -122,8 +55,10 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(
                 provider.GetRequiredService<DataLocation>().LogPath));
             services.AddSingleton<IFailureReporter, InfoBarFailureReporter>();
-            services.AddSingleton<BackgroundTasks>();
-            services.AddSingleton<LastResort>();
+            services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
+            services.AddSingleton(provider => DesktopSecretStore.Create(
+                provider.GetRequiredService<DataLocation>(),
+                provider.GetRequiredService<ICommandRunner>()));
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IShellNavigation, ShellNavigation>();
             services.AddSingleton<IFilePicker, FilePicker>();
