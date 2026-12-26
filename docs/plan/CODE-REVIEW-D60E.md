@@ -557,7 +557,7 @@ Acceptance:
 
 ## PHASE34 — [Low] Update collections in place
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase34-sync-collections`
 **Finding:** PERF-01

@@ -144,6 +144,6 @@ completion records live in `docs/done/`.
 | - PHASE31        | [Low] One headless test fixture          | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE32        | [Low] Create the secrets file private    | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE33        | [Low] Smaller files                      | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE34        | [Low] Update collections in place        | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE34        | [Low] Update collections in place        | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE35        | [Low] Register a remote user once        | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE36        | [Low] Compare lists without JSON         | TODO        | (in CODE-REVIEW-D60E.md)      |

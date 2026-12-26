@@ -39,7 +39,7 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
         _picking = picking;
         Editor = editor;
 
-        Rebuild();
+        Sync();
     }
 
     /// <inheritdoc />

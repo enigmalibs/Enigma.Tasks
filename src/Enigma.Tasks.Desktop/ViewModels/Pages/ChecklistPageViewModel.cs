@@ -114,11 +114,11 @@ public class ChecklistPageViewModel : PageViewModelBase
 
         Drag = new ReorderDrag(_editor, Categories);
 
-        _lists.CurrentChanged += (_, _) => Rebuild();
-        Drag.Moved += (_, _) => Rebuild();
-        _editor.ItemsAdded += (_, _) => Rebuild();
+        _lists.CurrentChanged += (_, _) => Sync();
+        Drag.Moved += (_, _) => Sync();
+        _editor.ItemsAdded += (_, _) => Sync();
 
-        Rebuild();
+        Sync();
     }
 
     /// <summary>
@@ -356,7 +356,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         if (_editor.MoveItem(item, delta))
         {
-            Rebuild();
+            Sync();
         }
     }
 
@@ -441,7 +441,7 @@ public class ChecklistPageViewModel : PageViewModelBase
 
         if (_editor.MoveCategory(card.Category, delta))
         {
-            Rebuild();
+            Sync();
         }
     }
 
@@ -488,22 +488,19 @@ public class ChecklistPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Rebuilds the cards from the open list — after a different list is opened, or after its
-    /// structure changed in a way that moved things between cards.
+    /// Brings the cards in step with the open list, after another one is opened, or after its structure
+    /// changed in a way that moved things between cards. What is still there keeps its card and its row.
     /// </summary>
-    public void Rebuild()
+    private void Sync()
     {
-        Categories.Clear();
+        IReadOnlyList<TaskCategory> categories = _lists.Current?.List.Categories ?? [];
+        IReadOnlyList<string> folded = _lists.Current is { } entry ? _settings.Current.CollapsedIn(entry.Id) : [];
 
-        if (_lists.Current is { } entry)
-        {
-            IReadOnlyList<string> folded = _settings.Current.CollapsedIn(entry.Id);
-
-            foreach (TaskCategory category in entry.List.Categories)
-            {
-                Categories.Add(new CategoryCardViewModel(category, this, folded.Contains(category.Id)));
-            }
-        }
+        Categories.SyncWith(
+            categories,
+            card => card.Category,
+            category => new CategoryCardViewModel(category, this, folded.Contains(category.Id)),
+            card => card.Sync());
 
         OnPropertyChanged(nameof(HasList));
         OnPropertyChanged(nameof(HasNoList));
@@ -551,7 +548,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         if (_editor.Undo())
         {
-            Rebuild();
+            Sync();
         }
     }
 

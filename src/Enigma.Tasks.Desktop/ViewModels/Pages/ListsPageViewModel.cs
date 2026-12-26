@@ -51,7 +51,7 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
         NewListFromCatalogCommand = new RelayCommand(_catalogs.NewListFromCatalog);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
 
-        Rebuild();
+        Sync();
     }
 
     /// <inheritdoc />

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -93,8 +92,11 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
     /// <summary>Gets or sets the new list's name; blank falls back to the catalog's.</summary>
     public string Name { get; set => SetProperty(ref field, value); } = string.Empty;
 
-    /// <summary>Gets one card per category that holds items.</summary>
-    public ObservableCollection<PickCategoryViewModel> Categories { get; } = [];
+    /// <summary>
+    /// Gets one card per category that holds items. They are replaced as a whole: another catalog, or another
+    /// visit, starts with nothing picked, so there is no card to keep.
+    /// </summary>
+    public IReadOnlyList<PickCategoryViewModel> Categories { get; private set => SetProperty(ref field, value); } = [];
 
     /// <summary>Gets how many items are picked.</summary>
     public int PickedCount => Categories.Sum(card => card.PickedCount);
@@ -137,7 +139,7 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
 
     private void ShowItems()
     {
-        Categories.Clear();
+        List<PickCategoryViewModel> cards = [];
 
         if (HasCatalog && Catalog is { } catalog)
         {
@@ -147,10 +149,11 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
 
             foreach (TaskCategory category in catalog.List.Categories.Where(category => category.Items.Count > 0))
             {
-                Categories.Add(new PickCategoryViewModel(category, this, present));
+                cards.Add(new PickCategoryViewModel(category, this, present));
             }
         }
 
+        Categories = cards;
         OnPickChanged();
     }
 

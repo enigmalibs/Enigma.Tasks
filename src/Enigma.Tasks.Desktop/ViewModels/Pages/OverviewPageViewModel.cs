@@ -42,7 +42,7 @@ public abstract class OverviewPageViewModel : PageViewModelBase
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
         RefreshCommand = new AsyncRelayCommand(RefreshUntilLeftAsync);
 
-        _entries.EntriesChanged += (_, _) => Rebuild();
+        _entries.EntriesChanged += (_, _) => Sync();
         _entries.CurrentChanged += (_, _) => RefreshCards();
     }
 
@@ -284,16 +284,12 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Shows a card per entry, from scratch. A subclass calls it at the end of its constructor.
+    /// Shows a card per entry, keeping those that are still there. A subclass calls it at the end of its
+    /// constructor.
     /// </summary>
-    protected void Rebuild()
+    protected void Sync()
     {
-        Cards.Clear();
-
-        foreach (WorkspaceEntry entry in _entries.Entries)
-        {
-            Cards.Add(CreateCard(entry));
-        }
+        Cards.SyncWith(_entries.Entries, card => card.Entry, CreateCard, card => card.Refresh());
 
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsNotEmpty));

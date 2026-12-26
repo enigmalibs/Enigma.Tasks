@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
@@ -309,6 +310,15 @@ public sealed class CategoryCardViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(row);
 
         return _page.CanMoveItem(row.Item, delta);
+    }
+
+    /// <summary>
+    /// Brings the rows in step with the category after its structure changed, keeping those still there.
+    /// </summary>
+    public void Sync()
+    {
+        Items.SyncWith(Category.Items, row => row.Item, item => new ItemRowViewModel(item, this), row => row.Refresh());
+        Refresh();
     }
 
     /// <summary>

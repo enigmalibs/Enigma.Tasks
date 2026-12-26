@@ -159,7 +159,11 @@ public sealed class ChecklistPageViewModelTests
             await written;
             Assert.Equal([pharmacie.Category.Id], context.App.Settings.Current.CollapsedIn(id));
 
-            context.Page.Rebuild();
+            // The list is opened again, with cards of its own.
+            WorkspaceEntry list = context.App.Lists.Current!;
+            context.App.Lists.Open(null);
+            context.App.Lists.Open(list);
+            Assert.NotSame(pharmacie, context.Card("Pharmacie"));
             Assert.True(context.Card("Pharmacie").IsCollapsed);
             Assert.False(context.Card("Habits").IsCollapsed);
 
@@ -488,6 +492,64 @@ public sealed class ChecklistPageViewModelTests
             context.App.Lists.Open(other);
 
             Assert.False(context.Page.UndoCommand.CanExecute(null));
+        });
+    }
+
+    /* ------------------------------------------------------- what stays in place */
+
+    [Fact]
+    public void AMoveADropAndAnUndo_KeepTheOtherCardsAndRows()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel[] cards = [.. context.Page.Categories];
+            CategoryCardViewModel habits = cards[0];
+            ItemRowViewModel[] rows = [.. habits.Items];
+
+            rows[1].MoveUpCommand.Execute(null);
+            Assert.Equal([rows[1], rows[0], .. rows[2..]], habits.Items);
+            Assert.Equal((false, true), (rows[1].CanMoveUp, rows[0].CanMoveUp));
+
+            cards[1].MoveUpCommand.Execute(null);
+            Assert.Equal([cards[1], cards[0], .. cards[2..]], context.Page.Categories);
+
+            // Into another category: a row of its own there, and all the others as they were.
+            ItemRowViewModel[] others = [.. cards[1].Items];
+            context.Page.Drag.Begin(rows[2]);
+            context.Page.Drag.Over(others[0], below: false);
+            Assert.True(context.Page.Drag.Drop());
+            Assert.Equal([rows[1], rows[0], .. rows[3..]], habits.Items);
+            Assert.Equal(others, cards[1].Items.Skip(1));
+            Assert.Same(rows[2].Item, cards[1].Items[0].Item);
+            Assert.False(others[0].DropAbove);
+
+            rows[^1].DeleteCommand.Execute(null);
+            context.Page.UndoCommand.Execute(null);
+            Assert.Equal([rows[1], rows[0], .. rows[3..^1]], habits.Items.SkipLast(1));
+            Assert.Same(rows[^1].Item, habits.Items[^1].Item);
+            Assert.Equal([cards[1], cards[0], .. cards[2..]], context.Page.Categories);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void ARenameThatIsNotFinished_SurvivesARefreshAndAMove()
+    {
+        Run(async context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            ItemRowViewModel row = habits.Items[3];
+            row.BeginRenameCommand.Execute(null);
+            row.RenameText = "half a na";
+            habits.NewItemText = "half an it";
+
+            await context.App.Lists.RefreshAsync(TestContext.Current.CancellationToken);
+            habits.Items[1].MoveUpCommand.Execute(null);
+
+            Assert.Same(habits, context.Card("Habits"));
+            Assert.Same(row, habits.Items[3]);
+            Assert.Equal((true, "half a na", "half an it"), (row.IsRenaming, row.RenameText, habits.NewItemText));
         });
     }
 

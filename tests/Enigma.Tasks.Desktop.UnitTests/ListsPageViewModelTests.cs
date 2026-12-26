@@ -64,10 +64,12 @@ public sealed class ListsPageViewModelTests
         {
             await context.Page.NewCommand.ExecuteAsync(null);
             await context.App.OpenElsewhere().InsertAsync("theirs", ListKind.List, new TaskList("Theirs"));
+            CardViewModel mine = Assert.Single(context.Page.Cards);
 
             await context.Page.RefreshCommand.ExecuteAsync(null);
 
             Assert.Equal(["New list", "Theirs"], context.Page.Cards.Select(card => card.Name));
+            Assert.Same(mine, context.Page.Cards[0]);
             Assert.Empty(context.InfoBar.Shown);
         });
     }
