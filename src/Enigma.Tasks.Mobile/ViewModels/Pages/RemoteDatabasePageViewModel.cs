@@ -28,50 +28,45 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </remarks>
 public sealed class RemoteDatabasePageViewModel : ObservableObject
 {
-    private readonly IRemoteDatabaseService _remote;
+    private readonly ConnectionEditor _connection;
     private readonly INotificationService _notifications;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
-    private readonly IDatabaseSwitcher _switcher;
     private readonly ILogger<RemoteDatabasePageViewModel> _logger;
     private bool _isRewriting;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="remote">The connection.</param>
+    /// <param name="connection">The connection.</param>
     /// <param name="notifications">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
     /// <param name="navigation">Goes back once there is nothing left to do here.</param>
-    /// <param name="switcher">Reads the lists again when the connection they come from changes.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public RemoteDatabasePageViewModel(
-        IRemoteDatabaseService remote,
+        ConnectionEditor connection,
         INotificationService notifications,
         IDialogService dialogs,
         INavigationService navigation,
-        IDatabaseSwitcher switcher,
         ILogger<RemoteDatabasePageViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(remote);
+        ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(navigation);
-        ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _remote = remote;
+        _connection = connection;
         _logger = logger;
         _notifications = notifications;
         _dialogs = dialogs;
         _navigation = navigation;
-        _switcher = switcher;
 
         TestCommand = new AsyncRelayCommand(OnTestAsync, () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => !IsBusy);
         RemoveCommand = new AsyncRelayCommand(OnRemoveAsync, () => !IsBusy && IsConfigured);
 
-        Show(remote.Current ?? new RemoteDatabaseSettings());
+        Show(connection.Current ?? new RemoteDatabaseSettings());
     }
 
     /// <summary>
@@ -128,12 +123,12 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// <summary>
     /// Gets a value indicating whether a connection is saved.
     /// </summary>
-    public bool IsConfigured => _remote.Current is not null;
+    public bool IsConfigured => _connection.Current is not null;
 
     /// <summary>
     /// Gets what is saved, in a sentence.
     /// </summary>
-    public string StatusText => _remote.Current is { } saved
+    public string StatusText => _connection.Current is { } saved
         ? Summarise(saved) + ". " +
             (saved.PasswordSaved ? Strings.RemotePasswordKept : Strings.RemotePasswordNotKept)
         : Strings.RemoteNotSetUp;
@@ -142,7 +137,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     /// Gets what the empty password box says.
     /// </summary>
     public string PasswordPlaceholder
-        => _remote.Current is { PasswordSaved: true } ? Strings.RemotePasswordKeep : string.Empty;
+        => _connection.Current is { PasswordSaved: true } ? Strings.RemotePasswordKeep : string.Empty;
 
     /// <summary>Gets the command that tries the connection out, saving nothing.</summary>
     public AsyncRelayCommand TestCommand { get; }
@@ -152,8 +147,6 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
     /// <summary>Gets the command that forgets the connection, after asking.</summary>
     public AsyncRelayCommand RemoveCommand { get; }
-
-    private bool IsRemoteInUse => _switcher.Current == DatabaseKind.Remote;
 
     /// <summary>
     /// Empties the password box, and shows the saved connection again in the others.
@@ -165,7 +158,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
     public void ForgetTypedSecrets()
     {
         Password = string.Empty;
-        Show(_remote.Current ?? new RemoteDatabaseSettings());
+        Show(_connection.Current ?? new RemoteDatabaseSettings());
     }
 
     /// <summary>
@@ -193,7 +186,7 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
                 return;
             }
 
-            RemoteConnectionResult result = await _remote.TestAsync(import.Settings, Password, cancellationToken);
+            RemoteConnectionResult result = await _connection.TestAsync(import.Settings, Password, cancellationToken);
 
             _notifications.Show(result.Message);
         }
@@ -221,14 +214,8 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
                 return;
             }
 
-            // What was typed so far belongs to the database that is about to be replaced.
-            if (IsRemoteInUse)
-            {
-                await _switcher.FlushAsync(cancellationToken);
-            }
-
             RemoteDatabaseSettings typed = import.Settings with { ProfileName = ProfileName.Trim() };
-            RemoteSaveResult result = await _remote.SaveAsync(typed, Password, cancellationToken);
+            RemoteSaveResult result = await _connection.SaveAsync(typed, Password, cancellationToken);
 
             if (!result.Saved)
             {
@@ -242,12 +229,11 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
             Password = string.Empty;
             RefreshStatus();
 
-            string? unread = IsRemoteInUse ? await _switcher.ReloadAsync(cancellationToken) : null;
 
             // A notification replaces the one before: everything has to be in the same one.
             _notifications.Show(string.Join(
                 ' ',
-                new[] { result.Message ?? Strings.RemoteSaved, Warn(import), unread }.Where(sentence => !string.IsNullOrEmpty(sentence))));
+                new[] { result.Message ?? Strings.RemoteSaved, Warn(import), result.Unread }.Where(sentence => !string.IsNullOrEmpty(sentence))));
             await _navigation.GoBackAsync(ShellTab.Settings);
         }
         catch (Exception exception) when (exception.IsExpected)
@@ -280,20 +266,8 @@ public sealed class RemoteDatabasePageViewModel : ObservableObject
 
         try
         {
-            if (IsRemoteInUse)
-            {
-                await _switcher.FlushAsync(cancellationToken);
-            }
-
-            await _remote.RemoveAsync(cancellationToken);
+            await _connection.RemoveAsync(cancellationToken);
             Clear();
-
-            if (IsRemoteInUse)
-            {
-                // It fails, for want of a connection, and leaves no lists: that is what was asked for.
-                await _switcher.ReloadAsync(cancellationToken);
-            }
-
             await _navigation.GoBackAsync(ShellTab.Settings);
         }
         catch (SecretStoreException exception)

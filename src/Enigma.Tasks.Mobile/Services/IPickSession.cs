@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Workspace;
 
@@ -55,9 +56,14 @@ public interface IPickSession
     Task ChooseAsync(WorkspaceEntry catalog);
 
     /// <summary>
-    /// Ends the session once its items are in, on the Checklist page of the list they went to,
-    /// with the chooser and the picker gone.
+    /// Puts the picked items where the session was started for, a new list or the <see cref="Target"/>, and
+    /// ends on that list's Checklist page, with the chooser and the picker gone.
     /// </summary>
-    /// <returns>A task that completes once the Checklist page is shown.</returns>
-    Task FinishAsync();
+    /// <param name="pickedItemIds">The identifiers of the catalog items to take.</param>
+    /// <param name="name">A new list's name; blank falls back to the catalog's.</param>
+    /// <returns>
+    /// A task that completes once the Checklist page is shown, or at once when the new list could not be
+    /// written: the picker then stays, with what was picked.
+    /// </returns>
+    Task ConfirmAsync(IReadOnlySet<string> pickedItemIds, string? name);
 }

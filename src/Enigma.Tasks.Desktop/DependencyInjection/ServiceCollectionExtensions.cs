@@ -67,6 +67,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IFilePicker, FilePicker>();
             services.AddSingleton<IListActions, ListActions>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
+            services.AddSingleton<IListCatalogActions, ListCatalogActions>();
+            services.AddSingleton<ListTools>();
+            services.AddSingleton<CatalogTools>();
             services.AddSingleton<IPickSession, PickSession>();
 
             services.AddSingleton<MainWindow>();

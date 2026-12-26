@@ -48,22 +48,18 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">The lists the application knows about.</param>
+    /// <param name="tools">Which list is open, and what changes it.</param>
     /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
-    /// <param name="editor">Changes the list's structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
-    /// <param name="actions">Renames the list.</param>
     /// <param name="picking">Picks items for the list in a catalog.</param>
     /// <param name="background">Watches what is not waited for.</param>
     public ChecklistPageViewModel(
-        IActiveListService lists,
+        ListTools tools,
         ISettingsService settings,
-        IListEditor editor,
         IContentDialogService dialogs,
-        IListActions actions,
         IPickSession picking,
         BackgroundTasks background)
-        : this(lists, settings, editor, dialogs, actions, background, canTick: true)
+        : this(tools, settings, dialogs, background, canTick: true)
     {
         ArgumentNullException.ThrowIfNull(picking);
 
@@ -79,36 +75,30 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <summary>
     /// Initialises a new instance over lists or over catalogs.
     /// </summary>
-    /// <param name="lists">The lists, or the catalogs, the application knows about.</param>
+    /// <param name="tools">Which list, or which catalog, is open, and what changes it.</param>
     /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
-    /// <param name="editor">Changes the structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
-    /// <param name="actions">Renames what is open.</param>
     /// <param name="background">Watches what is not waited for.</param>
     /// <param name="canTick">
     /// Whether there is something to tick; when there is not, the page is always in edit mode.
     /// </param>
     protected ChecklistPageViewModel(
-        IActiveListService lists,
+        ListTools tools,
         ISettingsService settings,
-        IListEditor editor,
         IContentDialogService dialogs,
-        IListActions actions,
         BackgroundTasks background,
         bool canTick)
     {
-        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(dialogs);
-        ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(background);
 
-        _lists = lists;
+        _lists = tools.Entries;
+        _editor = tools.Editor;
+        _actions = tools.Actions;
         _settings = settings;
-        _editor = editor;
         _dialogs = dialogs;
-        _actions = actions;
         _background = background;
 
         CanTick = canTick;
@@ -121,7 +111,7 @@ public class ChecklistPageViewModel : PageViewModelBase
         RenameListCommand = new AsyncRelayCommand(RenameListAsync);
         UndoCommand = new RelayCommand(Undo, () => _editor.CanUndo);
 
-        Drag = new ReorderDrag(editor, Categories);
+        Drag = new ReorderDrag(_editor, Categories);
 
         _lists.CurrentChanged += (_, _) => Rebuild();
         Drag.Moved += (_, _) => Rebuild();

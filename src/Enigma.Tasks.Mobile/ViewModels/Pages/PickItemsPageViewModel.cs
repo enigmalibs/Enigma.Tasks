@@ -27,9 +27,6 @@ public sealed class PickItemsPageViewModel : ObservableObject
     private static readonly IReadOnlySet<string> NothingPresent = new HashSet<string>();
 
     private readonly IPickSession _session;
-    private readonly IListCatalogActions _actions;
-    private readonly IActiveListService _lists;
-    private readonly IListEditor _editor;
     private string? _targetName;
     private string? _catalogName;
 
@@ -37,24 +34,11 @@ public sealed class PickItemsPageViewModel : ObservableObject
     /// Initialises a new instance.
     /// </summary>
     /// <param name="session">The pick session: what the items are for, the chosen catalog, the target.</param>
-    /// <param name="actions">Writes a new list built from the picked items.</param>
-    /// <param name="lists">Opens the new list, or the list the items go to.</param>
-    /// <param name="editor">Adds the picked items to the open list.</param>
-    public PickItemsPageViewModel(
-        IPickSession session,
-        IListCatalogActions actions,
-        IActiveListService lists,
-        IListEditor editor)
+    public PickItemsPageViewModel(IPickSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(editor);
 
         _session = session;
-        _actions = actions;
-        _lists = lists;
-        _editor = editor;
 
         ConfirmCommand = new AsyncRelayCommand(OnConfirmAsync, () => SelectedCount > 0);
 
@@ -143,31 +127,11 @@ public sealed class PickItemsPageViewModel : ObservableObject
 
     private async Task OnConfirmAsync()
     {
-        if (_session.Catalog is not { } catalog)
-        {
-            return;
-        }
-
         HashSet<string> picked = [.. Categories.SelectMany(category => category.Items)
             .Where(row => row.IsSelected && !row.IsPresent)
             .Select(row => row.Item.Id)];
 
-        if (_session.Mode == PickMode.AddToList && _session.Target is { } target)
-        {
-            // The editor works on the open list: the one whose Checklist page started the session.
-            _lists.Open(target);
-            _editor.AddFromCatalog(catalog.List, picked);
-        }
-        else if (await _actions.CreateFromCatalogAsync(catalog.List, picked, Name) is { } entry)
-        {
-            _lists.Open(entry);
-        }
-        else
-        {
-            return;
-        }
-
-        await _session.FinishAsync();
+        await _session.ConfirmAsync(picked, Name);
     }
 
     private static string Format(string format, string argument)

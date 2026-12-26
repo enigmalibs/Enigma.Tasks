@@ -122,12 +122,10 @@ public sealed class ListsPageViewTests
             Content = new OverviewPageView
             {
                 DataContext = new ListsPageViewModel(
-                    app.Lists,
-                    app.BuildActions(picker, infoBar),
+                    app.BuildTools(picker, infoBar),
+                    app.BuildListCatalogActions(picker, infoBar, shell),
                     new ScriptedContentDialogService(),
-                    shell,
-                    new PickSession(shell),
-                    app.BuildCatalogActions(picker, infoBar)),
+                    shell),
             },
         };
 

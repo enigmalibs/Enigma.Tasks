@@ -32,6 +32,10 @@ public sealed class WorkspaceInitializer : IWorkspaceInitializer
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
+    /// <remarks>
+    /// Five parameters, as this is where start-up comes together: what earlier versions left in files, in the
+    /// settings and in the database is brought in line here, once, and nowhere else.
+    /// </remarks>
     /// <param name="location">Where earlier versions kept their files.</param>
     /// <param name="settings">Says which folder was chosen instead, and names files.</param>
     /// <param name="importer">Reads the files into the database.</param>

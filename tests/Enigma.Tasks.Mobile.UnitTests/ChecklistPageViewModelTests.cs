@@ -370,7 +370,7 @@ public sealed class ChecklistPageViewModelTests
         page.IsEditing = true;
 
         // An empty list opens ready to be filled; one with items opens ready to be ticked.
-        await app.Get<IListCatalogActions>().CreateAsync("Rome", TestContext.Current.CancellationToken);
+        await app.Get<IListActions>().CreateAsync("Rome", TestContext.Current.CancellationToken);
         lists.Open(lists.Entries.Single(entry => entry.List.Name == "Rome"));
         Assert.True(page.IsEditing);
 

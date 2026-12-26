@@ -6,10 +6,10 @@ using Avalonia;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
-using Enigma.Tasks.Core.Settings;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -54,11 +54,8 @@ public sealed class UiThreadAffinityTests
             ScriptedFilePicker picker = new() { OpenPath = TestLists.JudithJsonPath };
             RecordingInfoBarService infoBar = new();
             ListsPageViewModel page = app.Create<ListsPageViewModel>(
-                app.BuildActions(picker, infoBar),
-                new ScriptedContentDialogService(),
-                new RecordingShellNavigation(),
-                new PickSession(new RecordingShellNavigation()),
-                app.BuildCatalogActions(picker, infoBar));
+                app.BuildTools(picker, infoBar),
+                new ScriptedContentDialogService());
 
             await page.ImportFileCommand.ExecuteAsync(null);
 

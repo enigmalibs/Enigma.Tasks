@@ -664,8 +664,11 @@ public sealed class ListsPageViewModelTests
             Dialogs = new ScriptedContentDialogService();
             Shell = new RecordingShellNavigation();
 
-            IListActions actions = App.BuildActions(Picker, InfoBar);
-            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell, new PickSession(Shell), App.BuildCatalogActions(Picker, InfoBar));
+            Page = new ListsPageViewModel(
+                App.BuildTools(Picker, InfoBar),
+                App.BuildListCatalogActions(Picker, InfoBar, Shell),
+                Dialogs,
+                Shell);
         }
 
         public TempApp App { get; }

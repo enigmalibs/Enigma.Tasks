@@ -22,9 +22,7 @@ namespace Enigma.Tasks.Mobile.ViewModels;
 /// </summary>
 public sealed class ShellViewModel : ObservableObject
 {
-    private readonly IWorkspaceInitializer _initializer;
-    private readonly IActiveListService _lists;
-    private readonly IActiveCatalogService _catalogs;
+    private readonly Library _library;
     private readonly INavigationService _navigation;
     private readonly BackgroundTasks _background;
     private readonly ILogger<ShellViewModel> _logger;
@@ -33,38 +31,30 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="initializer">Gets the database ready before anything is read from it.</param>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="catalogs">The catalogs the application knows about.</param>
+    /// <param name="library">The lists and the catalogs, read when the application starts.</param>
     /// <param name="dialog">The dialog overlay's state.</param>
     /// <param name="notifications">The snackbar's state.</param>
     /// <param name="navigation">Leaves the page of a list that is gone.</param>
     /// <param name="background">Watches what is not waited for.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public ShellViewModel(
-        IWorkspaceInitializer initializer,
-        IActiveListService lists,
-        IActiveCatalogService catalogs,
+        Library library,
         DialogService dialog,
         NotificationService notifications,
         INavigationService navigation,
         BackgroundTasks background,
         ILogger<ShellViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(initializer);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(dialog);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _initializer = initializer;
+        _library = library;
         _logger = logger;
         _background = background;
-        _lists = lists;
-        _catalogs = catalogs;
         Dialog = dialog;
         Notifications = notifications;
         _navigation = navigation;
@@ -104,7 +94,7 @@ public sealed class ShellViewModel : ObservableObject
 
         try
         {
-            foreach (IActiveListService source in new[] { _lists, _catalogs })
+            foreach (IActiveListService source in new[] { _library.Lists, _library.Catalogs })
             {
                 bool wasOpen = source.Current is not null;
                 await source.RefreshAsync();
@@ -120,8 +110,7 @@ public sealed class ShellViewModel : ObservableObject
 
     private async Task InitializeCoreAsync(string? settingsWarning)
     {
-        _lists.SaveFailed += OnSaveFailed;
-        _catalogs.SaveFailed += OnSaveFailed;
+        _library.SaveFailed += OnSaveFailed;
 
         if (settingsWarning is not null)
         {
@@ -132,10 +121,7 @@ public sealed class ShellViewModel : ObservableObject
         {
             // One report for both kinds: the snackbar shows one message at a time, and an earlier
             // version's catalog file is a list file.
-            IReadOnlyList<WorkspaceProblem> problems = await _initializer.InitializeAsync();
-            await _lists.ReloadAsync();
-            await _catalogs.ReloadAsync();
-            Report(problems);
+            Report(await _library.LoadAsync());
         }
         catch (Exception exception) when (exception.IsExpected)
         {
@@ -194,7 +180,7 @@ public sealed class ShellViewModel : ObservableObject
     /// </summary>
     private Task LeaveWhatIsGoneAsync(IActiveListService source, bool wasOpen)
         => wasOpen && source.Current is null
-            ? _navigation.ResetToAsync(ReferenceEquals(source, _catalogs) ? ShellPage.Catalogs : ShellPage.Lists)
+            ? _navigation.ResetToAsync(ReferenceEquals(source, _library.Catalogs) ? ShellPage.Catalogs : ShellPage.Lists)
             : Task.CompletedTask;
 
     private static string Format(string format, params object[] arguments)

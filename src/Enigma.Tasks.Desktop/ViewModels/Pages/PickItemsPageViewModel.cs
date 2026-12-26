@@ -21,41 +21,19 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
 {
     private readonly IPickSession _session;
     private readonly IActiveCatalogService _catalogs;
-    private readonly CatalogOperations _operations;
-    private readonly IListActions _actions;
-    private readonly IActiveListService _lists;
-    private readonly IListEditor _editor;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="session">What the visit starts from, and where it goes next.</param>
     /// <param name="catalogs">The catalogs to pick from.</param>
-    /// <param name="operations">The rules a list is built by.</param>
-    /// <param name="actions">Stores and opens the new list.</param>
-    /// <param name="lists">Opens the list the items go to.</param>
-    /// <param name="editor">Adds the items to it.</param>
-    public PickItemsPageViewModel(
-        IPickSession session,
-        IActiveCatalogService catalogs,
-        CatalogOperations operations,
-        IListActions actions,
-        IActiveListService lists,
-        IListEditor editor)
+    public PickItemsPageViewModel(IPickSession session, IActiveCatalogService catalogs)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(catalogs);
-        ArgumentNullException.ThrowIfNull(operations);
-        ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(editor);
 
         _session = session;
         _catalogs = catalogs;
-        _operations = operations;
-        _actions = actions;
-        _lists = lists;
-        _editor = editor;
 
         ConfirmCommand = new AsyncRelayCommand(ConfirmAsync, () => PickedCount > 0);
         CancelCommand = new RelayCommand(_session.Cancel);
@@ -185,20 +163,6 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
         HashSet<string> picked =
             [.. Categories.SelectMany(card => card.Items).Where(row => row.IsPicked).Select(row => row.Item.Id)];
 
-        if (_session.Target is { } target)
-        {
-            // The editor works on the open list, and a file dropped on the window may have opened another.
-            if (!ReferenceEquals(_lists.Current, target))
-            {
-                _lists.Open(target);
-            }
-
-            _editor.AddFromCatalog(catalog.List, picked);
-            _session.Finish();
-        }
-        else if (await _actions.AddAsync(_operations.CreateFromCatalog(catalog.List, picked, Name)) is not null)
-        {
-            _session.Finish();
-        }
+        await _session.ConfirmAsync(catalog, picked, Name);
     }
 }

@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Icons.Phosphor;
-using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
@@ -15,29 +14,27 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </summary>
 public sealed class CatalogsPageViewModel : OverviewPageViewModel
 {
-    private readonly ICatalogActions _actions;
+    private readonly IListActions _actions;
     private readonly IPickSession _picking;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="catalogs">The catalogs the application knows about.</param>
-    /// <param name="actions">Everything that adds, changes or removes one.</param>
+    /// <param name="tools">The catalogs, and what can be done to them.</param>
     /// <param name="dialogs">Asks the user to confirm or to name.</param>
     /// <param name="editor">The open catalog.</param>
     /// <param name="picking">Starts a list from a catalog.</param>
     public CatalogsPageViewModel(
-        IActiveCatalogService catalogs,
-        ICatalogActions actions,
+        CatalogTools tools,
         IContentDialogService dialogs,
         CatalogEditorViewModel editor,
         IPickSession picking)
-        : base(catalogs, actions, dialogs)
+        : base(tools, dialogs)
     {
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(picking);
 
-        _actions = actions;
+        _actions = tools.Actions;
         _picking = picking;
         Editor = editor;
 

@@ -26,17 +26,15 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="entries">The lists or the catalogs, and which one is open.</param>
-    /// <param name="actions">Everything that adds, changes or removes one.</param>
+    /// <param name="tools">The lists or the catalogs, and what can be done to them.</param>
     /// <param name="dialogs">Asks the user to confirm or to name.</param>
-    protected OverviewPageViewModel(IActiveListService entries, IListActions actions, IContentDialogService dialogs)
+    protected OverviewPageViewModel(ListTools tools, IContentDialogService dialogs)
     {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(dialogs);
 
-        _entries = entries;
-        _actions = actions;
+        _entries = tools.Entries;
+        _actions = tools.Actions;
         _dialogs = dialogs;
 
         NewCommand = new AsyncRelayCommand(OnNewAsync);

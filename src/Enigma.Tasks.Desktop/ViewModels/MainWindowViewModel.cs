@@ -25,11 +25,9 @@ namespace Enigma.Tasks.Desktop.ViewModels;
 public sealed class MainWindowViewModel : ViewModelBase
 {
     private readonly IShellNavigation _shell;
-    private readonly IActiveListService _lists;
-    private readonly IInfoBarService _infoBar;
+    private readonly Library _library;
     private readonly IListActions _actions;
-    private readonly IWorkspaceInitializer _initializer;
-    private readonly IActiveCatalogService _catalogs;
+    private readonly IInfoBarService _infoBar;
     private readonly BackgroundTasks _background;
     private readonly ILogger<MainWindowViewModel> _logger;
 
@@ -37,40 +35,32 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// Initialises a new instance.
     /// </summary>
     /// <param name="shell">The navigation rail.</param>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="infoBar">Where a problem is reported.</param>
+    /// <param name="library">The lists and the catalogs, read when the application starts.</param>
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
-    /// <param name="initializer">Gets the database ready before the lists are read.</param>
-    /// <param name="catalogs">The catalogs, read and watched like the lists.</param>
+    /// <param name="infoBar">Where a problem is reported.</param>
     /// <param name="background">Watches what is not waited for.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public MainWindowViewModel(
         IShellNavigation shell,
-        IActiveListService lists,
-        IInfoBarService infoBar,
+        Library library,
         IListActions actions,
-        IWorkspaceInitializer initializer,
-        IActiveCatalogService catalogs,
+        IInfoBarService infoBar,
         BackgroundTasks background,
         ILogger<MainWindowViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(shell);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(initializer);
-        ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(logger);
 
         _shell = shell;
         _logger = logger;
         _background = background;
-        _lists = lists;
+        _library = library;
         _infoBar = infoBar;
         _actions = actions;
-        _initializer = initializer;
-        _catalogs = catalogs;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
@@ -78,9 +68,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
         RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
-        _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
-        _lists.SaveFailed += OnSaveFailed;
-        _catalogs.SaveFailed += OnSaveFailed;
+        _library.Lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
+        _library.SaveFailed += OnSaveFailed;
     }
 
     /// <summary>Gets the command behind Ctrl+N: a new list, opened.</summary>
@@ -106,7 +95,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// Gets the window title: the open list, then the application's name.
     /// </summary>
-    public string WindowTitle => _lists.Current is { } entry
+    public string WindowTitle => _library.Lists.Current is { } entry
         ? string.Create(CultureInfo.CurrentCulture, $"{entry.List.Name} — {Strings.AppName}")
         : Strings.AppName;
 
@@ -136,13 +125,11 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         try
         {
-            problems = await _initializer.InitializeAsync(cancellationToken);
-            await _lists.ReloadAsync(cancellationToken);
-            await _catalogs.ReloadAsync(cancellationToken);
+            problems = await _library.LoadAsync(cancellationToken);
 
             // Open on the list if there is one, and on the library when there is not: an empty
             // checklist page would be a dead end on first run.
-            first = _lists.Current is null ? ShellPage.Lists : ShellPage.Checklist;
+            first = _library.Lists.Current is null ? ShellPage.Lists : ShellPage.Checklist;
         }
         catch (Exception exception) when (exception.IsExpected)
         {
@@ -206,7 +193,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
     private async Task ExportAsync(ListFormat format)
     {
-        if (_lists.Current is { } entry)
+        if (_library.Lists.Current is { } entry)
         {
             await _actions.ExportAsync(entry, format);
         }
@@ -216,8 +203,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         try
         {
-            await _lists.RefreshAsync();
-            await _catalogs.RefreshAsync();
+            await _library.RefreshAsync();
         }
         catch (Exception exception) when (exception.IsExpected)
         {

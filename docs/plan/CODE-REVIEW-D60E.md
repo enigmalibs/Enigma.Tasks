@@ -314,7 +314,7 @@ Acceptance:
 
 ## PHASE16 — [Medium] Fewer services per constructor
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase16-constructors`
 **Finding:** SOLID-03

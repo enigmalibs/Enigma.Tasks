@@ -1,6 +1,8 @@
 using System;
-using Enigma.Tasks.Desktop.Navigation;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Navigation;
 
 namespace Enigma.Tasks.Desktop.Services;
 
@@ -46,7 +48,14 @@ public interface IPickSession
     void Cancel();
 
     /// <summary>
-    /// Shows the list the picked items went to.
+    /// Puts the picked items in the <see cref="Target"/>, or in a new list, and shows the list they went to.
     /// </summary>
-    void Finish();
+    /// <param name="catalog">The catalog they were picked in.</param>
+    /// <param name="pickedItemIds">The identifiers of the items to take.</param>
+    /// <param name="name">A new list's name; blank falls back to the catalog's.</param>
+    /// <returns>
+    /// A task that completes once the list is shown, or at once when the new list could not be stored: the page
+    /// then stays, with what was picked.
+    /// </returns>
+    Task ConfirmAsync(WorkspaceEntry catalog, IReadOnlySet<string> pickedItemIds, string? name);
 }

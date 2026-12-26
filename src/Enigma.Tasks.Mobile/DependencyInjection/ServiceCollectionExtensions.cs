@@ -33,11 +33,12 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IFailureReporter, NotificationFailureReporter>();
             services.AddSingleton<IEditorMessages, NotificationEditorMessages>();
             services.AddSingleton<ISecretStore, NoSecretStore>();
-            services.AddSingleton<ListCatalogActions>();
-            services.AddSingleton<IListActions>(provider => provider.GetRequiredService<ListCatalogActions>());
-            services.AddSingleton<IListCatalogActions>(provider => provider.GetRequiredService<ListCatalogActions>());
+            services.AddSingleton<IListActions, ListActions>();
+            services.AddSingleton<IListCatalogActions, ListCatalogActions>();
             services.AddSingleton<IOpenPages, TabPages>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
+            services.AddSingleton<ListTools>();
+            services.AddSingleton<CatalogTools>();
             services.AddSingleton<IPickSession, PickSession>();
 
             services.AddSingleton<DialogService>();
@@ -54,6 +55,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ListsPageViewModel>();
             services.AddSingleton<ChecklistPageViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
+            services.AddSingleton<DatabaseViewModel>();
             services.AddSingleton<BackupViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<CatalogPageViewModel>();

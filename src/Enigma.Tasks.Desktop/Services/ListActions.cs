@@ -432,6 +432,6 @@ public class ListActions : IListActions
     /// <param name="title">The bar's title.</param>
     /// <param name="message">What happened.</param>
     /// <param name="severity">How serious it is.</param>
-    protected void Report(string title, string message, InfoBarSeverity severity)
+    private void Report(string title, string message, InfoBarSeverity severity)
         => _infoBar.Announce(title, message, severity);
 }

@@ -248,6 +248,38 @@ public sealed class TempApp : IDisposable
         => Create<CatalogActions>(picker, infoBar);
 
     /// <summary>
+    /// The lists, with actions and an editor that report to a test's own InfoBar.
+    /// </summary>
+    /// <param name="picker">Answers the actions' file questions.</param>
+    /// <param name="infoBar">Records what is reported.</param>
+    /// <returns>The tools.</returns>
+    public ListTools BuildTools(IFilePicker picker, IInfoBarService infoBar)
+        => new(Lists, BuildActions(picker, infoBar), BuildEditor(infoBar));
+
+    /// <summary>
+    /// The catalogs, with actions and an editor that report to a test's own InfoBar.
+    /// </summary>
+    /// <param name="picker">Answers the actions' file questions.</param>
+    /// <param name="infoBar">Records what is reported.</param>
+    /// <returns>The tools.</returns>
+    public CatalogTools BuildCatalogTools(IFilePicker picker, IInfoBarService infoBar)
+        => new(Catalogs, BuildCatalogActions(picker, infoBar), Create<CatalogEditor>(new InfoBarEditorMessages(infoBar)));
+
+    /// <summary>
+    /// What links the lists with the catalogs, over a test's own doubles.
+    /// </summary>
+    /// <param name="picker">Answers the actions' file questions.</param>
+    /// <param name="infoBar">Records what is reported.</param>
+    /// <param name="shell">Records the pages asked for.</param>
+    /// <returns>The actions.</returns>
+    public IListCatalogActions BuildListCatalogActions(IFilePicker picker, IInfoBarService infoBar, IShellNavigation shell)
+        => new ListCatalogActions(
+            new PickSession(shell, BuildTools(picker, infoBar), CatalogRules),
+            BuildCatalogActions(picker, infoBar),
+            CatalogRules,
+            infoBar);
+
+    /// <summary>
     /// Builds the structural editor over this installation.
     /// </summary>
     /// <param name="infoBar">Where a deletion is announced.</param>

@@ -123,8 +123,8 @@ public sealed class FrenchRenderTests : IDisposable
             await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
             Assert.Superset(new HashSet<string> { "Thème", "Langue", "English", "Français", "Sur ce téléphone", "Tout exporter" }, Check(window));
 
-            app.Get<SettingsPageViewModel>().UseRemote = true;
-            await app.Get<SettingsPageViewModel>().LastSwitch;
+            app.Get<SettingsPageViewModel>().Database.UseRemote = true;
+            await app.Get<SettingsPageViewModel>().Database.LastSwitch;
             Assert.Superset(new HashSet<string> { "Pas encore configurée.", "Configurer" }, Check(window));
 
             await app.Get<INavigationService>().PushAsync(ShellPage.RemoteDatabase);

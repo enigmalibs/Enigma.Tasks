@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Icons.Phosphor;
-using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
@@ -24,36 +23,31 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
     private readonly IListActions _actions;
     private readonly IContentDialogService _dialogs;
     private readonly IShellNavigation _shell;
-    private readonly ICatalogActions _catalogs;
+    private readonly IListCatalogActions _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="actions">Everything that changes the workspace.</param>
+    /// <param name="tools">The lists, and what can be done to them.</param>
+    /// <param name="catalogs">What links the lists with the catalogs.</param>
     /// <param name="dialogs">Asks the user to confirm, to name, or to paste.</param>
     /// <param name="shell">Used to go to the list once one is open.</param>
-    /// <param name="picking">Starts a list from a catalog.</param>
-    /// <param name="catalogs">Saves a list as a catalog.</param>
     public ListsPageViewModel(
-        IActiveListService lists,
-        IListActions actions,
+        ListTools tools,
+        IListCatalogActions catalogs,
         IContentDialogService dialogs,
-        IShellNavigation shell,
-        IPickSession picking,
-        ICatalogActions catalogs)
-        : base(lists, actions, dialogs)
+        IShellNavigation shell)
+        : base(tools, dialogs)
     {
-        ArgumentNullException.ThrowIfNull(shell);
-        ArgumentNullException.ThrowIfNull(picking);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(shell);
 
-        _actions = actions;
+        _actions = tools.Actions;
+        _catalogs = catalogs;
         _dialogs = dialogs;
         _shell = shell;
-        _catalogs = catalogs;
 
-        NewListFromCatalogCommand = new RelayCommand(() => picking.StartNewList(ShellPage.Lists));
+        NewListFromCatalogCommand = new RelayCommand(_catalogs.NewListFromCatalog);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
 
         Rebuild();
@@ -108,7 +102,7 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
         // One database: when the lists cannot be read, the catalogs would only say it a second time.
         if (await _actions.RefreshAsync())
         {
-            await _catalogs.RefreshAsync();
+            await _catalogs.RefreshCatalogsAsync();
         }
     }
 

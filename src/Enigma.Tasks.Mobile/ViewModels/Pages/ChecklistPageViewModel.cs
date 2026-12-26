@@ -1,3 +1,4 @@
+using System;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
@@ -14,22 +15,22 @@ public sealed class ChecklistPageViewModel : ListPageViewModel
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">The lists the application knows about, and the open one.</param>
-    /// <param name="editor">Changes the open list.</param>
-    /// <param name="actions">Renames and exports the list, and adds items from a catalog.</param>
+    /// <param name="tools">Which list is open, and what changes it.</param>
+    /// <param name="catalogs">Adds items from a catalog.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="settings">Remembers which cards are folded.</param>
     /// <param name="background">Watches what is not waited for.</param>
     public ChecklistPageViewModel(
-        IActiveListService lists,
-        IListEditor editor,
-        IListCatalogActions actions,
+        ListTools tools,
+        IListCatalogActions catalogs,
         IDialogService dialogs,
         ISettingsService settings,
         BackgroundTasks background)
-        : base(lists, editor, actions, dialogs, settings, background)
+        : base(tools, dialogs, settings, background)
     {
-        AddFromCatalogCommand = new AsyncRelayCommand(() => WithOpenedAsync(actions.AddFromCatalogAsync));
+        ArgumentNullException.ThrowIfNull(catalogs);
+
+        AddFromCatalogCommand = new AsyncRelayCommand(() => WithOpenedAsync(catalogs.AddFromCatalogAsync));
 
         Open();
     }

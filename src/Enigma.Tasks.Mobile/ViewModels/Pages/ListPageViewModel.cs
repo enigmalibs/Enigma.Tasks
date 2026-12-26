@@ -26,8 +26,8 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// the text box being typed into keeps its focus and the keyboard stays up.
 /// </para>
 /// <para>
-/// It coordinates a page, and each collaborator is one of the page's concerns: the open list, its edits, the
-/// list as a file, questions, and the folded cards remembered between runs.
+/// It coordinates a page, and each collaborator is one of the page's concerns: the open list and what is done to
+/// it, questions, and the folded cards remembered between runs.
 /// </para>
 /// </remarks>
 public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IReorderTarget
@@ -40,32 +40,26 @@ public abstract class ListPageViewModel : ObservableObject, IListEditorPage, IRe
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">Which list, or which catalog, is open.</param>
-    /// <param name="editor">Every change of the open one, Undo included.</param>
-    /// <param name="actions">Renames and exports the whole of it.</param>
+    /// <param name="tools">Which list, or which catalog, is open, and what changes it.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="settings">Remembers which cards are folded.</param>
     /// <param name="background">Watches what is not waited for.</param>
     protected ListPageViewModel(
-        IActiveListService lists,
-        IListEditor editor,
-        IListActions actions,
+        ListTools tools,
         IDialogService dialogs,
         ISettingsService settings,
         BackgroundTasks background)
     {
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(editor);
-        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(background);
 
-        _lists = lists;
-        _actions = actions;
+        _lists = tools.Entries;
+        _actions = tools.Actions;
         _settings = settings;
         _background = background;
-        Editor = editor;
+        Editor = tools.Editor;
         Dialogs = dialogs;
 
         AddCategoryCommand = new AsyncRelayCommand(OnAddCategoryAsync);

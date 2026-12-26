@@ -13,20 +13,16 @@ public sealed class CatalogPageViewModel : ListPageViewModel
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="catalogs">Which catalog is open.</param>
-    /// <param name="editor">Every change of the open catalog, Undo included.</param>
-    /// <param name="actions">Renames and exports the whole catalog.</param>
+    /// <param name="tools">Which catalog is open, and what changes it.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="settings">Remembers which categories are folded.</param>
     /// <param name="background">Watches what is not waited for.</param>
     public CatalogPageViewModel(
-        IActiveCatalogService catalogs,
-        ICatalogEditor editor,
-        ICatalogActions actions,
+        CatalogTools tools,
         IDialogService dialogs,
         ISettingsService settings,
         BackgroundTasks background)
-        : base(catalogs, editor, actions, dialogs, settings, background)
+        : base(tools, dialogs, settings, background)
         => Open();
 
     /// <inheritdoc />

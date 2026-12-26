@@ -42,7 +42,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             window.UpdateLayout();
             SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
             Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));
-            Assert.Same(app.Get<SettingsPageViewModel>().RemoteDatabaseCommand, open.Command);
+            Assert.Same(app.Get<SettingsPageViewModel>().Database.RemoteDatabaseCommand, open.Command);
             ToggleSwitch toggle = Assert.Single(settings.GetVisualDescendants().OfType<ToggleSwitch>());
             TextBlock hint = settings.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.DatabaseLocalHint);
             Assert.Equal("Use a remote database", AutomationProperties.GetName(toggle));
@@ -51,12 +51,12 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal((false, true, false), (toggle.IsChecked, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
 
             toggle.IsChecked = true;
-            await app.Get<SettingsPageViewModel>().LastSwitch;
+            await app.Get<SettingsPageViewModel>().Database.LastSwitch;
             window.UpdateLayout();
-            Assert.Equal((true, false, true), (app.Get<SettingsPageViewModel>().UseRemote, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
+            Assert.Equal((true, false, true), (app.Get<SettingsPageViewModel>().Database.UseRemote, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
             Assert.True(toggle.IsEffectivelyEnabled);
 
-            await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
+            await app.Get<SettingsPageViewModel>().Database.RemoteDatabaseCommand.ExecuteAsync(null);
             window.UpdateLayout();
             RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
 

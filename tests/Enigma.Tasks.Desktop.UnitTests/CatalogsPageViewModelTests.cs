@@ -500,14 +500,12 @@ public sealed class CatalogsPageViewModelTests
         public PageContext(TempApp? app = null)
         {
             App = app ?? new TempApp();
-            ICatalogActions actions = App.BuildCatalogActions(Picker, InfoBar);
-            CatalogEditor editor = new(App.Catalogs, App.Operations, App.CatalogRules, new InfoBarEditorMessages(InfoBar));
+            CatalogTools tools = App.BuildCatalogTools(Picker, InfoBar);
             Page = new CatalogsPageViewModel(
-                App.Catalogs,
-                actions,
+                tools,
                 Dialogs,
-                App.Create<CatalogEditorViewModel>(editor, Dialogs, actions),
-                new PickSession(Shell));
+                App.Create<CatalogEditorViewModel>(tools, Dialogs),
+                App.Create<PickSession>(Shell));
         }
 
         public TempApp App { get; }

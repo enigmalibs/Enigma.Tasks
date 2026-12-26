@@ -31,23 +31,17 @@ public abstract class OverviewPageViewModel : ObservableObject, IReorderTarget
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="entries">The lists or the catalogs, and which one is open.</param>
-    /// <param name="actions">Creates, copies, renames, deletes, shares, exports and imports them.</param>
+    /// <param name="tools">The lists or the catalogs, and what can be done to them.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="navigation">Opens the page of one of them.</param>
-    protected OverviewPageViewModel(
-        IActiveListService entries,
-        IListActions actions,
-        IDialogService dialogs,
-        INavigationService navigation)
+    protected OverviewPageViewModel(ListTools tools, IDialogService dialogs, INavigationService navigation)
     {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(navigation);
 
-        _entries = entries;
-        _actions = actions;
+        _entries = tools.Entries;
+        _actions = tools.Actions;
         _dialogs = dialogs;
         _navigation = navigation;
 

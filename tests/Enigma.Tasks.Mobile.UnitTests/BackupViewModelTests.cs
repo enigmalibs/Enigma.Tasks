@@ -200,7 +200,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
             toggle.IsChecked = true;
             Assert.Equal((false, false), (export.IsEffectivelyEnabled, import.IsEffectivelyEnabled));
             answer.SetResult();
-            await settings.LastSwitch;
+            await settings.Database.LastSwitch;
             Assert.Equal((true, true), (export.IsEffectivelyEnabled, import.IsEffectivelyEnabled));
 
             // A backup running: the database stays the same one.

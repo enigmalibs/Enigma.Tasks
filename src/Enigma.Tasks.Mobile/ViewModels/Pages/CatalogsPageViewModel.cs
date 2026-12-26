@@ -1,5 +1,4 @@
 using Enigma.Icons.Phosphor;
-using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
@@ -15,16 +14,11 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="catalogs">The catalogs, and which one is open.</param>
-    /// <param name="actions">Creates, copies, renames, deletes, exports and imports catalogs.</param>
+    /// <param name="tools">The catalogs, and what can be done to them.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="navigation">Opens the catalog editor.</param>
-    public CatalogsPageViewModel(
-        IActiveCatalogService catalogs,
-        ICatalogActions actions,
-        IDialogService dialogs,
-        INavigationService navigation)
-        : base(catalogs, actions, dialogs, navigation)
+    public CatalogsPageViewModel(CatalogTools tools, IDialogService dialogs, INavigationService navigation)
+        : base(tools, dialogs, navigation)
         => Sync();
 
     /// <inheritdoc />

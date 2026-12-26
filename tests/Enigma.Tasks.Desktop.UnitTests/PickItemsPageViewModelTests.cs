@@ -152,9 +152,8 @@ public sealed class PickItemsPageViewModelTests
             WorkspaceEntry list = await context.OpenListAsync(
                 """{"name":"Rome","categories":[{"name":"clothes","items":[{"text":"SOCKS","done":true}]}]}""");
             ChecklistPageViewModel checklist = context.App.Create<ChecklistPageViewModel>(
-                context.Editor,
+                context.Tools,
                 new ScriptedContentDialogService(),
-                context.App.BuildActions(new ScriptedFilePicker(), context.InfoBar),
                 context.Session);
 
             checklist.AddFromCatalogCommand!.Execute(null);
@@ -333,15 +332,9 @@ public sealed class PickItemsPageViewModelTests
         public PageContext(TempApp? app = null)
         {
             App = app ?? new TempApp();
-            Session = new PickSession(Shell);
-            Editor = App.BuildEditor(InfoBar);
-            Page = new PickItemsPageViewModel(
-                Session,
-                App.Catalogs,
-                App.CatalogRules,
-                App.BuildActions(new ScriptedFilePicker(), InfoBar),
-                App.Lists,
-                Editor);
+            Tools = App.BuildTools(new ScriptedFilePicker(), InfoBar);
+            Session = new PickSession(Shell, Tools, App.CatalogRules);
+            Page = new PickItemsPageViewModel(Session, App.Catalogs);
         }
 
         public TempApp App { get; }
@@ -352,7 +345,7 @@ public sealed class PickItemsPageViewModelTests
 
         public PickSession Session { get; }
 
-        public IListEditor Editor { get; }
+        public ListTools Tools { get; }
 
         public PickItemsPageViewModel Page { get; }
 

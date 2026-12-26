@@ -1,3 +1,4 @@
+using System;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Services;
@@ -13,24 +14,26 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </summary>
 public sealed class ListsPageViewModel : OverviewPageViewModel
 {
-    private readonly IListCatalogActions _actions;
+    private readonly IListCatalogActions _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="actions">Creates, copies, renames and deletes lists, and links them with the catalogs.</param>
+    /// <param name="tools">The lists, and what can be done to them.</param>
+    /// <param name="catalogs">What links the lists with the catalogs.</param>
     /// <param name="dialogs">Asks for names and confirmations.</param>
     /// <param name="navigation">Opens a list's checklist.</param>
     public ListsPageViewModel(
-        IActiveListService lists,
-        IListCatalogActions actions,
+        ListTools tools,
+        IListCatalogActions catalogs,
         IDialogService dialogs,
         INavigationService navigation)
-        : base(lists, actions, dialogs, navigation)
+        : base(tools, dialogs, navigation)
     {
-        _actions = actions;
-        NewListFromCatalogCommand = new AsyncRelayCommand(_actions.NewListFromCatalogAsync);
+        ArgumentNullException.ThrowIfNull(catalogs);
+
+        _catalogs = catalogs;
+        NewListFromCatalogCommand = new AsyncRelayCommand(_catalogs.NewListFromCatalogAsync);
 
         Sync();
     }
@@ -70,5 +73,5 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
 
     /// <inheritdoc />
     protected override CardViewModel CreateCard(WorkspaceEntry entry)
-        => new ListCardViewModel(entry, this, () => _actions.SaveAsCatalogAsync(entry));
+        => new ListCardViewModel(entry, this, () => _catalogs.SaveAsCatalogAsync(entry));
 }

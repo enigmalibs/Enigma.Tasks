@@ -86,7 +86,9 @@ public static class ServiceCollectionExtensions
 
             services.AddSingleton<IActiveListService, ActiveListService>();
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
+            services.AddSingleton<Library>();
             services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
+            services.AddSingleton<ConnectionEditor>();
             services.AddSingleton<IListEditor, ListEditor>();
             services.AddSingleton<ICatalogEditor, CatalogEditor>();
             services.AddSingleton<BackgroundTasks>();
