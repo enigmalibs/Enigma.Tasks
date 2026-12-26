@@ -249,25 +249,48 @@ public partial class App : Application
         }
 
         _host = null;
-
-        // The process is tearing down and no message pump remains, so blocking here is correct —
-        // and a pending list that is never written is exactly what must not happen on the way
-        // out.
-        Flush(host).GetAwaiter().GetResult();
-        host.StopAsync().GetAwaiter().GetResult();
-        host.Dispose();
+        Shutdown(host);
     }
 
-    private static async Task Flush(IHost host)
+    /// <summary>
+    /// Writes what is still waiting, then ends the host. Returns once both are done.
+    /// </summary>
+    /// <param name="host">The host the application ran on.</param>
+    /// <remarks>
+    /// Blocking is right here, and only here: the process is tearing down, and a change that is never written
+    /// is exactly what must not happen on the way out. It is also safe only because the work runs on the
+    /// thread pool: this is the user interface's thread, and anything that had to come back to it would wait
+    /// for ever.
+    /// </remarks>
+    internal static void Shutdown(IHost host)
     {
-        if (host.Services.GetService<IActiveListService>() is { } lists)
-        {
-            await lists.FlushAsync();
-        }
+        ArgumentNullException.ThrowIfNull(host);
 
-        if (host.Services.GetService<IActiveCatalogService>() is { } catalogs)
+        using (host)
         {
-            await catalogs.FlushAsync();
+            Task.Run(async () =>
+            {
+                await FlushAsync(host.Services);
+                await host.StopAsync();
+            }).GetAwaiter().GetResult();
+        }
+    }
+
+    private static async Task FlushAsync(IServiceProvider services)
+    {
+        try
+        {
+            if (services.GetService<IActiveListService>() is { } lists)
+            {
+                await lists.FlushAsync();
+            }
+        }
+        finally
+        {
+            if (services.GetService<IActiveCatalogService>() is { } catalogs)
+            {
+                await catalogs.FlushAsync();
+            }
         }
     }
 }

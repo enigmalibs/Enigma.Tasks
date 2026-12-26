@@ -1,6 +1,6 @@
 # CODE-REVIEW-D60E — Solution review at 3.3.0
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d60e-phaseNN-<slug>` (one per phase)
 **Run:** review/2026-12-26-solution-review-fixes
@@ -78,7 +78,7 @@ applications do must be written once.
 
 ## PHASE01 — [Critical] Exit without hanging
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Critical
 **Branch:** `review/code-review-d60e-phase01-exit-flush`
 **Finding:** ASYNC-01, and the exit half of TEST-02
