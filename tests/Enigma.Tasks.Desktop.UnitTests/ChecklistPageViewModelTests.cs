@@ -151,18 +151,22 @@ public sealed class ChecklistPageViewModelTests
             string id = context.App.Lists.Current!.Id;
             CategoryCardViewModel pharmacie = context.Card("Pharmacie");
 
+            Task written = context.App.NextSettingsChangeAsync();
             pharmacie.ToggleCollapsedCommand.Execute(null);
 
             Assert.True(pharmacie.IsCollapsed);
             Assert.False(pharmacie.IsExpanded);
-            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(id).Contains(pharmacie.Category.Id));
+            await written;
+            Assert.Equal([pharmacie.Category.Id], context.App.Settings.Current.CollapsedIn(id));
 
             context.Page.Rebuild();
             Assert.True(context.Card("Pharmacie").IsCollapsed);
             Assert.False(context.Card("Habits").IsCollapsed);
 
+            written = context.App.NextSettingsChangeAsync();
             context.Card("Pharmacie").ToggleCollapsedCommand.Execute(null);
-            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(id).Count == 0);
+            await written;
+            Assert.Empty(context.App.Settings.Current.CollapsedIn(id));
         });
     }
 
@@ -210,6 +214,7 @@ public sealed class ChecklistPageViewModelTests
             Assert.False(context.Page.IsEditing);
             Assert.Equal("Edit the list", context.Page.EditLabel);
 
+            Task written = context.App.NextSettingsChangeAsync();
             context.Page.ToggleEditCommand.Execute(null);
 
             Assert.True(context.Page.IsEditing);
@@ -217,7 +222,8 @@ public sealed class ChecklistPageViewModelTests
             Assert.True(context.Card("Habits").IsEditing);
             Assert.True(context.Card("Habits").Items[0].IsEditing);
 
-            await WaitUntil(() => context.App.Settings.Current.EditMode);
+            await written;
+            Assert.True(context.App.Settings.Current.EditMode);
         });
     }
 
@@ -781,17 +787,6 @@ public sealed class ChecklistPageViewModelTests
             await context.OpenJudithAsync();
             await body(context);
         });
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
-            await Task.Delay(5);
-        }
-    }
 
     /// <summary>
     /// The checklist page over a temporary installation, with the reference list open.

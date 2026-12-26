@@ -31,6 +31,7 @@
   <ItemGroup>
     <Compile Include="../Shared/BilingualTexts.cs" Link="Infrastructure/BilingualTexts.cs" />
     <Compile Include="../Shared/ShownTexts.cs" Link="Infrastructure/ShownTexts.cs" />
+    <Compile Include="../Shared/UiPump.cs" Link="Infrastructure/UiPump.cs" />
   </ItemGroup>
   <!-- The two doubles of the remote connection, shared with the model layer's suite. -->
   <ItemGroup>

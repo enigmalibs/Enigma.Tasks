@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Navigation;
+using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 
@@ -64,7 +65,7 @@ public sealed class RecordingInfoBarService : IInfoBarService
     {
         while (_shown.Count < count)
         {
-            await _next.Task;
+            await _next.Task.WaitAsync(TestContext.Current.CancellationToken);
         }
 
         return _shown[count - 1];

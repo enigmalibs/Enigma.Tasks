@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -15,6 +14,7 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -121,7 +121,7 @@ public sealed class ShellRenderTests
             {
                 // Selecting a rail item starts an asynchronous navigation; the page is on screen
                 // once the dispatcher has run it, not when the setter returns.
-                WaitFor(() => navigation.CurrentPage is not null);
+                UiPump.Until(() => navigation.CurrentPage is not null);
                 Assert.True(failure is null, failure);
 
                 using Bitmap frame = Render(window);
@@ -142,21 +142,6 @@ public sealed class ShellRenderTests
     }
 
     /// <summary>
-    /// Pumps the dispatcher until something the application does asynchronously has happened.
-    /// </summary>
-    /// <param name="condition">What to wait for.</param>
-    private static void WaitFor(Func<bool> condition)
-    {
-        for (int attempt = 0; attempt < 200 && !condition(); attempt++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(5);
-        }
-
-        Assert.True(condition(), "The application did not get there in time.");
-    }
-
-    /// <summary>
     /// The pick page is not in the rail, so leaving it must work even for the entry it was reached from.
     /// </summary>
     [Fact]
@@ -172,16 +157,16 @@ public sealed class ShellRenderTests
             navigation.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
 
             shell.Start(ShellPage.Lists);
-            WaitFor(() => navigation.CurrentPage is OverviewPageView);
+            UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
 
             for (int visit = 0; visit < 2; visit++)
             {
                 picking.StartNewList(ShellPage.Lists);
-                WaitFor(() => navigation.CurrentPage is PickItemsPageView);
+                UiPump.Until(() => navigation.CurrentPage is PickItemsPageView);
                 Assert.IsType<PickItemsPageView>(navigation.CurrentPage);
 
                 picking.Cancel();
-                WaitFor(() => navigation.CurrentPage is OverviewPageView);
+                UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
                 Assert.IsType<OverviewPageView>(navigation.CurrentPage);
             }
 
@@ -203,16 +188,16 @@ public sealed class ShellRenderTests
             DatabaseViewModel form = provider.GetRequiredService<SettingsPageViewModel>().Database;
 
             shell.Start(ShellPage.Settings);
-            WaitFor(() => navigation.CurrentPage is SettingsPageView);
+            UiPump.Until(() => navigation.CurrentPage is SettingsPageView);
             form.ConnectionText = "postgres://u:hunter2@h/d";
             Assert.Equal("hunter2", form.Password);
 
             shell.GoTo(ShellPage.Lists);
-            WaitFor(() => navigation.CurrentPage is OverviewPageView);
+            UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
 
             shell.GoTo(ShellPage.Settings);
-            WaitFor(() => navigation.CurrentPage is SettingsPageView);
+            UiPump.Until(() => navigation.CurrentPage is SettingsPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
         });
     }

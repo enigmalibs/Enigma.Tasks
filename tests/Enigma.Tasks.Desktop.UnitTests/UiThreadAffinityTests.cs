@@ -82,7 +82,9 @@ public sealed class UiThreadAffinityTests
                 Theme = ThemePreference.Light,
             }));
 
-            await WaitUntil(() => Application.Current!.RequestedThemeVariant == ThemeVariant.Light);
+            // The settings have told whoever listens by now, and that is on its way to this thread.
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
         });
     }
 
@@ -103,7 +105,7 @@ public sealed class UiThreadAffinityTests
                 Theme = ThemePreference.Light,
             }));
 
-            await WaitUntil(() => notified.Count > 0);
+            Dispatcher.UIThread.RunJobs();
 
             Assert.Contains(nameof(SettingsPageViewModel.SelectedTheme), notified.Select(entry => entry.Name));
             Assert.All(notified, entry => Assert.True(entry.OnUiThread, $"{entry.Name} off the UI thread"));
@@ -135,15 +137,4 @@ public sealed class UiThreadAffinityTests
                 }
             }
         });
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The user interface was never told.");
-            await Task.Delay(5);
-        }
-    }
 }

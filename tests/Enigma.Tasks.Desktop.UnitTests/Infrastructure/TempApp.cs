@@ -20,6 +20,7 @@ using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 
@@ -291,6 +292,24 @@ public sealed class TempApp : IDisposable
     /// </summary>
     /// <returns>A repository the application knows nothing about.</returns>
     public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Location.DatabasePath));
+
+    /// <summary>
+    /// Waits for the settings to change and to have been written. To be called before what changes them.
+    /// </summary>
+    /// <returns>A task that completes once the file holds the next change.</returns>
+    public Task NextSettingsChangeAsync()
+    {
+        TaskCompletionSource changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Settings.Changed += OnChanged;
+
+        return changed.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        void OnChanged(object? sender, EventArgs e)
+        {
+            Settings.Changed -= OnChanged;
+            changed.SetResult();
+        }
+    }
 
     /// <summary>
     /// Makes the database impossible to open: a folder takes its place.

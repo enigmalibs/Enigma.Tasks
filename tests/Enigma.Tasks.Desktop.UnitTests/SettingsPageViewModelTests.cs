@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Xunit;
@@ -45,9 +44,11 @@ public sealed class SettingsPageViewModelTests
     {
         Run(async context =>
         {
+            Task written = context.App.NextSettingsChangeAsync();
             context.Page.SelectedTheme = context.Page.Themes.Single(option => option.Value == ThemePreference.Light);
 
-            await WaitUntil(() => context.App.Settings.Current.Theme == ThemePreference.Light);
+            await written;
+            Assert.Equal(ThemePreference.Light, context.App.Settings.Current.Theme);
             Assert.Equal(ThemePreference.Light, context.Page.SelectedTheme.Value);
         });
     }
@@ -60,9 +61,11 @@ public sealed class SettingsPageViewModelTests
             Assert.Equal(["English", "Français"], context.Page.Languages.Select(option => option.Label));
             Assert.Equal(AppLanguage.English, context.Page.SelectedLanguage.Value);
 
+            Task written = context.App.NextSettingsChangeAsync();
             context.Page.SelectedLanguage = context.Page.Languages[1];
 
-            await WaitUntil(() => context.App.Settings.Current.Language == AppLanguage.French);
+            await written;
+            Assert.Equal(AppLanguage.French, context.App.Settings.Current.Language);
             Assert.Equal(AppLanguage.French, context.Page.SelectedLanguage.Value);
         });
     }
@@ -103,17 +106,6 @@ public sealed class SettingsPageViewModelTests
             using SettingsContext context = new();
             await body(context);
         });
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The settings were not written in time.");
-            await Task.Delay(5);
-        }
-    }
 
     private sealed class SettingsContext : IDisposable
     {

@@ -342,7 +342,7 @@ Acceptance:
 
 ## PHASE18 — [Medium] Tests wait for signals
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase18-signals`
 **Finding:** TEST-01, second part

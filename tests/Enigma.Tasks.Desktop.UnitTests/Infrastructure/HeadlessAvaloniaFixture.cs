@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
@@ -21,8 +21,6 @@ namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 /// </remarks>
 public sealed class HeadlessAvaloniaFixture : IDisposable
 {
-    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
-
     private readonly BlockingCollection<Action> _work = [];
     private readonly Thread _uiThread;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -46,17 +44,30 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
     /// Runs an action on the Avalonia UI thread and waits for it.
     /// </summary>
     /// <param name="action">The work to run.</param>
+    /// <remarks>
+    /// It runs in the caller's execution context, so that <see cref="TestContext.Current"/> is the test's own there
+    /// too, with its cancellation token.
+    /// </remarks>
     public void Run(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
 
         TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ExecutionContext? context = ExecutionContext.Capture();
 
         _work.Add(() =>
         {
             try
             {
-                action();
+                if (context is null)
+                {
+                    action();
+                }
+                else
+                {
+                    ExecutionContext.Run(context, _ => action(), null);
+                }
+
                 completion.SetResult();
             }
             catch (Exception exception)
@@ -76,7 +87,7 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
     /// Blocking the UI thread on application code is a deadlock: the application awaits with
     /// <c>ConfigureAwait(true)</c>, so its continuations need the very thread a <c>GetResult()</c>
     /// would be holding. Pumping instead of blocking is what lets a test drive a real asynchronous
-    /// ViewModel. Work that never ends, because it waits for something nobody does, fails after a minute
+    /// ViewModel. Work that never ends, because it waits for something nobody does, fails after a while
     /// instead of blocking the run.
     /// </remarks>
     public void RunAsync(Func<Task> work)
@@ -86,19 +97,7 @@ public sealed class HeadlessAvaloniaFixture : IDisposable
         Run(() =>
         {
             Task task = work();
-            long started = Stopwatch.GetTimestamp();
-
-            while (!task.IsCompleted)
-            {
-                if (Stopwatch.GetElapsedTime(started) > Limit)
-                {
-                    throw new TimeoutException("The work never ended.");
-                }
-
-                Dispatcher.UIThread.RunJobs();
-                Thread.Sleep(1);
-            }
-
+            UiPump.Until(() => task.IsCompleted, "the work ended");
             task.GetAwaiter().GetResult();
         });
     }

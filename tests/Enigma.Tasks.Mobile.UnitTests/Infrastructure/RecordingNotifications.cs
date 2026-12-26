@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Enigma.Tasks.Mobile.Services;
+using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 
@@ -36,7 +37,7 @@ public sealed class RecordingNotifications : INotificationService
     {
         while (Shown.Count < count)
         {
-            await _next.Task;
+            await _next.Task.WaitAsync(TestContext.Current.CancellationToken);
         }
 
         return Shown[count - 1];

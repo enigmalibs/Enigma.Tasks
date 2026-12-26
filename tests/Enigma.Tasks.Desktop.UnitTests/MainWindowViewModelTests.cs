@@ -221,7 +221,7 @@ public sealed class MainWindowViewModelTests
             app.Operations.AddCategory(stale.List, "Mine");
             app.Lists.Touch();
             await app.Lists.FlushAsync();
-            await WaitUntil(() => infoBar.Shown.Count > 0);
+            await infoBar.WaitForAsync(1);
 
             WorkspaceEntry open = app.Lists.Current!;
             Assert.NotSame(stale, open);
@@ -444,16 +444,5 @@ public sealed class MainWindowViewModelTests
         stored.List.Name = name;
 
         Assert.Equal(UpdateResult.Saved, await elsewhere.UpdateAsync(id, stored.List, stored.Version));
-    }
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
-            await Task.Delay(5);
-        }
     }
 }

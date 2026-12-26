@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -18,6 +17,7 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -161,7 +161,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
 
             Tap(window, ShellTab.Lists);
-            await SettleAsync(window, shell);
+            Settle(window, shell);
 
             AssertShown<ListsPageViewModel>(shell);
 
@@ -190,11 +190,11 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             // The first tap only shows the tab, where it was left.
             Tap(window, tab);
-            await SettleAsync(window, shell);
+            Settle(window, shell);
             Assert.Equal((tab, 2), (shell.Tabs.SelectedTab, shell.Stack.StackDepth));
 
             Tap(window, tab);
-            await SettleAsync(window, shell);
+            Settle(window, shell);
             Assert.Equal((tab, 1), (shell.Tabs.SelectedTab, shell.Stack.StackDepth));
             Assert.True(Shown(shell).IsEffectivelyVisible);
             Assert.Equal(2, shell.Tabs.StackOf(other).StackDepth);
@@ -214,18 +214,18 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<INavigationService>().PushAsync(ShellPage.RemoteDatabase);
             Task<string?> prompt = app.Get<IDialogService>().PromptAsync("New list", null, "Create");
 
-            Assert.True(await BackAsync(window, shell));
+            Assert.True(Back(window, shell));
             Assert.Null(await prompt);
             Assert.IsType<RemoteDatabasePage>(Shown(shell));
 
-            Assert.True(await BackAsync(window, shell));
+            Assert.True(Back(window, shell));
             Assert.IsType<SettingsPage>(Shown(shell));
 
-            Assert.True(await BackAsync(window, shell));
+            Assert.True(Back(window, shell));
             Assert.IsType<ListsPageViewModel>(Assert.IsType<OverviewPage>(Shown(shell)).DataContext);
 
             // Not handled: Android closes the application.
-            Assert.False(await BackAsync(window, shell));
+            Assert.False(Back(window, shell));
 
             window.Close();
         });
@@ -377,11 +377,11 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     /// Presses Android's back button, and waits for the page it closes to have slid out.
     /// </summary>
     /// <returns>Whether the application did something with it.</returns>
-    private static async Task<bool> BackAsync(Window window, ShellView shell)
+    private static bool Back(Window window, ShellView shell)
     {
         RoutedEventArgs pressed = new(TopLevel.BackRequestedEvent);
         window.RaiseEvent(pressed);
-        await SettleAsync(window, shell);
+        Settle(window, shell);
 
         return pressed.Handled;
     }
@@ -389,13 +389,9 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     /// <summary>
     /// Waits for the page sliding in or out to have arrived.
     /// </summary>
-    private static async Task SettleAsync(Window window, ShellView shell)
+    private static void Settle(Window window, ShellView shell)
     {
-        while (shell.Stack.IsNavigating)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(5));
-        }
-
+        UiPump.Until(() => !shell.Stack.IsNavigating);
         window.UpdateLayout();
     }
 
