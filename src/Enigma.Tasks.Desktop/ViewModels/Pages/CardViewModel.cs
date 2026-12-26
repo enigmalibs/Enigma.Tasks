@@ -44,6 +44,9 @@ public abstract class CardViewModel : ViewModelBase
     /// <summary>Gets its name.</summary>
     public string Name => Entry.List.Name;
 
+    /// <summary>Gets the accessible name of the card's menu button.</summary>
+    public abstract string ActionsLabel { get; }
+
     /// <summary>Gets how it is made up: so many categories, so many items.</summary>
     public string Composition
         => Messages.Composition(Entry.List.Categories.Count, Progress.Total);

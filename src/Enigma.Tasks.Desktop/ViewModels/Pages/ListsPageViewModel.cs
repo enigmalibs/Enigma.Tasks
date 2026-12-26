@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
@@ -58,11 +59,26 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
         Rebuild();
     }
 
-    /// <summary>Gets the command that picks a new list's items in a catalog.</summary>
-    public RelayCommand NewListFromCatalogCommand { get; }
+    /// <inheritdoc />
+    public override string Title => Strings.ListsTitle;
 
-    /// <summary>Gets the command that imports pasted text.</summary>
-    public AsyncRelayCommand PasteListCommand { get; }
+    /// <inheritdoc />
+    public override PhosphorIcon Icon => PhosphorIcon.Cards;
+
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.ListsEmptyTitle;
+
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.ListsEmptyHint;
+
+    /// <inheritdoc />
+    public override string NewLabel => Strings.NewList;
+
+    /// <inheritdoc />
+    public override RelayCommand NewListFromCatalogCommand { get; }
+
+    /// <inheritdoc />
+    public override AsyncRelayCommand PasteListCommand { get; }
 
     /// <inheritdoc />
     protected override string RenameTitle => Strings.RenameListTitle;

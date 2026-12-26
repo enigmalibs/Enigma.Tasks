@@ -14,7 +14,6 @@ using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -46,7 +45,7 @@ public sealed class ListsPageViewTests
         {
             using ServiceProvider provider = AppContainer.Build();
 
-            ListsPageView view = provider.GetRequiredService<ListsPageView>();
+            OverviewPageView view = provider.GetRequiredService<OverviewPageView>();
             view.DataContext = provider.GetRequiredService<ListsPageViewModel>();
 
             Window window = new()
@@ -120,7 +119,7 @@ public sealed class ListsPageViewTests
         {
             Width = 640,
             Height = 480,
-            Content = new ListsPageView
+            Content = new OverviewPageView
             {
                 DataContext = new ListsPageViewModel(
                     app.Lists,

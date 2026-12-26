@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -22,6 +23,9 @@ public sealed class ListCardViewModel : CardViewModel
         ArgumentNullException.ThrowIfNull(saveAsCatalog);
         SaveAsCatalogCommand = new AsyncRelayCommand(saveAsCatalog);
     }
+
+    /// <inheritdoc />
+    public override string ActionsLabel => Strings.ListActions;
 
     /// <inheritdoc />
     public override bool CanTick => true;

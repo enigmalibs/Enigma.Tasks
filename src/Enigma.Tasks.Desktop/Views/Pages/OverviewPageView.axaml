@@ -3,8 +3,10 @@
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:vm="using:Enigma.Tasks.Desktop.ViewModels.Pages"
              xmlns:res="using:Enigma.Tasks.Desktop.Resources"
-             x:Class="Enigma.Tasks.Desktop.Views.Pages.ListsPageView"
-             x:DataType="vm:ListsPageViewModel">
+             x:Class="Enigma.Tasks.Desktop.Views.Pages.OverviewPageView"
+             x:DataType="vm:OverviewPageViewModel">
+
+  <!-- One view for the lists page and for the catalogs page: what only one of them has is hidden on the other. -->
 
   <DockPanel>
     <Border DockPanel.Dock="Top"
@@ -16,7 +18,7 @@
 
         <TextBlock Grid.Column="0"
                    Classes="pagetitle"
-                   Text="{x:Static res:Strings.ListsTitle}"
+                   Text="{Binding Title}"
                    VerticalAlignment="Center" />
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
@@ -34,6 +36,7 @@
           </Button>
           <Button Classes="toolbar"
                   Command="{Binding PasteListCommand}"
+                  IsVisible="{Binding PasteListCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
                   ToolTip.Tip="{x:Static res:Strings.PasteList}"
                   AutomationProperties.Name="{x:Static res:Strings.PasteList}">
             <ei:Icon Kind="ClipboardText" Size="{StaticResource IconSizeMedium}" />
@@ -43,6 +46,7 @@
 
           <Button Classes="toolbar"
                   Command="{Binding NewListFromCatalogCommand}"
+                  IsVisible="{Binding NewListFromCatalogCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
                   ToolTip.Tip="{x:Static res:Strings.NewListFromCatalog}"
                   AutomationProperties.Name="{x:Static res:Strings.NewListFromCatalog}">
             <ei:Icon Kind="Books" Size="{StaticResource IconSizeMedium}" />
@@ -51,7 +55,7 @@
           <Button Classes="accent" Command="{Binding NewCommand}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
-              <TextBlock Text="{x:Static res:Strings.NewList}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding NewLabel}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -60,12 +64,12 @@
 
     <Panel>
       <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
-        <ei:Icon Kind="Cards"
+        <ei:Icon Kind="{Binding Icon}"
                  Size="{StaticResource IconSizeEmptyState}"
                  HorizontalAlignment="Center"
                  Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}" />
-        <TextBlock Classes="pagetitle" Text="{x:Static res:Strings.ListsEmptyTitle}" />
-        <TextBlock Classes="caption" Text="{x:Static res:Strings.ListsEmptyHint}" />
+        <TextBlock Classes="pagetitle" Text="{Binding EmptyTitle}" />
+        <TextBlock Classes="caption" Text="{Binding EmptyHint}" />
       </StackPanel>
 
       <ScrollViewer IsVisible="{Binding IsNotEmpty}" Padding="20">
@@ -80,7 +84,7 @@
               <Border Classes="card">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
 
-                  <!-- The open list is marked by a bar rather than by a fill: the cards are read
+                  <!-- The one that is open is marked by a bar rather than by a fill: the cards are read
                        as a column of names, and a filled plate among them reads as a selection
                        the user has to undo. -->
                   <Border Grid.Column="0"
@@ -98,8 +102,8 @@
 
                     <StackPanel Orientation="Horizontal" Spacing="10">
                       <TextBlock Classes="caption" Text="{Binding Composition}" />
-                      <TextBlock Classes="caption" Text="·" />
-                      <TextBlock Classes="caption" Text="{Binding ProgressText}" />
+                      <TextBlock Classes="caption" Text="·" IsVisible="{Binding CanTick}" />
+                      <TextBlock Classes="caption" Text="{Binding ProgressText}" IsVisible="{Binding CanTick}" />
                     </StackPanel>
 
                     <Grid ColumnDefinitions="Auto,*"
@@ -117,6 +121,7 @@
                     </Grid>
 
                     <ProgressBar Value="{Binding ProgressPercent}"
+                                 IsVisible="{Binding CanTick}"
                                  Minimum="0"
                                  Maximum="100"
                                  Height="4"
@@ -126,13 +131,18 @@
                   </StackPanel>
 
                   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Command="{Binding NewListCommand}"
+                            Padding="12,5"
+                            IsVisible="{Binding NewListCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <TextBlock Text="{x:Static res:Strings.NewListHere}" />
+                    </Button>
                     <Button Command="{Binding OpenCommand}" Padding="12,5">
                       <TextBlock Text="{x:Static res:Strings.Open}" />
                     </Button>
 
                     <Button Classes="toolbar"
-                            ToolTip.Tip="{x:Static res:Strings.ListActions}"
-                            AutomationProperties.Name="{x:Static res:Strings.ListActions}">
+                            ToolTip.Tip="{Binding ActionsLabel}"
+                            AutomationProperties.Name="{Binding ActionsLabel}">
                       <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeLarge}" />
                       <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -146,7 +156,9 @@
                               <ei:Icon Kind="Copy" Size="{StaticResource IconSizeSmall}" />
                             </MenuItem.Icon>
                           </MenuItem>
-                          <MenuItem Header="{x:Static res:Strings.SaveAsCatalog}" Command="{Binding SaveAsCatalogCommand}">
+                          <MenuItem Header="{x:Static res:Strings.SaveAsCatalog}"
+                                    Command="{Binding SaveAsCatalogCommand}"
+                                    IsVisible="{Binding SaveAsCatalogCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <MenuItem.Icon>
                               <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
                             </MenuItem.Icon>

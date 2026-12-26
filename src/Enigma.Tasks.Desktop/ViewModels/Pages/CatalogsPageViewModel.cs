@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
@@ -42,6 +43,21 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
 
         Rebuild();
     }
+
+    /// <inheritdoc />
+    public override string Title => Strings.CatalogsTitle;
+
+    /// <inheritdoc />
+    public override PhosphorIcon Icon => PhosphorIcon.Books;
+
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.CatalogsEmptyTitle;
+
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.CatalogsEmptyHint;
+
+    /// <inheritdoc />
+    public override string NewLabel => Strings.NewCatalog;
 
     /// <summary>Gets the open catalog's editor.</summary>
     public CatalogEditorViewModel Editor { get; }

@@ -73,7 +73,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<MainWindowViewModel>();
 
             services.AddTransient<ChecklistPageView>();
-            services.AddTransient<ListsPageView>();
+            services.AddTransient<OverviewPageView>();
             services.AddTransient<CatalogsPageView>();
             services.AddTransient<PickItemsPageView>();
             services.AddTransient<SettingsPageView>();

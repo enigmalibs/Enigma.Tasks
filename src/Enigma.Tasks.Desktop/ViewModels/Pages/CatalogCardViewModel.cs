@@ -1,6 +1,7 @@
 using System;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -21,6 +22,9 @@ public sealed class CatalogCardViewModel : CardViewModel
         ArgumentNullException.ThrowIfNull(startList);
         NewListCommand = new RelayCommand(startList);
     }
+
+    /// <inheritdoc />
+    public override string ActionsLabel => Strings.CatalogActions;
 
     /// <inheritdoc />
     public override RelayCommand NewListCommand { get; }

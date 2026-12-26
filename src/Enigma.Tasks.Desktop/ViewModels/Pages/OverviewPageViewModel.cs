@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
@@ -51,6 +52,21 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// </summary>
     public ObservableCollection<CardViewModel> Cards { get; } = [];
 
+    /// <summary>Gets the page's heading.</summary>
+    public abstract string Title { get; }
+
+    /// <summary>Gets the icon of the empty state.</summary>
+    public abstract PhosphorIcon Icon { get; }
+
+    /// <summary>Gets what the empty state says.</summary>
+    public abstract string EmptyTitle { get; }
+
+    /// <summary>Gets what the empty state explains.</summary>
+    public abstract string EmptyHint { get; }
+
+    /// <summary>Gets what the button that creates one is called.</summary>
+    public abstract string NewLabel { get; }
+
     /// <summary>Gets a value indicating whether there is nothing to show, which shows the empty state.</summary>
     public bool IsEmpty => Cards.Count == 0;
 
@@ -62,6 +78,17 @@ public abstract class OverviewPageViewModel : PageViewModelBase
 
     /// <summary>Gets the command that creates one and opens it.</summary>
     public AsyncRelayCommand NewCommand { get; }
+
+    /// <summary>
+    /// Gets the command that picks a new list's items in a catalog; <see langword="null"/> for the catalogs,
+    /// whose cards each have it.
+    /// </summary>
+    public virtual RelayCommand? NewListFromCatalogCommand => null;
+
+    /// <summary>
+    /// Gets the command that imports pasted text; <see langword="null"/> where there is no such thing.
+    /// </summary>
+    public virtual AsyncRelayCommand? PasteListCommand => null;
 
     /// <summary>Gets the command that imports a file.</summary>
     public AsyncRelayCommand ImportFileCommand { get; }

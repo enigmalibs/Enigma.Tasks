@@ -288,7 +288,7 @@ Acceptance:
 
 ## PHASE14 — [Medium] Desktop: one overview view
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase14-desktop-views`
 **Finding:** XAML-01, second part

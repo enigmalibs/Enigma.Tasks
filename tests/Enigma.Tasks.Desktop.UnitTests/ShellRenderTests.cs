@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,7 +16,6 @@ using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -134,7 +132,7 @@ public sealed class ShellRenderTests
                 Assert.NotNull(window.HostInfoBar);
 
                 // The page the rail selected was actually built and put on screen.
-                Assert.IsType<ListsPageView>(navigation.CurrentPage);
+                Assert.IsType<OverviewPageView>(navigation.CurrentPage);
             }
             finally
             {
@@ -174,7 +172,7 @@ public sealed class ShellRenderTests
             navigation.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
 
             shell.Start(ShellPage.Lists);
-            WaitFor(() => navigation.CurrentPage is ListsPageView);
+            WaitFor(() => navigation.CurrentPage is OverviewPageView);
 
             for (int visit = 0; visit < 2; visit++)
             {
@@ -183,8 +181,8 @@ public sealed class ShellRenderTests
                 Assert.IsType<PickItemsPageView>(navigation.CurrentPage);
 
                 picking.Cancel();
-                WaitFor(() => navigation.CurrentPage is ListsPageView);
-                Assert.IsType<ListsPageView>(navigation.CurrentPage);
+                WaitFor(() => navigation.CurrentPage is OverviewPageView);
+                Assert.IsType<OverviewPageView>(navigation.CurrentPage);
             }
 
             Assert.True(failure is null, failure);
@@ -210,7 +208,7 @@ public sealed class ShellRenderTests
             Assert.Equal("hunter2", form.Password);
 
             shell.GoTo(ShellPage.Lists);
-            WaitFor(() => navigation.CurrentPage is ListsPageView);
+            WaitFor(() => navigation.CurrentPage is OverviewPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
 
             shell.GoTo(ShellPage.Settings);

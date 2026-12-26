@@ -80,7 +80,7 @@ public sealed class CompositionRootTests
 
             // The pages, both halves.
             Assert.NotNull(provider.GetRequiredService<ChecklistPageView>());
-            Assert.NotNull(provider.GetRequiredService<ListsPageView>());
+            Assert.NotNull(provider.GetRequiredService<OverviewPageView>());
             Assert.NotNull(provider.GetRequiredService<CatalogsPageView>());
             Assert.NotNull(provider.GetRequiredService<PickItemsPageView>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageView>());
@@ -122,8 +122,8 @@ public sealed class CompositionRootTests
             using ServiceProvider provider = AppContainer.Build();
 
             Assert.NotSame(
-                provider.GetRequiredService<ListsPageView>(),
-                provider.GetRequiredService<ListsPageView>());
+                provider.GetRequiredService<OverviewPageView>(),
+                provider.GetRequiredService<OverviewPageView>());
             Assert.Same(
                 provider.GetRequiredService<ListsPageViewModel>(),
                 provider.GetRequiredService<ListsPageViewModel>());

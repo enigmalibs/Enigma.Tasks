@@ -65,7 +65,7 @@ public sealed class ShellNavigation : IShellNavigation
             ShellPage.Lists,
             () => Strings.PageLists,
             PhosphorIcon.Cards,
-            typeof(ListsPageView),
+            typeof(OverviewPageView),
             typeof(ListsPageViewModel));
 
         Add(

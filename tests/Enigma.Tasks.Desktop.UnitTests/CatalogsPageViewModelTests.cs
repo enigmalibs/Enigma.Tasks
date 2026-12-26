@@ -412,6 +412,10 @@ public sealed class CatalogsPageViewModelTests
             Button refresh = Button(Strings.Refresh);
             Assert.True(refresh.IsEffectivelyVisible);
             Assert.Same(page.RefreshCommand, refresh.Command);
+
+            // The view is the lists page's: what only makes sense there is hidden here.
+            Assert.False(Button(Strings.PasteList).IsVisible);
+            Assert.False(Button(Strings.NewListFromCatalog).IsVisible);
             TextBlock? caption = window.GetVisualDescendants()
                 .OfType<TextBlock>()
                 .SingleOrDefault(text => text.IsEffectivelyVisible && text.Text?.StartsWith("Shared", StringComparison.Ordinal) == true);

@@ -124,7 +124,7 @@ completion records live in `docs/done/`.
 | - PHASE11        | [Medium] Phone: one page ViewModel       | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE12        | [Medium] Desktop: one overview ViewModel | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE13        | [Medium] Phone: one view per role        | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE14        | [Medium] Desktop: one overview view      | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE14        | [Medium] Desktop: one overview view      | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE15        | [Medium] Split the checklist ViewModel   | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE16        | [Medium] Fewer services per constructor  | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE17        | [Medium] Drive time in the tests         | TODO        | (in CODE-REVIEW-D60E.md)      |
