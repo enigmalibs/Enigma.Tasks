@@ -94,7 +94,7 @@ public sealed class FrenchRenderTests : IDisposable
 
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             Assert.Contains("Tout décocher", Check(window));
-            checklist.EditCommand.Execute(null);
+            checklist.IsEditing = true;
             Assert.Superset(new HashSet<string> { "Ajouter un élément", "Ajouter un élément à Habits", "Ajouter une catégorie" }, Check(window));
 
             await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);

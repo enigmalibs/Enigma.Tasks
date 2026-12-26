@@ -21,7 +21,7 @@
         <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
         <Button.Flyout>
           <MenuFlyout Placement="BottomEdgeAlignedRight">
-            <MenuItem Header="{x:Static res:Strings.RenameCatalogTitle}" Command="{Binding RenameCatalogCommand}">
+            <MenuItem Header="{x:Static res:Strings.RenameCatalogTitle}" Command="{Binding RenameCommand}">
               <MenuItem.Icon>
                 <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
               </MenuItem.Icon>

@@ -35,7 +35,7 @@
                 <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
               </MenuItem.Icon>
             </MenuItem>
-            <MenuItem Header="{x:Static res:Strings.RenameListMenu}" Command="{Binding RenameListCommand}">
+            <MenuItem Header="{x:Static res:Strings.RenameListMenu}" Command="{Binding RenameCommand}">
               <MenuItem.Icon>
                 <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
               </MenuItem.Icon>

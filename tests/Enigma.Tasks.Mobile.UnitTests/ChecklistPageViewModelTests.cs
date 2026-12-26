@@ -349,7 +349,7 @@ public sealed class ChecklistPageViewModelTests
         ChecklistPageViewModel page = await OpenJudithAsync(app);
         DialogService dialog = app.Get<DialogService>();
 
-        Task running = page.RenameListCommand.ExecuteAsync(null);
+        Task running = page.RenameCommand.ExecuteAsync(null);
         Assert.Equal("Liste Judith", dialog.InputText);
         dialog.InputText = "Valise";
         dialog.ConfirmCommand.Execute(null);
@@ -360,15 +360,21 @@ public sealed class ChecklistPageViewModelTests
     }
 
     [Fact]
-    public async Task EditMode_TogglesWithTheCommand()
+    public async Task EditMode_EndsWhenAnotherListIsOpened()
     {
         using TempApp app = new(RecordingNavigation.Register);
         ChecklistPageViewModel page = await OpenJudithAsync(app);
+        IActiveListService lists = app.Get<IActiveListService>();
+        WorkspaceEntry judith = lists.Current!;
+        Assert.False(page.IsEditing);
+        page.IsEditing = true;
 
-        page.EditCommand.Execute(null);
+        // An empty list opens ready to be filled; one with items opens ready to be ticked.
+        await app.Get<IListCatalogActions>().CreateAsync("Rome", TestContext.Current.CancellationToken);
+        lists.Open(lists.Entries.Single(entry => entry.List.Name == "Rome"));
         Assert.True(page.IsEditing);
 
-        page.EditCommand.Execute(null);
+        lists.Open(judith);
         Assert.False(page.IsEditing);
     }
 

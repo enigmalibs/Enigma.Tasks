@@ -250,7 +250,7 @@ Acceptance:
 
 ## PHASE11 — [Medium] Phone: one page ViewModel
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase11-phone-page`
 **Finding:** SOLID-02, second part

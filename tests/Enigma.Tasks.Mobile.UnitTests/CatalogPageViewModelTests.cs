@@ -146,12 +146,12 @@ public sealed class CatalogPageViewModelTests
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
         DialogService dialog = app.Get<DialogService>();
 
-        Task cancelled = page.RenameCatalogCommand.ExecuteAsync(null);
+        Task cancelled = page.RenameCommand.ExecuteAsync(null);
         dialog.CancelCommand.Execute(null);
         await cancelled;
         Assert.Equal("Holidays", page.Title);
 
-        Task running = page.RenameCatalogCommand.ExecuteAsync(null);
+        Task running = page.RenameCommand.ExecuteAsync(null);
         Assert.Equal("Rename the catalog", dialog.Title);
         Assert.Equal("Holidays", dialog.InputText);
         dialog.InputText = "Summer";
