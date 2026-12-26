@@ -1,6 +1,6 @@
 # FEATURE-107E — Release 3.3.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-107e-release-3-3-0`
 **Run:** feature/2026-12-26-phone-drag-reorder

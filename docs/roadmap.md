@@ -109,4 +109,4 @@ completion records live in `docs/done/`.
 | - PHASE01        | Lists and catalogs in your own order    | DONE   | (in FEATURE-DBFB.md)          |
 | - PHASE02        | Hold and drag lists and catalogs        | DONE   | (in FEATURE-DBFB.md)          |
 | - PHASE03        | Hold and drag categories and items      | DONE   | (in FEATURE-DBFB.md)          |
-| FEATURE-107E     | Release 3.3.0                           | TODO   | docs/plan/FEATURE-107E.md     |
+| FEATURE-107E     | Release 3.3.0                           | DONE   | docs/plan/FEATURE-107E.md     |
