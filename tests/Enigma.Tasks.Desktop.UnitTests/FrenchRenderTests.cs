@@ -161,7 +161,7 @@ public sealed class FrenchRenderTests : IDisposable
             (services, window) =>
             {
                 ListsPageViewModel lists = services.GetRequiredService<ListsPageViewModel>();
-                CatalogCardViewModel catalog = services.GetRequiredService<CatalogsPageViewModel>().Cards[0];
+                CardViewModel catalog = services.GetRequiredService<CatalogsPageViewModel>().Cards[0];
                 (Func<Task> Ask, string Text)[] questions =
                 [
                     (() => lists.PasteListCommand.ExecuteAsync(null), "Coller une liste"),

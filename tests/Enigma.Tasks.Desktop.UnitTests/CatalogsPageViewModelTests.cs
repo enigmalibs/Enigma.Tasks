@@ -43,7 +43,7 @@ public sealed class CatalogsPageViewModelTests
         {
             Assert.True(context.Page.IsEmpty);
 
-            await context.Page.NewCatalogCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
 
             WorkspaceEntry entry = Assert.Single(context.App.Catalogs.Entries);
             Assert.Equal("New catalog", (await context.App.StoredAsync(entry.Id, ListKind.Catalog))?.Name);
@@ -60,7 +60,7 @@ public sealed class CatalogsPageViewModelTests
     {
         Run(async context =>
         {
-            CatalogCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
 
             Assert.Equal("Liste Judith", card.Name);
             Assert.Equal("8 categories · 94 items", card.Composition);
@@ -101,7 +101,7 @@ public sealed class CatalogsPageViewModelTests
     {
         Run(async context =>
         {
-            await context.Page.NewCatalogCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
             CatalogEditorViewModel editor = context.Page.Editor;
             string id = context.App.Catalogs.Current!.Id;
 
@@ -143,7 +143,7 @@ public sealed class CatalogsPageViewModelTests
             WorkspaceEntry list = await context.App.Store.CreateAsync("Rome");
             context.App.Lists.Track(list);
             context.App.Lists.Open(list);
-            await context.Page.NewCatalogCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
 
             Assert.True(context.Page.Editor.CanGoBack);
             context.Page.Editor.BackCommand.Execute(null);
@@ -194,7 +194,7 @@ public sealed class CatalogsPageViewModelTests
     {
         Run(async context =>
         {
-            CatalogCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             string path = Path.Combine(context.App.Root, "out.json");
             context.Picker.SavePath = path;
 
@@ -247,7 +247,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, bob) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
             List<string?> changed = [];
             card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -256,8 +256,8 @@ public sealed class CatalogsPageViewModelTests
 
             Assert.Equal("Share \"Holidays\" with — type their name", anna.Dialogs.Last?.Title);
             Assert.Equal((true, true, "Shared with Bob", true, "Delete…"), Sharing(card));
-            Assert.Contains(nameof(CatalogCardViewModel.HasSharingText), changed);
-            Assert.Contains(nameof(CatalogCardViewModel.CanStopSharing), changed);
+            Assert.Contains(nameof(CardViewModel.HasSharingText), changed);
+            Assert.Contains(nameof(CardViewModel.CanStopSharing), changed);
             AssertReported(anna, InfoBarSeverity.Success, "\"Holidays\" is now shared with Bob.");
 
             Assert.Empty(bob.Page.Cards);
@@ -272,7 +272,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
 
             await ShareAsync(anna, card, "Ana");
 
@@ -288,7 +288,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
 
             await ShareAsync(anna, card, typed);
 
@@ -302,7 +302,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             anna.App.RemoteRepository.Failure = "The server could not be reached.";
 
             await ShareAsync(anna, card, "Bob");
@@ -317,7 +317,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, bob) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             await ShareAsync(anna, card, "Bob");
 
             anna.Dialogs.Respond = _ => DialogResult.None;
@@ -436,7 +436,7 @@ public sealed class CatalogsPageViewModelTests
             .Single(button => AutomationProperties.GetName(button) == name);
     }
 
-    private static System.Threading.Tasks.Task ShareAsync(PageContext context, CatalogCardViewModel card, string? name)
+    private static System.Threading.Tasks.Task ShareAsync(PageContext context, CardViewModel card, string? name)
     {
         context.Dialogs.Respond = dialog =>
         {
@@ -448,7 +448,7 @@ public sealed class CatalogsPageViewModelTests
         return card.ShareCommand.ExecuteAsync(null);
     }
 
-    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CatalogCardViewModel card)
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CardViewModel card)
         => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
 
     private static void AssertReported(PageContext context, InfoBarSeverity severity, string message)
@@ -457,7 +457,7 @@ public sealed class CatalogsPageViewModelTests
         Assert.Equal((severity, message), (shown.Severity, shown.Message));
     }
 
-    private static async System.Threading.Tasks.Task<CatalogCardViewModel> ImportJudithAsync(PageContext context)
+    private static async System.Threading.Tasks.Task<CardViewModel> ImportJudithAsync(PageContext context)
     {
         context.Picker.OpenPath = TestLists.JudithJsonPath;
         await context.Page.ImportFileCommand.ExecuteAsync(null);

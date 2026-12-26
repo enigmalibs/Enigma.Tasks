@@ -122,7 +122,7 @@ completion records live in `docs/done/`.
 | - PHASE09        | [Medium] One list editor                 | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE10        | [Medium] Phone: one overview ViewModel   | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE11        | [Medium] Phone: one page ViewModel       | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE12        | [Medium] Desktop: one overview ViewModel | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE12        | [Medium] Desktop: one overview ViewModel | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE13        | [Medium] Phone: one view per role        | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE14        | [Medium] Desktop: one overview view      | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE15        | [Medium] Split the checklist ViewModel   | TODO        | (in CODE-REVIEW-D60E.md)      |

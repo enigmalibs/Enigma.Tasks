@@ -48,7 +48,7 @@
             <ei:Icon Kind="Books" Size="{StaticResource IconSizeMedium}" />
           </Button>
 
-          <Button Classes="accent" Command="{Binding NewListCommand}">
+          <Button Classes="accent" Command="{Binding NewCommand}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ei:Icon Kind="Plus" Size="{StaticResource IconSizeSmall}" VerticalAlignment="Center" />
               <TextBlock Text="{x:Static res:Strings.NewList}" VerticalAlignment="Center" />
@@ -76,7 +76,7 @@
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ListCardViewModel">
+            <DataTemplate x:DataType="vm:CardViewModel">
               <Border Classes="card">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
 

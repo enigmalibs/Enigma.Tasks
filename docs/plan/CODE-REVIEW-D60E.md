@@ -263,7 +263,7 @@ Acceptance:
 
 ## PHASE12 — [Medium] Desktop: one overview ViewModel
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase12-desktop-overview`
 **Finding:** SOLID-02, third part

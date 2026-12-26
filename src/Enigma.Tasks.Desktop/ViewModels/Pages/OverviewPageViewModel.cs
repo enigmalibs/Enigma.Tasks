@@ -1,0 +1,251 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
+
+namespace Enigma.Tasks.Desktop.ViewModels.Pages;
+
+/// <summary>
+/// Backs an overview page, the lists' or the catalogs': one card each, the empty state, and what the page and
+/// each card can do.
+/// </summary>
+public abstract class OverviewPageViewModel : PageViewModelBase
+{
+    private readonly IActiveListService _entries;
+    private readonly IListActions _actions;
+    private readonly IContentDialogService _dialogs;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="entries">The lists or the catalogs, and which one is open.</param>
+    /// <param name="actions">Everything that adds, changes or removes one.</param>
+    /// <param name="dialogs">Asks the user to confirm or to name.</param>
+    protected OverviewPageViewModel(IActiveListService entries, IListActions actions, IContentDialogService dialogs)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(dialogs);
+
+        _entries = entries;
+        _actions = actions;
+        _dialogs = dialogs;
+
+        NewCommand = new AsyncRelayCommand(OnNewAsync);
+        ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
+        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
+
+        _entries.EntriesChanged += (_, _) => Rebuild();
+        _entries.CurrentChanged += (_, _) => RefreshCards();
+    }
+
+    /// <summary>
+    /// Gets one card per list or catalog, in the order the workspace hands them over.
+    /// </summary>
+    public ObservableCollection<CardViewModel> Cards { get; } = [];
+
+    /// <summary>Gets a value indicating whether there is nothing to show, which shows the empty state.</summary>
+    public bool IsEmpty => Cards.Count == 0;
+
+    /// <summary>Gets a value indicating whether there is a card to show.</summary>
+    public bool IsNotEmpty => !IsEmpty;
+
+    /// <summary>Gets the one currently open, which is the one the cards highlight.</summary>
+    public WorkspaceEntry? Current => _entries.Current;
+
+    /// <summary>Gets the command that creates one and opens it.</summary>
+    public AsyncRelayCommand NewCommand { get; }
+
+    /// <summary>Gets the command that imports a file.</summary>
+    public AsyncRelayCommand ImportFileCommand { get; }
+
+    /// <summary>Gets the command that reads everything again, as somebody else may have left it.</summary>
+    public AsyncRelayCommand RefreshCommand { get; }
+
+    /// <summary>Gets what the dialog that renames one is called.</summary>
+    protected abstract string RenameTitle { get; }
+
+    /// <summary>Gets what the dialog that confirms a deletion is called.</summary>
+    protected abstract string DeleteTitle { get; }
+
+    /// <summary>
+    /// Opens the one a card stands for, and shows it.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    internal void Open(CardViewModel card)
+    {
+        _entries.Open(card.Entry);
+        OnOpened();
+    }
+
+    /// <summary>
+    /// Makes a copy.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once the copy is stored.</returns>
+    internal Task DuplicateAsync(CardViewModel card) => _actions.DuplicateAsync(card.Entry);
+
+    /// <summary>
+    /// Asks for a new name and gives it.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once it is renamed, or the dialog dismissed.</returns>
+    internal async Task RenameAsync(CardViewModel card)
+    {
+        string? name = await Dialogs.PromptAsync(_dialogs, RenameTitle, card.Entry.List.Name);
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            await _actions.RenameAsync(card.Entry, name);
+        }
+    }
+
+    /// <summary>
+    /// Writes it out to a file of the user's choosing.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <param name="format">Which format to write.</param>
+    /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
+    internal Task ExportAsync(CardViewModel card, ListFormat format) => _actions.ExportAsync(card.Entry, format);
+
+    /// <summary>
+    /// Asks for somebody's name and shares with them.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
+    internal async Task ShareAsync(CardViewModel card)
+    {
+        string? name = await Dialogs.PromptAsync(_dialogs, Messages.ShareWith(card.Name), null, Strings.Share);
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        await _actions.ShareAsync(card.Entry, name.Trim());
+        card.Refresh();
+    }
+
+    /// <summary>
+    /// Asks, then takes it back from everybody it is shared with.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once nobody else has it, or the question was dismissed.</returns>
+    internal async Task StopSharingAsync(CardViewModel card)
+    {
+        bool confirmed = await Dialogs.ConfirmAsync(
+            _dialogs,
+            Messages.StopSharingTitle(card.Name),
+            Messages.StopSharingMessage(card.Entry.Sharing.Members),
+            Strings.StopSharing);
+
+        if (confirmed)
+        {
+            await _actions.StopSharingAsync(card.Entry);
+            card.Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Asks for confirmation and deletes it, or leaves it when it is somebody else's.
+    /// </summary>
+    /// <param name="card">The card that was clicked.</param>
+    /// <returns>A task that completes once it is gone, or the dialog dismissed.</returns>
+    internal async Task DeleteAsync(CardViewModel card)
+    {
+        // The action is the same: the store only takes this person off what is somebody else's.
+        bool confirmed = card.IsOwner
+            ? await Dialogs.ConfirmAsync(
+                _dialogs,
+                DeleteTitle,
+                DeleteMessage(card.Name, ListProgress.Of(card.Entry.List).Total),
+                Strings.ConfirmDelete)
+            : await Dialogs.ConfirmAsync(
+                _dialogs,
+                Messages.LeaveTitle(card.Name),
+                Messages.LeaveMessage(card.Entry.Sharing.OwnerName),
+                Strings.Leave);
+
+        if (confirmed)
+        {
+            await _actions.DeleteAsync(card.Entry);
+        }
+    }
+
+    /// <summary>
+    /// Says what a deletion takes away, for whoever has to confirm it.
+    /// </summary>
+    /// <param name="name">What it is called.</param>
+    /// <param name="items">How many items it holds.</param>
+    /// <returns>The question.</returns>
+    protected abstract string DeleteMessage(string name, int items);
+
+    /// <summary>
+    /// Builds the card of an entry.
+    /// </summary>
+    /// <param name="entry">The list or the catalog.</param>
+    /// <returns>Its card.</returns>
+    protected abstract CardViewModel CreateCard(WorkspaceEntry entry);
+
+    /// <summary>
+    /// Creates one, named and opened by the action.
+    /// </summary>
+    /// <returns>A task that completes once it is there, or refused.</returns>
+    protected abstract Task OnNewAsync();
+
+    /// <summary>
+    /// Imports a file of the user's choosing.
+    /// </summary>
+    /// <returns>A task that completes once it is imported, or the dialog dismissed.</returns>
+    protected virtual Task OnImportFileAsync() => _actions.ImportFromFileAsync();
+
+    /// <summary>
+    /// Reads everything again.
+    /// </summary>
+    /// <returns>A task that completes once the page shows what is stored now.</returns>
+    protected virtual Task OnRefreshAsync() => _actions.RefreshAsync();
+
+    /// <summary>
+    /// Runs once a card was opened, for a page that shows the open one somewhere else.
+    /// </summary>
+    protected virtual void OnOpened()
+    {
+    }
+
+    /// <summary>
+    /// Shows a card per entry, from scratch. A subclass calls it at the end of its constructor.
+    /// </summary>
+    protected void Rebuild()
+    {
+        Cards.Clear();
+
+        foreach (WorkspaceEntry entry in _entries.Entries)
+        {
+            Cards.Add(CreateCard(entry));
+        }
+
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsNotEmpty));
+    }
+
+    /// <summary>
+    /// Runs when another one is opened, or none any more: the highlight moves, and the one that was open may
+    /// hold something else than when its card was built.
+    /// </summary>
+    protected virtual void RefreshCards()
+    {
+        OnPropertyChanged(nameof(Current));
+
+        foreach (CardViewModel card in Cards)
+        {
+            card.Refresh();
+        }
+    }
+}
