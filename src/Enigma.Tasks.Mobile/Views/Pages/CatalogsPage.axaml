@@ -23,7 +23,7 @@
       </Button>
       <Button x:Name="NewCatalogButton"
               Classes="icon"
-              Command="{Binding NewCatalogCommand}"
+              Command="{Binding NewCommand}"
               AutomationProperties.Name="{x:Static res:Strings.NewCatalog}"
               ToolTip.Tip="{x:Static res:Strings.NewCatalog}">
         <ei:Icon Kind="Plus" Size="{StaticResource IconSizeMedium}" />
@@ -44,7 +44,7 @@
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Cards}" Margin="16,12,16,96">
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:CatalogCardViewModel">
+            <DataTemplate x:DataType="vm:CardViewModel">
               <Border Classes="card" Padding="0" Margin="0,0,0,12">
                 <Grid ColumnDefinitions="*,Auto">
                   <Button Classes="cardbody" Command="{Binding OpenCommand}" views:ReorderArea.IsGrip="True">
@@ -53,7 +53,7 @@
                         <TextBlock Classes="title" Text="{Binding Name}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1"
                                    Classes="caption"
-                                   Text="{Binding ItemCountText}"
+                                   Text="{Binding DetailText}"
                                    VerticalAlignment="Center"
                                    Margin="12,0,0,0" />
                       </Grid>
@@ -146,7 +146,7 @@
       <Button Classes="accent"
               HorizontalAlignment="Center"
               Margin="0,12,0,0"
-              Command="{Binding NewCatalogCommand}"
+              Command="{Binding NewCommand}"
               Content="{x:Static res:Strings.NewCatalog}" />
       <Button Classes="flat"
               HorizontalAlignment="Center"

@@ -4,8 +4,8 @@ using System.Globalization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Mobile.Resources;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -131,7 +131,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     /// <summary>
     /// Gets the accessible name of the card's menu button.
     /// </summary>
-    public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.CategoryActionsFor, Name);
+    public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.ActionsFor, Name);
 
     /// <summary>
     /// Gets the accessible name of the button that adds an item, and the title of the dialog it opens.
@@ -229,7 +229,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         if (Category.Items.Count > 0)
         {
             bool confirmed = await Page.Dialogs.ConfirmAsync(
-                string.Format(CultureInfo.CurrentCulture, Strings.DeleteCategoryTitle, Name),
+                string.Format(CultureInfo.CurrentCulture, Strings.DeleteTitle, Name),
                 Strings.DeleteCategoryMessage(Category.Items.Count),
                 Strings.Delete,
                 destructive: true);

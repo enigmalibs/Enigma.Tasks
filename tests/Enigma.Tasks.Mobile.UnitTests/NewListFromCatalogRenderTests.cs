@@ -41,7 +41,7 @@ public sealed class NewListFromCatalogRenderTests(HeadlessAvaloniaFixture fixtur
             MenuItem[] entries = [.. menu.Items.OfType<MenuItem>()];
 
             Assert.Equal(["Empty list", "From a catalog…"], entries.Select(entry => entry.Header));
-            Assert.Same(lists.NewListCommand, entries[0].Command);
+            Assert.Same(lists.NewCommand, entries[0].Command);
             Assert.Same(lists.NewListFromCatalogCommand, entries[1].Command);
 
             menu.Hide();

@@ -254,7 +254,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
     private static IEnumerable<string> Shown(Window window)
         => Bodies(window)
             .OrderBy(body => body.TranslatePoint(default, window)!.Value.Y)
-            .Select(body => ((ListCardViewModel)body.DataContext!).Name);
+            .Select(body => ((CardViewModel)body.DataContext!).Name);
 
     private static IEnumerable<Button> Bodies(Window window)
         => window.GetVisualDescendants()
@@ -262,12 +262,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
             .Where(button => button.Classes.Contains("cardbody") && button.IsEffectivelyVisible);
 
     private static Button Body(Window window, string name)
-        => Bodies(window).Single(body => body.DataContext switch
-        {
-            ListCardViewModel list => list.Name == name,
-            CatalogCardViewModel catalog => catalog.Name == name,
-            _ => false,
-        });
+        => Bodies(window).Single(body => body.DataContext is CardViewModel card && card.Name == name);
 
     private static IEnumerable<Control> Containers(Window window) => Bodies(window).Select(body => body.ItemContainer);
 

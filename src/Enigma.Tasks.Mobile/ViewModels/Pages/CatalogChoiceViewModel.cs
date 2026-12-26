@@ -1,8 +1,8 @@
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Mobile.Services;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -64,7 +64,7 @@ public sealed class CatalogChoiceViewModel : ObservableObject
     {
         Name = Entry.List.Name;
         ItemCountText = CatalogCardViewModel.FormatItemCount(Entry.List);
-        SharedByText = Entry.Sharing.IsOwner ? string.Empty : ListCardViewModel.FormatSharing(Entry.Sharing);
+        SharedByText = Entry.Sharing.IsOwner ? string.Empty : CardViewModel.FormatSharing(Entry.Sharing);
         HasSharedByText = SharedByText.Length > 0;
     }
 }

@@ -237,7 +237,7 @@ Acceptance:
 
 ## PHASE10 — [Medium] Phone: one overview ViewModel
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase10-phone-overview`
 **Finding:** SOLID-02, first part

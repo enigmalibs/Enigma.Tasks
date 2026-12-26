@@ -63,8 +63,8 @@ public sealed class ImportExportTests
 
         await page.ImportCommand.ExecuteAsync(null);
 
-        ListCardViewModel card = Assert.Single(page.Cards);
-        Assert.Equal("80 / 94", card.ProgressText);
+        CardViewModel card = Assert.Single(page.Cards);
+        Assert.Equal("80 / 94", card.DetailText);
         Assert.Equal(
             TestLists.ReadJudithJson().TrimEnd('\n'),
             ListJsonSerializer.Serialize((await app.StoredAsync(ListKind.List, card.Entry.Id))!));

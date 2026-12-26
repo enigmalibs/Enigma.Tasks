@@ -29,7 +29,7 @@
         <ei:Icon Kind="Plus" Size="{StaticResource IconSizeMedium}" />
         <Button.Flyout>
           <MenuFlyout Placement="BottomEdgeAlignedRight">
-            <MenuItem Header="{x:Static res:Strings.EmptyList}" Command="{Binding NewListCommand}">
+            <MenuItem Header="{x:Static res:Strings.EmptyList}" Command="{Binding NewCommand}">
               <MenuItem.Icon>
                 <ei:Icon Kind="ListPlus" Size="{StaticResource IconSizeSmall}" />
               </MenuItem.Icon>
@@ -58,7 +58,7 @@
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Cards}" Margin="16,12,16,96">
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ListCardViewModel">
+            <DataTemplate x:DataType="vm:CardViewModel">
               <!-- The whole card opens the list; the corner button carries everything else. -->
               <Border Classes="card" Padding="0" Margin="0,0,0,12">
                 <Grid ColumnDefinitions="*,Auto">
@@ -68,7 +68,7 @@
                         <TextBlock Classes="title" Text="{Binding Name}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1"
                                    Classes="caption"
-                                   Text="{Binding ProgressText}"
+                                   Text="{Binding DetailText}"
                                    VerticalAlignment="Center"
                                    Margin="12,0,0,0" />
                       </Grid>
@@ -170,7 +170,7 @@
       <Button Classes="accent"
               HorizontalAlignment="Center"
               Margin="0,12,0,0"
-              Command="{Binding NewListCommand}"
+              Command="{Binding NewCommand}"
               Content="{x:Static res:Strings.NewList}" />
       <Button Classes="flat"
               HorizontalAlignment="Center"

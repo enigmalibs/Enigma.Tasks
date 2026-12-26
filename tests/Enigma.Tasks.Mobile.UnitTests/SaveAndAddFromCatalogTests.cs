@@ -37,7 +37,7 @@ public sealed class SaveAndAddFromCatalogTests
         ListsPageViewModel page = await LoadJudithAsync(app);
         WorkspaceEntry list = page.Cards[0].Entry;
 
-        await page.Cards[0].SaveAsCatalogCommand.ExecuteAsync(null);
+        await Assert.IsType<ListCardViewModel>(page.Cards[0]).SaveAsCatalogCommand.ExecuteAsync(null);
 
         WorkspaceEntry catalog = Assert.Single(app.Get<IActiveCatalogService>().Entries);
         Assert.Equal("Liste Judith", catalog.List.Name);
@@ -63,7 +63,7 @@ public sealed class SaveAndAddFromCatalogTests
         ListsPageViewModel page = await LoadJudithAsync(app);
         app.BreakDatabase();
 
-        await page.Cards[0].SaveAsCatalogCommand.ExecuteAsync(null);
+        await Assert.IsType<ListCardViewModel>(page.Cards[0]).SaveAsCatalogCommand.ExecuteAsync(null);
 
         Assert.Empty(app.Get<IActiveCatalogService>().Entries);
         Assert.StartsWith("The catalog could not be created: ", app.Get<NotificationService>().Message, System.StringComparison.Ordinal);

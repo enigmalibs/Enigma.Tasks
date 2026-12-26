@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -25,7 +24,7 @@ public sealed class ListOrderTests
     {
         using TempApp app = await StartAsync("Apples", "Bread", "Cheese");
         ListsPageViewModel page = app.Get<ListsPageViewModel>();
-        ListCardViewModel cheese = page.Cards[2];
+        CardViewModel cheese = page.Cards[2];
 
         cheese.MoveUpCommand.Execute(null);
         Assert.Equal(["Apples", "Cheese", "Bread"], Names(app));
