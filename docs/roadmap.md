@@ -141,7 +141,7 @@ completion records live in `docs/done/`.
 | - PHASE28        | [Low] Commands that can be cancelled     | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE29        | [Low] No vacuous Assert.All              | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE30        | [Low] Assert the exact exception         | DONE        | (in CODE-REVIEW-D60E.md)      |
-| - PHASE31        | [Low] One headless test fixture          | TODO        | (in CODE-REVIEW-D60E.md)      |
+| - PHASE31        | [Low] One headless test fixture          | DONE        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE32        | [Low] Create the secrets file private    | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE33        | [Low] Smaller files                      | TODO        | (in CODE-REVIEW-D60E.md)      |
 | - PHASE34        | [Low] Update collections in place        | TODO        | (in CODE-REVIEW-D60E.md)      |

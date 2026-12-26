@@ -518,7 +518,7 @@ Acceptance:
 
 ## PHASE31 — [Low] One headless test fixture
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Low
 **Branch:** `review/code-review-d60e-phase31-headless-fixture`
 **Finding:** TEST-05

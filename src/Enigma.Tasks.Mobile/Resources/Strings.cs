@@ -388,7 +388,7 @@ public static class Strings
     public static string FromCatalog => Text("From a catalog…", "Depuis un catalogue…");
 
     /// <summary>The Lists page's empty-state button that builds a list from a catalog.</summary>
-    public static string NewListFromCatalog => Text("New list from a catalog", "Nouvelle liste depuis un catalogue");
+    public static string NewListFromCatalog => Text("New list from a catalog", "Liste depuis un catalogue");
 
     /// <summary>The header of the page that chooses the catalog to pick from.</summary>
     public static string ChooseCatalogHeader => Text("Choose a catalog", "Choisir un catalogue");

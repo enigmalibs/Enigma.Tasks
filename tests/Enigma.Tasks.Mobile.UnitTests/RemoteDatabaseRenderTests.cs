@@ -1,6 +1,7 @@
 using System.Linq;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -81,7 +82,9 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(
                 ["", "Host=a-long-host-name.example.org;Port=6543;Database=d;Username=u;Password=%password%", "hunter2"],
                 boxes.Select(box => box.Text ?? ""));
-            Assert.True(boxes[1].Bounds.Height > 48);
+            TextPresenter shown = Assert.Single(boxes[1].GetVisualDescendants().OfType<TextPresenter>());
+            Assert.True(shown.TextLayout.TextLines.Count > 1);
+            Assert.True(shown.Bounds.Height >= shown.TextLayout.Height);
             Assert.True(boxes[1].Bounds.Right <= 400);
 
             window.Close();

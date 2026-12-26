@@ -27,9 +27,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <!-- What looks at texts in both languages, shared by every suite that has texts. -->
+  <!-- What starts the platform and what looks at texts in both languages, shared by the suites that
+       have a use for it. -->
   <ItemGroup>
     <Compile Include="../Shared/BilingualTexts.cs" Link="Infrastructure/BilingualTexts.cs" />
+    <Compile Include="../Shared/HeadlessAvaloniaFixture.cs" Link="Infrastructure/HeadlessAvaloniaFixture.Shared.cs" />
     <Compile Include="../Shared/ShownTexts.cs" Link="Infrastructure/ShownTexts.cs" />
     <Compile Include="../Shared/UiPump.cs" Link="Infrastructure/UiPump.cs" />
   </ItemGroup>
