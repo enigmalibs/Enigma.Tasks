@@ -25,7 +25,6 @@ public sealed class ItemRowViewModel : ViewModelBase
         Item = item;
         _category = category;
 
-        BeginDragCommand = new RelayCommand(() => _category.BeginDrag(this));
         BeginRenameCommand = new RelayCommand(BeginRename);
         CommitRenameCommand = new RelayCommand(CommitRename);
         CancelRenameCommand = new RelayCommand(CancelRename);
@@ -132,9 +131,6 @@ public sealed class ItemRowViewModel : ViewModelBase
     /// Gets a value indicating whether this row can move down.
     /// </summary>
     public bool CanMoveDown => _category.CanMoveItem(this, 1);
-
-    /// <summary>Gets the command that picks this row up for a keyboard-free reorder.</summary>
-    public RelayCommand BeginDragCommand { get; }
 
     /// <summary>Gets the command that starts renaming this row in place.</summary>
     public RelayCommand BeginRenameCommand { get; }

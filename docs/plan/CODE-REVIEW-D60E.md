@@ -300,7 +300,7 @@ Acceptance:
 
 ## PHASE15 — [Medium] Split the checklist ViewModel
 
-**Status:** TODO
+**Status:** DONE
 **Severity:** Medium
 **Branch:** `review/code-review-d60e-phase15-checklist-drag`
 **Finding:** SOLID-04

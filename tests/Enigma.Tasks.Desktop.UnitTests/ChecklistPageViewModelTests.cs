@@ -568,16 +568,16 @@ public sealed class ChecklistPageViewModelTests
             string second = habits.Items[1].Text;
             string third = habits.Items[2].Text;
 
-            context.Page.BeginDrag(first);
-            Assert.True(context.Page.IsDragging);
+            context.Page.Drag.Begin(first);
+            Assert.True(context.Page.Drag.IsActive);
             Assert.True(first.IsDragged);
 
-            context.Page.DragOver(habits.Items[2], below: false);
+            context.Page.Drag.Over(habits.Items[2], below: false);
             Assert.True(habits.Items[2].DropAbove);
             Assert.False(habits.Items[2].DropBelow);
 
-            Assert.True(context.Page.Drop());
-            Assert.False(context.Page.IsDragging);
+            Assert.True(context.Page.Drag.Drop());
+            Assert.False(context.Page.Drag.IsActive);
 
             // Dropped into the gap above the third row: second, first, third.
             Assert.Equal(
@@ -596,10 +596,10 @@ public sealed class ChecklistPageViewModelTests
             CategoryCardViewModel habits = context.Card("Habits");
             ItemRowViewModel first = habits.Items[0];
 
-            context.Page.BeginDrag(first);
-            context.Page.DragOver(first, below: false);
+            context.Page.Drag.Begin(first);
+            context.Page.Drag.Over(first, below: false);
 
-            Assert.False(context.Page.Drop());
+            Assert.False(context.Page.Drag.Drop());
             Assert.Equal(first.Text, context.Card("Habits").Items[0].Text);
 
             return Task.CompletedTask;
@@ -615,10 +615,10 @@ public sealed class ChecklistPageViewModelTests
             string text = bodys.Text;
             CategoryCardViewModel dormir = context.Card("Dormir");
 
-            context.Page.BeginDrag(bodys);
-            context.Page.DragOver(dormir.Items[0], below: true);
+            context.Page.Drag.Begin(bodys);
+            context.Page.Drag.Over(dormir.Items[0], below: true);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             Assert.Equal(17, context.Card("Habits").Items.Count);
             Assert.Equal(text, context.Card("Dormir").Items[1].Text);
@@ -636,11 +636,11 @@ public sealed class ChecklistPageViewModelTests
             string text = bodys.Text;
             CategoryCardViewModel jouets = context.Card("Jouets");
 
-            context.Page.BeginDrag(bodys);
-            context.Page.DragOver(jouets, below: false);
+            context.Page.Drag.Begin(bodys);
+            context.Page.Drag.Over(jouets, below: false);
             Assert.True(jouets.DropInto);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             Assert.Equal(5, context.Card("Jouets").Items.Count);
             Assert.Equal(text, context.Card("Jouets").Items[^1].Text);
@@ -661,10 +661,10 @@ public sealed class ChecklistPageViewModelTests
             ItemRowViewModel bodys = context.Card("Habits").Items[0];
             string text = bodys.Text;
 
-            context.Page.BeginDrag(bodys);
-            context.Page.DragOver(empty, below: false);
+            context.Page.Drag.Begin(bodys);
+            context.Page.Drag.Over(empty, below: false);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             CategoryCardViewModel after = context.Page.Categories[^1];
             Assert.Equal(text, Assert.Single(after.Items).Text);
@@ -680,11 +680,11 @@ public sealed class ChecklistPageViewModelTests
         {
             CategoryCardViewModel habits = context.Page.Categories[0];
 
-            context.Page.BeginDrag(habits);
-            context.Page.DragOver(context.Page.Categories[2], below: true);
+            context.Page.Drag.Begin(habits);
+            context.Page.Drag.Over(context.Page.Categories[2], below: true);
             Assert.True(context.Page.Categories[2].DropBelow);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             Assert.Equal(
                 ["Dormir", "Change / bain", "Habits", "Pharmacie"],
@@ -700,14 +700,14 @@ public sealed class ChecklistPageViewModelTests
         Run(context =>
         {
             CategoryCardViewModel habits = context.Page.Categories[0];
-            context.Page.BeginDrag(habits);
+            context.Page.Drag.Begin(habits);
 
             // A card being dragged over a row is not a drop target: the view walks up to the
             // card, and the page refuses the row outright.
-            context.Page.DragOver(context.Card("Dormir").Items[0], below: true);
+            context.Page.Drag.Over(context.Card("Dormir").Items[0], below: true);
 
             Assert.False(context.Card("Dormir").Items[0].DropBelow);
-            Assert.False(context.Page.Drop());
+            Assert.False(context.Page.Drag.Drop());
             Assert.Equal("Habits", context.Page.Categories[0].Name);
 
             return Task.CompletedTask;
@@ -723,14 +723,14 @@ public sealed class ChecklistPageViewModelTests
             ItemRowViewModel first = habits.Items[0];
             string before = ListJsonSerializer.Serialize(context.App.Lists.Current!.List);
 
-            context.Page.BeginDrag(first);
-            context.Page.DragOver(habits.Items[3], below: true);
-            context.Page.CancelDrag();
+            context.Page.Drag.Begin(first);
+            context.Page.Drag.Over(habits.Items[3], below: true);
+            context.Page.Drag.Cancel();
 
-            Assert.False(context.Page.IsDragging);
+            Assert.False(context.Page.Drag.IsActive);
             Assert.False(first.IsDragged);
             Assert.False(habits.Items[3].DropBelow);
-            Assert.False(context.Page.Drop());
+            Assert.False(context.Page.Drag.Drop());
             Assert.Equal(before, ListJsonSerializer.Serialize(context.App.Lists.Current.List));
 
             return Task.CompletedTask;
@@ -746,9 +746,9 @@ public sealed class ChecklistPageViewModelTests
             ItemRowViewModel first = habits.Items[0];
             string text = first.Text;
 
-            context.Page.BeginDrag(first);
-            context.Page.DragOver(habits.Items[4], below: true);
-            context.Page.Drop();
+            context.Page.Drag.Begin(first);
+            context.Page.Drag.Over(habits.Items[4], below: true);
+            context.Page.Drag.Drop();
 
             TaskList written = await context.ReadStoredAsync();
             Assert.Equal(text, written.Categories[0].Items[4].Text);
