@@ -1,6 +1,6 @@
 # FEATURE-8F13 — Offline mode for the remote database
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-28-offline-mode
@@ -72,7 +72,7 @@ or when the list was deleted here.
 ## PHASE01 — Merge two versions of a list
 
 **Branch:** `feature/feature-8f13-phase01-merge-lists`
-**Status:** TODO
+**Status:** DONE
 
 1. `ListMerge.Merge(TaskList origin, TaskList mine, TaskList theirs)`: a new list; the three are left as they are.
 2. Name, category name, item text, item tick, item's category: whoever changed it wins; both, then `mine`.
