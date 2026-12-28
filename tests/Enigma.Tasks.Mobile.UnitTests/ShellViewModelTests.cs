@@ -8,11 +8,14 @@ using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
+using Enigma.Tasks.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -314,6 +317,69 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         await shell.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reloads);
+    }
+
+    /// <summary>
+    /// In the shop: the lists are there at once, whatever the server is waiting for, and it is asked again by itself.
+    /// </summary>
+    [Fact]
+    public void WithACopy_TheListsAreThereBeforeTheServerAnswers_AndUpToDateOnceItDoes()
+    {
+        fixture.RunAsync(async () =>
+        {
+            ManualTime time = new();
+            using TempApp app = new(services => services.AddSingleton<TimeProvider>(time));
+            await app.KeepServerListsAsync("Trip");
+            await app.Server.InsertAsync("New", ListKind.List, new TaskList("New"));
+            TaskCompletionSource answer = new();
+            app.RemoteRepository.ReadGate = answer.Task;
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            ShellViewModel shell = app.Get<ShellViewModel>();
+            IActiveListService lists = app.Get<IActiveListService>();
+
+            await shell.InitializeAsync();
+            Assert.Equal(["Trip"], lists.Entries.Select(entry => entry.List.Name));
+
+            answer.SetResult();
+            await Eventually.IsTrueAsync(() => time.Waiting > 0, "another attempt was planned");
+            Assert.True(app.Get<ServerStatus>().IsOffline);
+            Assert.False(shell.Notifications.IsVisible);
+
+            // Nobody looks at it.
+            shell.Pause();
+            await Eventually.IsTrueAsync(() => time.Waiting == 0, "the wait was given up");
+            shell.Resume();
+            await Eventually.IsTrueAsync(() => time.Waiting > 0, "another attempt was planned");
+
+            app.RemoteRepository.Failure = null;
+            time.Advance(Reconnector.Interval);
+            await Eventually.IsTrueAsync(() => lists.Entries.Count == 2, "the lists were read");
+            Assert.False(app.Get<ServerStatus>().IsOffline);
+        });
+    }
+
+    /// <summary>
+    /// The first read of a slow server may end once the application is in the background.
+    /// </summary>
+    [Fact]
+    public void InTheBackground_TheServerIsNotAskedAgain()
+    {
+        fixture.RunAsync(async () =>
+        {
+            ManualTime time = new();
+            using TempApp app = new(services => services.AddSingleton<TimeProvider>(time));
+            await app.KeepServerListsAsync("Trip");
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            ShellViewModel shell = app.Get<ShellViewModel>();
+
+            shell.Pause();
+            await shell.InitializeAsync();
+            await Eventually.IsTrueAsync(() => app.Get<ServerStatus>().IsOffline, "the server was asked");
+            Assert.Equal(0, time.Waiting);
+
+            shell.Resume();
+            await Eventually.IsTrueAsync(() => time.Waiting > 0, "another attempt was planned");
+        });
     }
 
     private sealed class BrokenInitializer(Exception bug) : IWorkspaceInitializer

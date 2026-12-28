@@ -96,6 +96,28 @@ public sealed class TempApp : IDisposable
     }
 
     /// <summary>
+    /// Sets the application up as one that uses the remote database, and has read it once: there is a copy of it, and
+    /// nothing is on screen yet.
+    /// </summary>
+    /// <param name="names">The names of the lists on the server, which are their identifiers too.</param>
+    /// <returns>A task that completes once the copy is there.</returns>
+    public async Task KeepServerListsAsync(params string[] names)
+    {
+        foreach (string name in names)
+        {
+            await Server.InsertAsync(name, ListKind.List, new TaskList(name));
+        }
+
+        await Get<ISettingsService>().UpdateAsync(settings => settings with
+        {
+            Database = DatabaseKind.Remote,
+            RemoteDatabase = new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", ProfileName = "Jo" },
+        });
+        await Get<IWorkspaceStore>().LoadAsync();
+        await Get<ICatalogStore>().LoadAsync();
+    }
+
+    /// <summary>
     /// Gets the folder earlier versions kept the lists in.
     /// </summary>
     public string Root { get; }

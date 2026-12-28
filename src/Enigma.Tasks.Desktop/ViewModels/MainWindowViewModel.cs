@@ -28,6 +28,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly Library _library;
     private readonly IListActions _actions;
     private readonly IInfoBarService _infoBar;
+    private readonly Reconnector _reconnector;
     private readonly BackgroundTasks _background;
     private readonly ILogger<MainWindowViewModel> _logger;
 
@@ -38,6 +39,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="library">The lists and the catalogs, read when the application starts.</param>
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
     /// <param name="infoBar">Where a problem is reported.</param>
+    /// <param name="reconnector">Reads the lists again while the server does not answer.</param>
     /// <param name="background">Watches what is not waited for.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public MainWindowViewModel(
@@ -45,6 +47,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         Library library,
         IListActions actions,
         IInfoBarService infoBar,
+        Reconnector reconnector,
         BackgroundTasks background,
         ILogger<MainWindowViewModel> logger)
     {
@@ -52,6 +55,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(reconnector);
         ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(logger);
 
@@ -60,6 +64,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         _background = background;
         _library = library;
         _infoBar = infoBar;
+        _reconnector = reconnector;
         _actions = actions;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
@@ -109,10 +114,11 @@ public sealed class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Reads the lists, reports whatever could not be imported, and shows the first page.
+    /// Reads the lists, reports whatever could not be imported, and shows the first page. The lists of a server are
+    /// those this computer kept, when it has any; then the server is asked.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>A task that completes once the shell is on screen and usable.</returns>
+    /// <returns>A task that completes once the lists are up to date. The shell is usable before that.</returns>
     /// <remarks>
     /// Run once, when the window opens. It is deliberately not constructor work: reading a
     /// database is I/O, and a container that does I/O while resolving is a container that can
@@ -145,6 +151,13 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (problems.Count > 0)
         {
             _infoBar.Announce(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
+        }
+
+        _reconnector.Start(_library.RefreshAsync);
+
+        if (_library.IsKept)
+        {
+            await OnRefreshAsync(cancellationToken);
         }
     }
 

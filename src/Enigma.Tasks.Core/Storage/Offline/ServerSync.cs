@@ -125,6 +125,14 @@ public sealed class ServerSync
             async token =>
             {
                 await ExchangeAsync(scope, kind, null, token).ConfigureAwait(false);
+
+                // The server is back: whoever reads only the lists must not leave the catalogs waiting, and the other
+                // way round.
+                if (_status.FailureOf(scope) is not null)
+                {
+                    await ExchangePendingAsync(scope, kind, token).ConfigureAwait(false);
+                }
+
                 _status.Reset();
 
                 // Now that these are here: until then, the former ones could still have been of use.
@@ -295,6 +303,21 @@ public sealed class ServerSync
             { ServerList: null } when refusal is not null => throw refusal,
             { } now => now.Version == mine.Version ? UpdateResult.Saved : UpdateResult.Merged,
         };
+    }
+
+    /// <summary>
+    /// Brings the other kinds together too, those that have something to send.
+    /// </summary>
+    private async Task ExchangePendingAsync(string scope, ListKind done, CancellationToken cancellationToken)
+    {
+        foreach (ListKind kind in Enum.GetValues<ListKind>())
+        {
+            if (kind != done
+                && (await _copy.ReadPendingAsync(scope, kind, cancellationToken).ConfigureAwait(false)).Count > 0)
+            {
+                await ExchangeAsync(scope, kind, null, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     /// <param name="scope">Whose lists.</param>

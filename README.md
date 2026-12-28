@@ -154,8 +154,12 @@ Then turn *Use a remote database* on, and fill in three things:
 
 ### Working offline
 
-What you change in the remote database is written to the copy on this device first, then sent. So nothing is lost when the
-network goes away, nor when the application is closed before it is back. When the server answers again:
+The application opens on the copy on this device, and asks the server meanwhile: you never wait for it to see your lists.
+Without an answer it asks again every 30 seconds while it is open, and catches up by itself. A refused password is not
+tried again: that takes you.
+
+What you change is written to the copy first, then sent. So nothing is lost when the network goes away, nor when the
+application is closed before it is back. When the server answers again:
 
 - **What only one side changed is taken as it is.** You ticked in the shop, somebody added milk at home: both are there.
 - **A change wins over a deletion.** An item you ticked stays although somebody deleted it.
@@ -389,7 +393,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 1147 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1158 tests
 ```
 
 ```

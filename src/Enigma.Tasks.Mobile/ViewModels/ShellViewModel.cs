@@ -25,9 +25,11 @@ public sealed class ShellViewModel : ObservableObject
 {
     private readonly Library _library;
     private readonly INavigationService _navigation;
+    private readonly Reconnector _reconnector;
     private readonly BackgroundTasks _background;
     private readonly ILogger<ShellViewModel> _logger;
     private Task? _initialization;
+    private bool _isPaused;
 
     /// <summary>
     /// Initialises a new instance.
@@ -36,6 +38,7 @@ public sealed class ShellViewModel : ObservableObject
     /// <param name="dialog">The dialog overlay's state.</param>
     /// <param name="notifications">The snackbar's state.</param>
     /// <param name="navigation">Leaves the page of a list that is gone.</param>
+    /// <param name="reconnector">Reads the lists again while the server does not answer.</param>
     /// <param name="background">Watches what is not waited for.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public ShellViewModel(
@@ -43,6 +46,7 @@ public sealed class ShellViewModel : ObservableObject
         DialogService dialog,
         NotificationService notifications,
         INavigationService navigation,
+        Reconnector reconnector,
         BackgroundTasks background,
         ILogger<ShellViewModel> logger)
     {
@@ -50,6 +54,7 @@ public sealed class ShellViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(dialog);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(reconnector);
         ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(logger);
 
@@ -59,6 +64,7 @@ public sealed class ShellViewModel : ObservableObject
         Dialog = dialog;
         Notifications = notifications;
         _navigation = navigation;
+        _reconnector = reconnector;
     }
 
     /// <summary>
@@ -72,10 +78,14 @@ public sealed class ShellViewModel : ObservableObject
     public NotificationService Notifications { get; }
 
     /// <summary>
-    /// Brings in what an earlier version left, reads the lists for the first time, and reports whatever went wrong on the way. Runs once per
-    /// process, however many times the activity — and so the shell — is re-created: every later call
-    /// returns the first call's task, so whoever awaits it waits for the lists to be there.
+    /// Brings in what an earlier version left, reads the lists for the first time, and reports whatever went wrong on
+    /// the way. Runs once per process, however many times the activity — and so the shell — is re-created: every later
+    /// call returns the first call's task, so whoever awaits it waits for the lists to be there.
     /// </summary>
+    /// <remarks>
+    /// The lists of a server are those this phone kept, when it has any: the server is then asked without anybody
+    /// waiting for it.
+    /// </remarks>
     /// <param name="settingsWarning">What reading the settings reported, if anything.</param>
     /// <param name="cancellationToken">Stops waiting for them, and leaves them to whoever else waits.</param>
     /// <returns>A task that completes once the lists are loaded.</returns>
@@ -97,17 +107,44 @@ public sealed class ShellViewModel : ObservableObject
 
         try
         {
-            foreach (IActiveListService source in new[] { _library.Lists, _library.Catalogs })
-            {
-                bool wasOpen = source.Current is not null;
-                await source.RefreshAsync(cancellationToken);
-                await LeaveWhatIsGoneAsync(source, wasOpen);
-            }
+            await ReadAgainAsync(cancellationToken);
         }
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
             Notifications.Show(Format(Strings.LoadFailed, exception.Explanation));
+        }
+    }
+
+    /// <summary>
+    /// Goes on asking a server that does not answer, as the application is looked at again.
+    /// </summary>
+    public void Resume()
+    {
+        _isPaused = false;
+
+        if (_initialization is { IsCompleted: true })
+        {
+            _reconnector.Start(ReadAgainAsync);
+        }
+    }
+
+    /// <summary>
+    /// Stops asking a server that does not answer while the application is in the background.
+    /// </summary>
+    public void Pause()
+    {
+        _isPaused = true;
+        _reconnector.Stop();
+    }
+
+    private async Task ReadAgainAsync(CancellationToken cancellationToken)
+    {
+        foreach (IActiveListService source in new[] { _library.Lists, _library.Catalogs })
+        {
+            bool wasOpen = source.Current is not null;
+            await source.RefreshAsync(cancellationToken);
+            await LeaveWhatIsGoneAsync(source, wasOpen);
         }
     }
 
@@ -130,6 +167,17 @@ public sealed class ShellViewModel : ObservableObject
         {
             _logger.LogFailure(exception, "Reading the lists");
             Notifications.Show(Format(Strings.LoadFailed, exception.Explanation));
+        }
+
+        if (!_isPaused)
+        {
+            _reconnector.Start(ReadAgainAsync);
+        }
+
+        if (_library.IsKept)
+        {
+            // Not waited for: the lists are there to work with, and whoever waits for them has them.
+            _background.Watch(ReadAgainAsync(CancellationToken.None));
         }
     }
 

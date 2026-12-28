@@ -115,6 +115,10 @@ public sealed class OfflineListRepository : IListRepository
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<StoredList>?> GetKeptAsync(ListKind kind, CancellationToken cancellationToken = default)
+        => Scope is { } scope ? await _copy.ReadAsync(scope, kind, cancellationToken).ConfigureAwait(false) : null;
+
+    /// <inheritdoc />
     public async Task InsertAsync(string id, ListKind kind, TaskList list, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);

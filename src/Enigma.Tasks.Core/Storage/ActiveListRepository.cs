@@ -44,6 +44,10 @@ public sealed class ActiveListRepository : IListRepository
         => Active.GetAllAsync(kind, cancellationToken);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<StoredList>?> GetKeptAsync(ListKind kind, CancellationToken cancellationToken = default)
+        => Active.GetKeptAsync(kind, cancellationToken);
+
+    /// <inheritdoc />
     public Task InsertAsync(string id, ListKind kind, TaskList list, CancellationToken cancellationToken = default)
         => Active.InsertAsync(id, kind, list, cancellationToken);
 

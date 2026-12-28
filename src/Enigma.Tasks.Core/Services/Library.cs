@@ -73,18 +73,40 @@ public sealed class Library
     public IActiveCatalogService Catalogs { get; }
 
     /// <summary>
-    /// Reads everything for the first time, an earlier version's files first.
+    /// Gets a value indicating whether <see cref="LoadAsync"/> showed what was on this device, without asking the server:
+    /// whoever starts the application does that next.
+    /// </summary>
+    public bool IsKept { get; private set; }
+
+    /// <summary>
+    /// Reads everything for the first time, an earlier version's files first. The lists of a server are those that are
+    /// on this device, if there are any: whoever starts the application must not have to wait for it.
     /// </summary>
     /// <param name="cancellationToken">Cancels the reading.</param>
     /// <returns>What could not be brought over from an earlier version.</returns>
     public async Task<IReadOnlyList<WorkspaceProblem>> LoadAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<WorkspaceProblem> problems = await _initializer.InitializeAsync(cancellationToken).ConfigureAwait(true);
-        await Lists.ReloadAsync(cancellationToken).ConfigureAwait(true);
-        await Catalogs.ReloadAsync(cancellationToken).ConfigureAwait(true);
+
+        IsKept = await ShowKeptAsync(cancellationToken).ConfigureAwait(true);
+
+        if (!IsKept)
+        {
+            await Lists.ReloadAsync(cancellationToken).ConfigureAwait(true);
+            await Catalogs.ReloadAsync(cancellationToken).ConfigureAwait(true);
+        }
 
         return problems;
     }
+
+    /// <summary>
+    /// Shows what is on this device of lists and catalogs that are kept elsewhere.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <returns><see langword="false"/> when one or the other has to be read first.</returns>
+    public async Task<bool> ShowKeptAsync(CancellationToken cancellationToken = default)
+        => await Lists.ShowKeptAsync(cancellationToken).ConfigureAwait(true)
+            && await Catalogs.ShowKeptAsync(cancellationToken).ConfigureAwait(true);
 
     /// <summary>
     /// Reads everything again, keeping what is open and what was added in the meantime.

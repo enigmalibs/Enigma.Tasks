@@ -45,7 +45,12 @@ public sealed class TempApp : IDisposable
     /// <param name="saveDelay">How long the scheduler waits before writing; short by default.</param>
     /// <param name="name">Whose lists are read from the remote database.</param>
     /// <param name="serverPath">What stands in for the remote database; a file of its own by default.</param>
-    public TempApp(TimeSpan? saveDelay = null, string name = "Jo", string? serverPath = null)
+    /// <param name="time">What everything but the saving goes by; the real clock by default.</param>
+    public TempApp(
+        TimeSpan? saveDelay = null,
+        string name = "Jo",
+        string? serverPath = null,
+        TimeProvider? time = null)
     {
         _installation = Path.Combine(Path.GetTempPath(), "enigma-tasks-app-tests", Guid.NewGuid().ToString("N"));
         Root = Path.Combine(_installation, "lists");
@@ -63,6 +68,7 @@ public sealed class TempApp : IDisposable
             Root));
         services.AddKeyedSingleton<IListRepository>(ServerSync.ServerKey, RemoteRepository);
         services.AddSingleton<ILoggerProvider>(Log);
+        services.AddSingleton(time ?? TimeProvider.System);
         services.AddSingleton<ISecretStore>(Secrets);
         services.AddSingleton<IRemoteConnectionTester>(Tester);
         services.AddSingleton<IInfoBarService>(InfoBar);
@@ -208,6 +214,28 @@ public sealed class TempApp : IDisposable
     /// </param>
     /// <returns>The instance.</returns>
     public T Create<T>(params object[] doubles) => ActivatorUtilities.CreateInstance<T>(_provider, doubles);
+
+    /// <summary>
+    /// Sets the application up as one that uses the remote database, and has read it once: there is a copy of it, and
+    /// nothing is on screen yet.
+    /// </summary>
+    /// <param name="names">The names of the lists on the server, which are their identifiers too.</param>
+    /// <returns>A task that completes once the copy is there.</returns>
+    public async Task KeepServerListsAsync(params string[] names)
+    {
+        foreach (string name in names)
+        {
+            await Server.InsertAsync(name, ListKind.List, new TaskList(name));
+        }
+
+        await Settings.UpdateAsync(settings => settings with
+        {
+            Database = DatabaseKind.Remote,
+            RemoteDatabase = new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", ProfileName = "Jo" },
+        });
+        await Store.LoadAsync();
+        await CatalogStore.LoadAsync();
+    }
 
     /// <summary>
     /// Installs the application on somebody else's computer, over the same remote database.

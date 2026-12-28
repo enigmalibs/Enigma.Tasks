@@ -38,6 +38,14 @@ public interface IActiveListService : IKnownLists, IListOrder
     Task ReloadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Shows what is on this device of lists that are kept elsewhere, so that nobody waits for a server to see them.
+    /// <see cref="RefreshAsync"/> then brings them up to date.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns><see langword="false"/> when there is nothing to show: the lists have to be read.</returns>
+    Task<bool> ShowKeptAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Writes every pending change, then reads the lists again, as somebody else may have left them. What
     /// did not change stays the same object, and what was open stays open when it is still there.
     /// </summary>

@@ -353,11 +353,14 @@ public partial class App : Application
 
         try
         {
+            ShellViewModel shell = services.GetRequiredService<ShellViewModel>();
+            shell.Resume();
+
             if (services.GetRequiredService<ISettingsService>().Current.Database == DatabaseKind.Remote)
             {
                 using CancellationTokenSource reading = new();
                 _reading = reading;
-                await services.GetRequiredService<ShellViewModel>().RefreshAsync(reading.Token);
+                await shell.RefreshAsync(reading.Token);
             }
         }
         catch (OperationCanceledException)
@@ -387,6 +390,7 @@ public partial class App : Application
         if (e.Kind == ActivationKind.Background && _host?.Services is { } services)
         {
             _reading?.Cancel();
+            services.GetRequiredService<ShellViewModel>().Pause();
 
             if (services.GetService<Library>() is { } library)
             {

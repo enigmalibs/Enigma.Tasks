@@ -64,19 +64,12 @@ public class WorkspaceStore : IWorkspaceStore
     /// <inheritdoc />
     public async Task<IReadOnlyList<WorkspaceEntry>> LoadAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<StoredList> stored = await _repository
-            .GetAllAsync(Kind, cancellationToken)
-            .ConfigureAwait(false);
-
-        return [.. stored
-            .OrderBy(list => list.List.Name, StringComparer.InvariantCultureIgnoreCase)
-            .ThenBy(list => list.Id, StringComparer.Ordinal)
-            .Select(list => new WorkspaceEntry(list.Id, list.List)
-            {
-                Version = list.Version,
-                Sharing = list.Sharing,
-            })];
+        return Order(await _repository.GetAllAsync(Kind, cancellationToken).ConfigureAwait(false));
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<WorkspaceEntry>?> LoadKeptAsync(CancellationToken cancellationToken = default)
+        => await _repository.GetKeptAsync(Kind, cancellationToken).ConfigureAwait(false) is { } kept ? Order(kept) : null;
 
     /// <inheritdoc />
     public Task<WorkspaceEntry> CreateAsync(string? name = null, CancellationToken cancellationToken = default)
@@ -289,6 +282,16 @@ public class WorkspaceStore : IWorkspaceStore
     protected virtual void Admit(TaskList list)
     {
     }
+
+    private static IReadOnlyList<WorkspaceEntry> Order(IReadOnlyList<StoredList> stored)
+        => [.. stored
+            .OrderBy(list => list.List.Name, StringComparer.InvariantCultureIgnoreCase)
+            .ThenBy(list => list.Id, StringComparer.Ordinal)
+            .Select(list => new WorkspaceEntry(list.Id, list.List)
+            {
+                Version = list.Version,
+                Sharing = list.Sharing,
+            })];
 
     private static string Write(TaskList list, ListFormat format)
         => format == ListFormat.Markdown ? MarkdownListSerializer.Write(list) : ListJsonSerializer.Serialize(list);

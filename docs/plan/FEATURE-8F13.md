@@ -120,7 +120,7 @@ after the first read that succeeds. Without a saved connection nothing changes.
 ## PHASE04 — Start from the copy, reconnect
 
 **Branch:** `feature/feature-8f13-phase04-reconnect`
-**Status:** TODO
+**Status:** DONE
 
 1. `IListRepository.GetKeptAsync`, `IListReader.LoadKeptAsync`, `IActiveListService.ShowKeptAsync`: what is on the
    device, without asking anybody.

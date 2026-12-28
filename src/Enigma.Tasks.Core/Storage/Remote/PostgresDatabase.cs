@@ -112,7 +112,8 @@ public sealed class PostgresDatabase : IListDatabase
             ['2', '2' or '3', ..] => new ListRefusedException(message, exception),
 
             // It is too busy, starting or stopping.
-            ['0', '8', ..] or ['4', '0', ..] or ['5', '3' or '7', ..] => new ServerUnavailableException(message, exception),
+            ['0', '8', ..] or ['4', '0', ..] or ['5', '3' or '7', ..]
+                => new ServerUnavailableException(message, exception),
             _ => new ListStorageException(message, exception),
         };
     }

@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage.Offline;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Core.Services;
@@ -15,6 +16,7 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
 {
     private readonly ISettingsService _settings;
     private readonly Library _library;
+    private readonly ServerStatus _status;
     private readonly ILogger<DatabaseSwitcher> _logger;
     private readonly IOpenPages? _pages;
 
@@ -23,20 +25,24 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
     /// </summary>
     /// <param name="settings">Says which database is in use.</param>
     /// <param name="library">The lists and the catalogs.</param>
+    /// <param name="status">Says whether they came from the server.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     /// <param name="pages">Leaves the pages opened on the other database; an application may have none.</param>
     public DatabaseSwitcher(
         ISettingsService settings,
         Library library,
+        ServerStatus status,
         ILogger<DatabaseSwitcher> logger,
         IOpenPages? pages = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(logger);
 
         _settings = settings;
         _library = library;
+        _status = status;
         _logger = logger;
         _pages = pages;
     }
@@ -59,10 +65,13 @@ public sealed class DatabaseSwitcher : IDatabaseSwitcher
 
         try
         {
+            await _library.ShowKeptAsync(cancellationToken).ConfigureAwait(true);
+
             // Not a plain reload: a list made while a slow server answers would be missing from it.
             await _library.RefreshAsync(cancellationToken).ConfigureAwait(true);
 
-            return null;
+            // Without an answer, the lists are those of the copy: they stay, and the reason is worth knowing.
+            return _status.Reason;
         }
         catch (Exception exception) when (exception.IsExpected)
         {

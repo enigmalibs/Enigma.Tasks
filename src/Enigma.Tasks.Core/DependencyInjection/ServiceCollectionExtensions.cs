@@ -123,6 +123,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
             services.AddSingleton<IKnownCatalogs>(provider => provider.GetRequiredService<IActiveCatalogService>());
             services.AddSingleton<Library>();
+            services.AddSingleton<Reconnector>();
             services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
             services.AddSingleton<ConnectionEditor>();
             services.AddSingleton<IListEditor, ListEditor>();

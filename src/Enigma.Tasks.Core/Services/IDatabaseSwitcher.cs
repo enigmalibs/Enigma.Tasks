@@ -23,11 +23,13 @@ public interface IDatabaseSwitcher
     Task FlushAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Forgets the lists and the catalogs, and reads them from the database in use.
+    /// Forgets the lists and the catalogs, and reads them from the database in use: what is on this device first, when the
+    /// database is not.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>
-    /// <see langword="null"/>, or a sentence that says why they could not be read: there are none then.
+    /// <see langword="null"/>, or a sentence that says why they could not be read: there are none then, or those that were
+    /// on this device.
     /// </returns>
     Task<string?> ReloadAsync(CancellationToken cancellationToken = default);
 

@@ -30,7 +30,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <!-- The check of a class of texts, the same for the library and both applications. -->
+    <!-- The check of a class of texts, and the wait for what happens on its own time: the same for the library and
+         both applications. -->
     <Compile Include="../Shared/BilingualTexts.cs" Link="Infrastructure/BilingualTexts.cs" />
+    <Compile Include="../Shared/Eventually.cs" Link="Infrastructure/Eventually.cs" />
   </ItemGroup>
 </Project>
