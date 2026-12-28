@@ -147,3 +147,10 @@ completion records live in `docs/done/`.
 | - PHASE34        | [Low] Update collections in place        | DONE   | (in CODE-REVIEW-D60E.md)      |
 | - PHASE35        | [Low] Register a remote user once        | DONE   | (in CODE-REVIEW-D60E.md)      |
 | - PHASE36        | [Low] Compare lists without JSON         | DONE   | (in CODE-REVIEW-D60E.md)      |
+| FEATURE-8F13     | Offline mode for the remote database     | TODO   | docs/plan/FEATURE-8F13.md     |
+| - PHASE01        | Merge two versions of a list             | TODO   | (in FEATURE-8F13.md)          |
+| - PHASE02        | Keep a copy of the remote lists          | TODO   | (in FEATURE-8F13.md)          |
+| - PHASE03        | Work from the copy when offline          | TODO   | (in FEATURE-8F13.md)          |
+| - PHASE04        | Start from the copy, reconnect           | TODO   | (in FEATURE-8F13.md)          |
+| - PHASE05        | Phone: show the offline mode             | TODO   | (in FEATURE-8F13.md)          |
+| - PHASE06        | Desktop: show the offline mode           | TODO   | (in FEATURE-8F13.md)          |
