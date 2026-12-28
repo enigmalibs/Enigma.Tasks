@@ -88,7 +88,7 @@ one side only comes out as that side has it.
 ## PHASE02 — Keep a copy of the remote lists
 
 **Branch:** `feature/feature-8f13-phase02-server-copy`
-**Status:** TODO
+**Status:** DONE
 
 1. `SqliteDatabase` can be given another schema and version (internal constructor).
 2. `DataLocation.ServerCopyPath`: `remote.db` beside the database.

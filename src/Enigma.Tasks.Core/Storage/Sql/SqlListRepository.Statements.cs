@@ -61,7 +61,17 @@ public sealed partial class SqlListRepository
         }
     }
 
-    private static async Task QueryAsync(
+    /// <summary>
+    /// Runs one query inside a transaction the caller owns.
+    /// </summary>
+    /// <param name="connection">The open connection.</param>
+    /// <param name="transaction">The open transaction.</param>
+    /// <param name="sql">The query.</param>
+    /// <param name="onRow">What to do with each row.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    /// <param name="parameters">Its parameters.</param>
+    /// <returns>A task that completes once every row was read.</returns>
+    internal static async Task QueryAsync(
         DbConnection connection,
         DbTransaction transaction,
         string sql,
