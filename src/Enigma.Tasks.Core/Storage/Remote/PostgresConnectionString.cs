@@ -131,6 +131,22 @@ public static class PostgresConnectionString
         => WithDefaults(settings.Parameters).SslMode;
 
     /// <summary>
+    /// Says which tables a connection leads to, whoever connects and however.
+    /// </summary>
+    /// <param name="settings">The connection; <see cref="Check"/> finds nothing wrong with it.</param>
+    /// <returns>The server, the database and, when the parameters name one, the schema.</returns>
+    internal static string Describe(RemoteDatabaseSettings settings)
+    {
+        NpgsqlConnectionStringBuilder builder = WithDefaults(settings.Parameters);
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{settings.Host.ToLowerInvariant()}:{settings.Port}/{settings.Database}")
+            + (string.IsNullOrEmpty(builder.SearchPath) ? "" : "?" + builder.SearchPath)
+            + (string.IsNullOrEmpty(builder.Options) ? "" : "?" + builder.Options);
+    }
+
+    /// <summary>
     /// Reads a pasted connection string: a <c>postgresql://</c> URI or Npgsql's <c>Key=Value;</c> syntax.
     /// </summary>
     /// <param name="text">The pasted text.</param>

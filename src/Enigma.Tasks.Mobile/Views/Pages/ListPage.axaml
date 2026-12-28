@@ -59,9 +59,11 @@
     </StackPanel>
   </NavigationPage.TopCommandBar>
 
-  <Grid>
+  <Grid RowDefinitions="Auto,*">
+    <views:OfflineStrip />
+
     <!-- In edit mode, hold a heading or a row to drag it to another place. -->
-    <views:ReorderArea IsVisible="{Binding HasCategories}">
+    <views:ReorderArea Grid.Row="1" IsVisible="{Binding HasCategories}">
       <ScrollViewer>
         <StackPanel Margin="16,12,16,96" Spacing="12">
 
@@ -244,7 +246,7 @@
       </ScrollViewer>
     </views:ReorderArea>
 
-    <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+    <StackPanel Grid.Row="1" Classes="emptystate" IsVisible="{Binding IsEmpty}">
       <ei:Icon Kind="ListPlus"
                Size="{StaticResource IconSizeEmptyState}"
                Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}"

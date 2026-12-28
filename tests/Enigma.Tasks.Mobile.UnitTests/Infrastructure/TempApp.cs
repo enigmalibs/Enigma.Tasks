@@ -8,6 +8,7 @@ using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
@@ -57,7 +58,7 @@ public sealed class TempApp : IDisposable
         _serverPath = serverPath ?? Path.Combine(_installation, "server.db");
         Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
         RemoteRepository = new BreakableListRepository(Server);
-        services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
+        services.AddKeyedSingleton<IListRepository>(ServerSync.ServerKey, RemoteRepository);
         services.AddSingleton<ILoggerProvider>(Log);
         configure?.Invoke(services);
 
@@ -74,7 +75,7 @@ public sealed class TempApp : IDisposable
     /// </summary>
     /// <param name="services">The collection.</param>
     public static void KeepRealRemote(IServiceCollection services)
-        => services.Remove(services.Last(service => Equals(service.ServiceKey, DatabaseKind.Remote)));
+        => services.Remove(services.Last(service => Equals(service.ServiceKey, ServerSync.ServerKey)));
 
     /// <summary>
     /// Installs the application on two people's phones, over the same remote database: both have opened it
@@ -92,6 +93,28 @@ public sealed class TempApp : IDisposable
         await anna.Get<IActiveListService>().RefreshAsync();
 
         return (anna, bob);
+    }
+
+    /// <summary>
+    /// Sets the application up as one that uses the remote database, and has read it once: there is a copy of it, and
+    /// nothing is on screen yet.
+    /// </summary>
+    /// <param name="names">The names of the lists on the server, which are their identifiers too.</param>
+    /// <returns>A task that completes once the copy is there.</returns>
+    public async Task KeepServerListsAsync(params string[] names)
+    {
+        foreach (string name in names)
+        {
+            await Server.InsertAsync(name, ListKind.List, new TaskList(name));
+        }
+
+        await Get<ISettingsService>().UpdateAsync(settings => settings with
+        {
+            Database = DatabaseKind.Remote,
+            RemoteDatabase = new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u", ProfileName = "Jo" },
+        });
+        await Get<IWorkspaceStore>().LoadAsync();
+        await Get<ICatalogStore>().LoadAsync();
     }
 
     /// <summary>

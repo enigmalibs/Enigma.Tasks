@@ -19,6 +19,8 @@ public interface IListActions : IEntryActions, INewListActions
     /// Writes what is pending and reads everything again from the database.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns><see langword="false"/> when it could not be read; what is on screen is then left alone.</returns>
+    /// <returns>
+    /// <see langword="false"/> when it could not be read, which was said; what is on screen is then left alone.
+    /// </returns>
     Task<bool> RefreshAsync(CancellationToken cancellationToken = default);
 }

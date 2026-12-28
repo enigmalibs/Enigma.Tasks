@@ -22,6 +22,11 @@ public sealed record DataLocation(string SettingsPath, string DatabasePath, stri
     public string? LegacyCatalogsPath { get; init; }
 
     /// <summary>
+    /// Gets the copy of the remote database's lists, beside the database of those of this device.
+    /// </summary>
+    public string ServerCopyPath => Path.Combine(Path.GetDirectoryName(DatabasePath) ?? "", "remote.db");
+
+    /// <summary>
     /// Gets the folder of the encrypted secrets, beside the settings file.
     /// </summary>
     public string SecretsPath => Path.Combine(Path.GetDirectoryName(SettingsPath) ?? "", "secrets");

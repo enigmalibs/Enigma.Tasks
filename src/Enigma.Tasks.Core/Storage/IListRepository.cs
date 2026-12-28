@@ -34,6 +34,18 @@ public interface IListRepository
     Task<IReadOnlyList<StoredList>> GetAllAsync(ListKind kind, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads what is on this device of a kind that is kept elsewhere, without asking anybody.
+    /// </summary>
+    /// <param name="kind">Which kind.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>
+    /// The lists, which may have changed since, or <see langword="null"/>, the default, when there is nothing of the sort
+    /// here: <see cref="GetAllAsync"/> is what there is then.
+    /// </returns>
+    Task<IReadOnlyList<StoredList>?> GetKeptAsync(ListKind kind, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<StoredList>?>(null);
+
+    /// <summary>
     /// Adds a list.
     /// </summary>
     /// <param name="id">Its identity; must not be taken.</param>

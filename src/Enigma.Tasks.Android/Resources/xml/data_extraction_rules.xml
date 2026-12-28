@@ -4,8 +4,12 @@
 <data-extraction-rules>
   <cloud-backup>
     <exclude domain="file" path="Enigma.MobileTasks/secrets" />
+    <exclude domain="file" path="Enigma.MobileTasks/remote.db" />
+    <exclude domain="file" path="Enigma.MobileTasks/remote.db-journal" />
   </cloud-backup>
   <device-transfer>
     <exclude domain="file" path="Enigma.MobileTasks/secrets" />
+    <exclude domain="file" path="Enigma.MobileTasks/remote.db" />
+    <exclude domain="file" path="Enigma.MobileTasks/remote.db-journal" />
   </device-transfer>
 </data-extraction-rules>

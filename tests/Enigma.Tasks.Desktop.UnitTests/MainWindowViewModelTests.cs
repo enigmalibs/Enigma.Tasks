@@ -7,11 +7,14 @@ using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
+using Enigma.Tasks.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -369,6 +372,41 @@ public sealed class MainWindowViewModelTests
             Assert.Equal(["Holidays"], app.Catalogs.Entries.Select(entry => entry.List.Name));
             Assert.Equal("Trip", app.Lists.Current?.List.Name);
             Assert.Empty(infoBar.Shown);
+        });
+    }
+
+    [Fact]
+    public void WithACopy_TheWindowOpensOnTheListBeforeTheServerAnswers_AndIsUpToDateOnceItDoes()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            ManualTime time = new();
+            using TempApp app = new(time: time);
+            await app.KeepServerListsAsync("Trip");
+            await app.Server.InsertAsync("New", ListKind.List, new TaskList("New"));
+            TaskCompletionSource answer = new();
+            app.RemoteRepository.ReadGate = answer.Task;
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            MainWindowViewModel viewModel = app.Get<MainWindowViewModel>();
+            RecordingShellNavigation shell = Assert.IsType<RecordingShellNavigation>(app.Get<IShellNavigation>());
+
+            Task opening = viewModel.InitializeAsync();
+            await Eventually.IsTrueAsync(() => shell.Started, "the first page was shown");
+            Assert.Equal(ShellPage.Checklist, shell.Current);
+            Assert.False(opening.IsCompleted);
+            Assert.Equal("Trip", app.Lists.Current?.List.Name);
+
+            answer.SetResult();
+            await opening;
+            Assert.True(app.Get<ServerStatus>().IsOffline);
+            Assert.Equal("Trip", Assert.Single(app.Lists.Entries).List.Name);
+
+            app.RemoteRepository.Failure = null;
+            await Eventually.IsTrueAsync(() => time.Waiting > 0, "another attempt was planned");
+            time.Advance(Reconnector.Interval);
+            await Eventually.IsTrueAsync(() => app.Lists.Entries.Count == 2, "the lists were read");
+            Assert.False(app.Get<ServerStatus>().IsOffline);
+            Assert.Equal("Trip", app.Lists.Current?.List.Name);
         });
     }
 

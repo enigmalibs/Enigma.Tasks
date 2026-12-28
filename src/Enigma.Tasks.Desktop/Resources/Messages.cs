@@ -45,6 +45,16 @@ public static class Messages
             $"{count} listes ont été ajoutées à vos listes.");
 
     /// <summary>
+    /// Says that the lists are those of the copy, for as long as the remote database gives no answer.
+    /// </summary>
+    /// <param name="reason">Why it gives none, in a sentence.</param>
+    /// <returns>The sentences.</returns>
+    public static string Offline(string reason)
+        => Text(
+            $"Offline. {reason} Your changes are kept on this computer and will be sent later.",
+            $"Hors ligne. {reason} Vos modifications sont conservées sur cet ordinateur et seront envoyées plus tard.");
+
+    /// <summary>
     /// Says a list was written somewhere.
     /// </summary>
     /// <param name="path">Where it went.</param>

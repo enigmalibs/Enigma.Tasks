@@ -58,6 +58,9 @@ public sealed class ShellRenderTests
                     "EnigmaAccentHoverBrush",
                     "EnigmaHoverBrush",
                     "EnigmaPressedBrush",
+                    "EnigmaWarningBackgroundBrush",
+                    "EnigmaWarningBorderBrush",
+                    "EnigmaWarningBrush",
                 ])
             {
                 Assert.True(

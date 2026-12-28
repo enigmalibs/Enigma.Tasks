@@ -76,6 +76,24 @@ public class ActiveListService : IActiveListService
     }
 
     /// <inheritdoc />
+    public async Task<bool> ShowKeptAsync(CancellationToken cancellationToken = default)
+    {
+        int changes = _changes;
+
+        if (await _store.LoadKeptAsync(cancellationToken).ConfigureAwait(true) is not { } kept)
+        {
+            return false;
+        }
+
+        if (changes == _changes)
+        {
+            Replace(kept);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<WorkspaceEntry> entries;

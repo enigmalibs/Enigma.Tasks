@@ -116,6 +116,14 @@
     <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
   </Style>
 
+  <!-- What the window says above the page while the remote database gives no answer. -->
+  <Style Selector="Border.offline">
+    <Setter Property="Background" Value="{DynamicResource EnigmaWarningBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaWarningBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,8" />
+  </Style>
+
   <!-- A card: a list in the library, a category in the checklist. -->
   <Style Selector="Border.card">
     <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />

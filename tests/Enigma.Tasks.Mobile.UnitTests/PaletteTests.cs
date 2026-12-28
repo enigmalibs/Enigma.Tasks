@@ -38,7 +38,8 @@ public sealed class PaletteTests(HeadlessAvaloniaFixture fixture)
         "EnigmaAccentBrush", "EnigmaAccentHoverBrush", "EnigmaBackgroundBrush", "EnigmaBorderBrush",
         "EnigmaBorderSubtleBrush", "EnigmaErrorBrush", "EnigmaForegroundBrush", "EnigmaForegroundSecondaryBrush",
         "EnigmaForegroundTertiaryBrush", "EnigmaOverlayBrush", "EnigmaPressedBrush", "EnigmaSelectionBrush",
-        "EnigmaSuccessBrush", "EnigmaSurfaceBrush", "EnigmaSurfaceHighBrush",
+        "EnigmaSuccessBrush", "EnigmaSurfaceBrush", "EnigmaSurfaceHighBrush", "EnigmaWarningBackgroundBrush",
+        "EnigmaWarningBorderBrush", "EnigmaWarningBrush",
     ];
 
     public static TheoryData<string> Variants => ["Dark", "Light"];

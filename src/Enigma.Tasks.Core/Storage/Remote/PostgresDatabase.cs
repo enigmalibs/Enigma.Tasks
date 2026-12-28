@@ -98,7 +98,42 @@ public sealed class PostgresDatabase : IListDatabase
     /// <param name="exception">What was thrown.</param>
     /// <returns>The exception to throw instead.</returns>
     internal static ListStorageException Translate(Exception exception)
-        => new(PostgresConnectionTester.Describe(exception).Message, exception);
+    {
+        string message = PostgresConnectionTester.Describe(exception).Message;
+
+        return FindAnswer(exception) switch
+        {
+            // Nothing came back from the server, unless the parameters could not even be used.
+            null => exception is ArgumentException
+                ? new ListStorageException(message, exception)
+                : new ServerUnavailableException(message, exception),
+
+            // Values it cannot hold, and constraints.
+            ['2', '2' or '3', ..] => new ListRefusedException(message, exception),
+
+            // It is too busy, starting or stopping.
+            ['0', '8', ..] or ['4', '0', ..] or ['5', '3' or '7', ..]
+                => new ServerUnavailableException(message, exception),
+            _ => new ListStorageException(message, exception),
+        };
+    }
+
+    /// <summary>
+    /// Finds the server's own answer behind an exception.
+    /// </summary>
+    /// <returns>Its SQLSTATE, or <see langword="null"/> when it did not answer.</returns>
+    private static string? FindAnswer(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException answer)
+            {
+                return answer.SqlState;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Makes the connection, unpooled whatever the saved parameters say.

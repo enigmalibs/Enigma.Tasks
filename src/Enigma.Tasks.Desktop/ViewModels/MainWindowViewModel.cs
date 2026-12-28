@@ -11,6 +11,7 @@ using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
@@ -28,6 +29,8 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly Library _library;
     private readonly IListActions _actions;
     private readonly IInfoBarService _infoBar;
+    private readonly Reconnector _reconnector;
+    private readonly ServerStatus _status;
     private readonly BackgroundTasks _background;
     private readonly ILogger<MainWindowViewModel> _logger;
 
@@ -38,6 +41,8 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="library">The lists and the catalogs, read when the application starts.</param>
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
     /// <param name="infoBar">Where a problem is reported.</param>
+    /// <param name="reconnector">Reads the lists again while the server does not answer.</param>
+    /// <param name="status">Says whether it does.</param>
     /// <param name="background">Watches what is not waited for.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public MainWindowViewModel(
@@ -45,6 +50,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         Library library,
         IListActions actions,
         IInfoBarService infoBar,
+        Reconnector reconnector,
+        ServerStatus status,
         BackgroundTasks background,
         ILogger<MainWindowViewModel> logger)
     {
@@ -52,6 +59,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(reconnector);
+        ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(logger);
 
@@ -60,6 +69,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         _background = background;
         _library = library;
         _infoBar = infoBar;
+        _reconnector = reconnector;
+        _status = status;
         _actions = actions;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
@@ -70,6 +81,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         _library.Lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
         _library.SaveFailed += OnSaveFailed;
+
+        // Raised on whichever thread talked to the server.
+        _status.Changed += (_, _) => Dispatcher.UIThread.Post(ShowStatus);
     }
 
     /// <summary>Gets the command behind Ctrl+N: a new list, opened.</summary>
@@ -84,13 +98,32 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>Gets the command behind Ctrl+Shift+S: write the open list somewhere as Markdown.</summary>
     public AsyncRelayCommand ExportMarkdownCommand { get; }
 
-    /// <summary>Gets the command behind F5: read the lists and the catalogs again.</summary>
+    /// <summary>
+    /// Gets the command behind F5, and behind the button of the offline strip: read the lists and the catalogs again, and
+    /// say why when the remote database gives no answer.
+    /// </summary>
     public AsyncRelayCommand RefreshCommand { get; }
 
     /// <summary>
     /// Gets the navigation service the rail and the content area bind to.
     /// </summary>
     public INavigationService Navigation => _shell.Service;
+
+    /// <summary>
+    /// Gets a value indicating whether the lists on screen are those of the copy, because the remote database gives no
+    /// answer.
+    /// </summary>
+    public bool IsOffline => _status.IsOffline;
+
+    /// <summary>
+    /// Gets what the strip above the page says then, the reason included; nothing otherwise.
+    /// </summary>
+    public string OfflineText => _status.Reason is { } reason ? Messages.Offline(reason) : string.Empty;
+
+    /// <summary>
+    /// Gets the label of the strip's button.
+    /// </summary>
+    public string TryAgainLabel => Strings.TryAgain;
 
     /// <summary>
     /// Gets the window title: the open list, then the application's name.
@@ -105,14 +138,17 @@ public sealed class MainWindowViewModel : ViewModelBase
     public void ShowLanguage()
     {
         OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(OfflineText));
+        OnPropertyChanged(nameof(TryAgainLabel));
         _shell.ShowLanguage();
     }
 
     /// <summary>
-    /// Reads the lists, reports whatever could not be imported, and shows the first page.
+    /// Reads the lists, reports whatever could not be imported, and shows the first page. The lists of a server are
+    /// those this computer kept, when it has any; then the server is asked.
     /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>A task that completes once the shell is on screen and usable.</returns>
+    /// <returns>A task that completes once the lists are up to date. The shell is usable before that.</returns>
     /// <remarks>
     /// Run once, when the window opens. It is deliberately not constructor work: reading a
     /// database is I/O, and a container that does I/O while resolving is a container that can
@@ -145,6 +181,13 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (problems.Count > 0)
         {
             _infoBar.Announce(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
+        }
+
+        _reconnector.Start(_library.RefreshAsync);
+
+        if (_library.IsKept)
+        {
+            await TryRefreshAsync(cancellationToken);
         }
     }
 
@@ -202,15 +245,38 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private async Task OnRefreshAsync(CancellationToken cancellationToken)
     {
+        // The strip was there already: whoever asked wants to know that something was tried.
+        if (await TryRefreshAsync(cancellationToken) && _status.Reason is { } reason)
+        {
+            _infoBar.Announce(Strings.StillOfflineTitle, reason, InfoBarSeverity.Warning);
+        }
+    }
+
+    /// <summary>
+    /// Reads everything again, and reports what stops it.
+    /// </summary>
+    /// <returns><see langword="false"/> when it was reported that there is nothing to show.</returns>
+    private async Task<bool> TryRefreshAsync(CancellationToken cancellationToken)
+    {
         try
         {
             await _library.RefreshAsync(cancellationToken);
+
+            return true;
         }
         catch (Exception exception) when (exception.IsExpected)
         {
             _logger.LogFailure(exception, "Reading the lists");
             _infoBar.Announce(Strings.LoadFailedTitle, exception.Explanation, InfoBarSeverity.Error);
+
+            return false;
         }
+    }
+
+    private void ShowStatus()
+    {
+        OnPropertyChanged(nameof(IsOffline));
+        OnPropertyChanged(nameof(OfflineText));
     }
 
     private static string Describe(IReadOnlyList<WorkspaceProblem> problems)

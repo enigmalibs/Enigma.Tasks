@@ -30,6 +30,7 @@
        have a use for it. -->
   <ItemGroup>
     <Compile Include="../Shared/BilingualTexts.cs" Link="Infrastructure/BilingualTexts.cs" />
+    <Compile Include="../Shared/Eventually.cs" Link="Infrastructure/Eventually.cs" />
     <Compile Include="../Shared/HeadlessAvaloniaFixture.cs" Link="Infrastructure/HeadlessAvaloniaFixture.Shared.cs" />
     <Compile Include="../Shared/ShownTexts.cs" Link="Infrastructure/ShownTexts.cs" />
     <Compile Include="../Shared/UiPump.cs" Link="Infrastructure/UiPump.cs" />
