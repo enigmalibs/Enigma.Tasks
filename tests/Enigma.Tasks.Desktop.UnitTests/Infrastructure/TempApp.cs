@@ -3,32 +3,40 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Desktop.ViewModels.Pages;
-using Enigma.Tasks.Core.Backup;
-using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Storage.Legacy;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Navigation;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 
 /// <summary>
-/// The application's services over a temporary installation, so a test never touches the real
-/// settings file or the real database.
+/// The application's real container over a temporary installation, so a test never touches the real
+/// settings file, the real database or the real keyring.
 /// </summary>
+/// <remarks>
+/// Everything is the production registration, except where the data is, the remote repository, and whatever
+/// would ask the user something: those are registered again last, so they win.
+/// </remarks>
 public sealed class TempApp : IDisposable
 {
     private readonly string _installation;
     private readonly string _serverPath;
+    private readonly ServiceProvider _provider;
 
     /// <summary>
     /// Initialises a new instance and creates the folders.
@@ -42,31 +50,36 @@ public sealed class TempApp : IDisposable
         Root = Path.Combine(_installation, "lists");
         Directory.CreateDirectory(Root);
 
-        IListIdGenerator ids = new ListIdGenerator();
-        Operations = new ListOperations(ids);
-        ListJsonSerializer json = new(ids);
-        Json = json;
-
-        Location = new DataLocation(
-            Path.Combine(_installation, "settings.json"),
-            Path.Combine(_installation, "tasks.db"),
-            Root);
-
-        SqliteDatabase database = new(Location.DatabasePath);
-        Repository = new SqlListRepository(database);
-        Settings = new SettingsService(Location);
-        Initializer = new WorkspaceInitializer(Location, Settings, new LegacyFileImporter(database, json), Repository, database);
         _serverPath = serverPath ?? Path.Combine(_installation, "server.db");
         Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
         RemoteRepository = new BreakableListRepository(Server);
-        ActiveListRepository active = new(Settings, Repository, RemoteRepository);
-        Store = new WorkspaceStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
-        Scheduler = new SaveScheduler(Store, saveDelay ?? TimeSpan.FromMilliseconds(20));
-        Lists = new ActiveListService(Store, Scheduler, Settings);
-        CatalogStore = new CatalogStore(active, Operations, new ListTextReader(json, new MarkdownListSerializer(Operations)));
-        Catalogs = new ActiveCatalogService(CatalogStore, Settings);
-        Remote = new RemoteDatabaseService(Settings, Secrets, Tester);
-        Switcher = new DatabaseSwitcher(Settings, Lists, Catalogs);
+
+        ServiceCollection services = new();
+        App.ConfigureServices(services);
+        services.AddSingleton(new DataLocation(
+            Path.Combine(_installation, "settings.json"),
+            Path.Combine(_installation, "tasks.db"),
+            Root));
+        services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
+        services.AddSingleton<ILoggerProvider>(Log);
+        services.AddSingleton<ISecretStore>(Secrets);
+        services.AddSingleton<IRemoteConnectionTester>(Tester);
+        services.AddSingleton<IInfoBarService>(InfoBar);
+        services.AddSingleton<IContentDialogService, ScriptedContentDialogService>();
+        services.AddSingleton<IFilePicker, ScriptedFilePicker>();
+        services.AddSingleton<IShellNavigation, RecordingShellNavigation>();
+        services.AddSingleton(provider => new SaveScheduler(
+            provider.GetRequiredService<IWorkspaceStore>(),
+            saveDelay ?? TimeSpan.FromMilliseconds(20)));
+        services.AddKeyedSingleton(ListKind.Catalog, (provider, _) => new SaveScheduler(
+            provider.GetRequiredService<ICatalogStore>(),
+            saveDelay ?? TimeSpan.FromMilliseconds(20)));
+
+        _provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        });
     }
 
     /// <summary>
@@ -77,27 +90,27 @@ public sealed class TempApp : IDisposable
     /// <summary>
     /// Gets the model operations.
     /// </summary>
-    public ListOperations Operations { get; }
+    public ListOperations Operations => Get<ListOperations>();
 
     /// <summary>
     /// Gets the JSON serializer, for a test that wants to read a written file back.
     /// </summary>
-    public ListJsonSerializer Json { get; }
+    public ListJsonSerializer Json => Get<ListJsonSerializer>();
 
     /// <summary>
     /// Gets the settings service.
     /// </summary>
-    public ISettingsService Settings { get; }
+    public ISettingsService Settings => Get<ISettingsService>();
 
     /// <summary>
     /// Gets where everything is.
     /// </summary>
-    public DataLocation Location { get; }
+    public DataLocation Location => Get<DataLocation>();
 
     /// <summary>
     /// Gets the local database, for a test that wants to know what was really stored.
     /// </summary>
-    public IListRepository Repository { get; }
+    public IListRepository Repository => _provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local);
 
     /// <summary>
     /// Gets what the remote database holds: a second file stands in for it.
@@ -112,37 +125,37 @@ public sealed class TempApp : IDisposable
     /// <summary>
     /// Gets what the application runs first.
     /// </summary>
-    public IWorkspaceInitializer Initializer { get; }
+    public IWorkspaceInitializer Initializer => Get<IWorkspaceInitializer>();
 
     /// <summary>
     /// Gets the workspace store.
     /// </summary>
-    public IWorkspaceStore Store { get; }
+    public IWorkspaceStore Store => Get<IWorkspaceStore>();
 
     /// <summary>
     /// Gets the save scheduler.
     /// </summary>
-    public SaveScheduler Scheduler { get; }
+    public SaveScheduler Scheduler => Get<SaveScheduler>();
 
     /// <summary>
     /// Gets the service the pages observe.
     /// </summary>
-    public IActiveListService Lists { get; }
+    public IActiveListService Lists => Get<IActiveListService>();
 
     /// <summary>
     /// Gets the rules that go between lists and catalogs.
     /// </summary>
-    public CatalogOperations CatalogRules => new(Operations);
+    public CatalogOperations CatalogRules => Get<CatalogOperations>();
 
     /// <summary>
     /// Gets the catalog store.
     /// </summary>
-    public ICatalogStore CatalogStore { get; }
+    public ICatalogStore CatalogStore => Get<ICatalogStore>();
 
     /// <summary>
     /// Gets the service the catalog pages observe.
     /// </summary>
-    public IActiveCatalogService Catalogs { get; }
+    public IActiveCatalogService Catalogs => Get<IActiveCatalogService>();
 
     /// <summary>
     /// Gets where the remote database's password is kept: in memory, never in the real keyring.
@@ -157,12 +170,43 @@ public sealed class TempApp : IDisposable
     /// <summary>
     /// Gets the remote connection.
     /// </summary>
-    public IRemoteDatabaseService Remote { get; }
+    public IRemoteDatabaseService Remote => Get<IRemoteDatabaseService>();
 
     /// <summary>
     /// Gets what moves the application from one database to the other.
     /// </summary>
-    public IDatabaseSwitcher Switcher { get; }
+    public IDatabaseSwitcher Switcher => Get<IDatabaseSwitcher>();
+
+    /// <summary>
+    /// Gets what the application said in the info bar on its own account. A test that builds a ViewModel with
+    /// an info bar of its own finds the rest there.
+    /// </summary>
+    public RecordingInfoBarService InfoBar { get; } = new();
+
+    /// <summary>
+    /// Gets what the application logged.
+    /// </summary>
+    public RecordingLog Log { get; } = new();
+
+    /// <summary>
+    /// Resolves a service of the application.
+    /// </summary>
+    /// <typeparam name="T">The service type.</typeparam>
+    /// <returns>The service.</returns>
+    public T Get<T>()
+        where T : notnull
+        => _provider.GetRequiredService<T>();
+
+    /// <summary>
+    /// Builds one more instance of something the application is made of.
+    /// </summary>
+    /// <typeparam name="T">What to build.</typeparam>
+    /// <param name="doubles">
+    /// What it is given instead of the application's own, in the order of its constructor. The container
+    /// supplies the rest.
+    /// </param>
+    /// <returns>The instance.</returns>
+    public T Create<T>(params object[] doubles) => ActivatorUtilities.CreateInstance<T>(_provider, doubles);
 
     /// <summary>
     /// Installs the application on somebody else's computer, over the same remote database.
@@ -178,7 +222,7 @@ public sealed class TempApp : IDisposable
     /// <param name="dialogs">What the user answers.</param>
     /// <returns>The card.</returns>
     public DatabaseViewModel BuildDatabaseCard(IInfoBarService infoBar, IContentDialogService dialogs)
-        => new(Remote, Switcher, infoBar, dialogs);
+        => Create<DatabaseViewModel>(infoBar, dialogs);
 
     /// <summary>
     /// Builds the backup commands over this installation.
@@ -187,7 +231,7 @@ public sealed class TempApp : IDisposable
     /// <param name="infoBar">Where the outcome is recorded.</param>
     /// <returns>The commands.</returns>
     public BackupViewModel BuildBackup(IFilePicker picker, IInfoBarService infoBar)
-        => new(new BackupService(Store, CatalogStore, Json), picker, Switcher, infoBar);
+        => Create<BackupViewModel>(picker, infoBar);
 
     /// <summary>
     /// Builds the action layer over this installation.
@@ -196,7 +240,7 @@ public sealed class TempApp : IDisposable
     /// <param name="infoBar">Where the outcome is recorded.</param>
     /// <returns>The actions.</returns>
     public IListActions BuildActions(IFilePicker picker, IInfoBarService infoBar)
-        => new ListActions(Store, Lists, picker, infoBar);
+        => Create<ListActions>(picker, infoBar);
 
     /// <summary>
     /// Builds the catalogs' action layer over this installation.
@@ -205,14 +249,46 @@ public sealed class TempApp : IDisposable
     /// <param name="infoBar">Where the outcome is recorded.</param>
     /// <returns>The actions.</returns>
     public ICatalogActions BuildCatalogActions(IFilePicker picker, IInfoBarService infoBar)
-        => new CatalogActions(CatalogStore, Catalogs, picker, infoBar, CatalogRules);
+        => Create<CatalogActions>(picker, infoBar);
+
+    /// <summary>
+    /// The lists, with actions and an editor that report to a test's own InfoBar.
+    /// </summary>
+    /// <param name="picker">Answers the actions' file questions.</param>
+    /// <param name="infoBar">Records what is reported.</param>
+    /// <returns>The tools.</returns>
+    public ListTools BuildTools(IFilePicker picker, IInfoBarService infoBar)
+        => new(Lists, BuildActions(picker, infoBar), BuildEditor(infoBar));
+
+    /// <summary>
+    /// The catalogs, with actions and an editor that report to a test's own InfoBar.
+    /// </summary>
+    /// <param name="picker">Answers the actions' file questions.</param>
+    /// <param name="infoBar">Records what is reported.</param>
+    /// <returns>The tools.</returns>
+    public CatalogTools BuildCatalogTools(IFilePicker picker, IInfoBarService infoBar)
+        => new(Catalogs, BuildCatalogActions(picker, infoBar), Create<CatalogEditor>(new InfoBarEditorMessages(infoBar)));
+
+    /// <summary>
+    /// What links the lists with the catalogs, over a test's own doubles.
+    /// </summary>
+    /// <param name="picker">Answers the actions' file questions.</param>
+    /// <param name="infoBar">Records what is reported.</param>
+    /// <param name="shell">Records the pages asked for.</param>
+    /// <returns>The actions.</returns>
+    public IListCatalogActions BuildListCatalogActions(IFilePicker picker, IInfoBarService infoBar, IShellNavigation shell)
+        => new ListCatalogActions(
+            new PickSession(shell, BuildTools(picker, infoBar), CatalogRules),
+            BuildCatalogActions(picker, infoBar),
+            CatalogRules,
+            infoBar);
 
     /// <summary>
     /// Builds the structural editor over this installation.
     /// </summary>
     /// <param name="infoBar">Where a deletion is announced.</param>
     /// <returns>The editor.</returns>
-    public IListEditor BuildEditor(IInfoBarService infoBar) => new ListEditor(Lists, Operations, CatalogRules, infoBar);
+    public IListEditor BuildEditor(IInfoBarService infoBar) => Create<ListEditor>(new InfoBarEditorMessages(infoBar));
 
     /// <summary>
     /// Opens the same database a second time, as another computer would a shared one.
@@ -221,12 +297,39 @@ public sealed class TempApp : IDisposable
     public IListRepository OpenElsewhere() => new SqlListRepository(new SqliteDatabase(Location.DatabasePath));
 
     /// <summary>
+    /// Waits for the settings to change and to have been written. To be called before what changes them.
+    /// </summary>
+    /// <returns>A task that completes once the file holds the next change.</returns>
+    public Task NextSettingsChangeAsync()
+    {
+        TaskCompletionSource changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Settings.Changed += OnChanged;
+
+        return changed.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        void OnChanged(object? sender, EventArgs e)
+        {
+            Settings.Changed -= OnChanged;
+            changed.SetResult();
+        }
+    }
+
+    /// <summary>
     /// Makes the database impossible to open: a folder takes its place.
     /// </summary>
     public void BreakDatabase()
     {
         File.Delete(Location.DatabasePath);
         Directory.CreateDirectory(Location.DatabasePath);
+    }
+
+    /// <summary>
+    /// Makes the settings impossible to save: a folder takes the place of their file.
+    /// </summary>
+    public void BreakSettings()
+    {
+        File.Delete(Location.SettingsPath);
+        Directory.CreateDirectory(Location.SettingsPath);
     }
 
     /// <summary>
@@ -256,7 +359,7 @@ public sealed class TempApp : IDisposable
     public void Dispose()
     {
         Scheduler.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        ((IDisposable)Catalogs).Dispose();
+        _provider.Dispose();
 
         try
         {

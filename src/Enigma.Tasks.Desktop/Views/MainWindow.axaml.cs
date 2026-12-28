@@ -34,7 +34,7 @@ public partial class MainWindow : Window
 
     private static IReadOnlyList<string> PathsOf(DragEventArgs e)
         => e.DataTransfer.TryGetFiles() is { } files
-            ? [.. files.Select(file => file.TryGetLocalPath()).Where(path => !string.IsNullOrEmpty(path))!]
+            ? [.. files.Select(file => file.TryGetLocalPath()).OfType<string>().Where(path => path.Length > 0)]
             : [];
 
     private static void OnDragOver(object? sender, DragEventArgs e)

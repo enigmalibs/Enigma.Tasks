@@ -20,11 +20,18 @@ public sealed class ScriptedConnectionTester : IRemoteConnectionTester
     /// </summary>
     public List<string> Tried { get; } = [];
 
+    /// <summary>
+    /// Gets or sets what a test waits for before it answers.
+    /// </summary>
+    public Task Gate { get; set; } = Task.CompletedTask;
+
     /// <inheritdoc />
-    public Task<RemoteConnectionResult> TestAsync(string connectionString, CancellationToken cancellationToken = default)
+    public async Task<RemoteConnectionResult> TestAsync(string connectionString, CancellationToken cancellationToken = default)
     {
         Tried.Add(connectionString);
 
-        return Task.FromResult(Result);
+        await Gate.WaitAsync(cancellationToken);
+
+        return Result;
     }
 }

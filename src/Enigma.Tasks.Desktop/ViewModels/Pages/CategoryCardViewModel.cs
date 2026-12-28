@@ -1,8 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -44,12 +45,11 @@ public sealed class CategoryCardViewModel : ViewModelBase
         CheckAllCommand = new RelayCommand(() => _page.SetAllDone(this, done: true));
         UncheckAllCommand = new RelayCommand(() => _page.SetAllDone(this, done: false));
 
-        BeginDragCommand = new RelayCommand(() => _page.BeginDrag(this));
         BeginRenameCommand = new RelayCommand(BeginRename);
         CommitRenameCommand = new RelayCommand(CommitRename);
         CancelRenameCommand = new RelayCommand(CancelRename);
         AddItemCommand = new RelayCommand(AddItem);
-        DeleteCommand = new AsyncRelayCommand(() => _page.DeleteCategoryAsync(this));
+        DeleteCommand = new AsyncRelayCommand(token => _page.DeleteCategoryAsync(this, token));
         MoveUpCommand = new RelayCommand(() => _page.MoveCategory(this, -1), () => CanMoveUp);
         MoveDownCommand = new RelayCommand(() => _page.MoveCategory(this, 1), () => CanMoveDown);
 
@@ -223,9 +223,6 @@ public sealed class CategoryCardViewModel : ViewModelBase
     /// <summary>Gets the command that unticks everything in this category.</summary>
     public RelayCommand UncheckAllCommand { get; }
 
-    /// <summary>Gets the command that picks this card up for a reorder.</summary>
-    public RelayCommand BeginDragCommand { get; }
-
     /// <summary>Gets the command that starts renaming the category in place.</summary>
     public RelayCommand BeginRenameCommand { get; }
 
@@ -316,10 +313,13 @@ public sealed class CategoryCardViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Picks a row up, so the next pointer move decides where it lands.
+    /// Brings the rows in step with the category after its structure changed, keeping those still there.
     /// </summary>
-    /// <param name="row">The row being dragged.</param>
-    public void BeginDrag(ItemRowViewModel row) => _page.BeginDrag(row);
+    public void Sync()
+    {
+        Items.SyncWith(Category.Items, row => row.Item, item => new ItemRowViewModel(item, this), row => row.Refresh());
+        Refresh();
+    }
 
     /// <summary>
     /// Raises the property changes every indicator on the card depends on.

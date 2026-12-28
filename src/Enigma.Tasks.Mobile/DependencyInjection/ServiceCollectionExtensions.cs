@@ -1,87 +1,22 @@
+using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
-using Enigma.Tasks.Core.Backup;
-using Enigma.Tasks.Core.Identity;
-using Enigma.Tasks.Core.Operations;
-using Enigma.Tasks.Core.Security;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Storage.Legacy;
-using Enigma.Tasks.Core.Storage.Remote;
-using Enigma.Tasks.Core.Storage.Sql;
-using Enigma.Tasks.Core.Storage.Sqlite;
-using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Enigma.Tasks.Mobile.DependencyInjection;
 
 /// <summary>
-/// Registers the application's services, in two layers: the model and its storage, then the
-/// interface over them.
+/// Registers the phone's interface, over the model and its storage.
 /// </summary>
 public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        /// <summary>
-        /// Registers the model, the file format, the settings and the database the lists
-        /// and catalogs are in.
-        /// </summary>
-        /// <returns>The same collection.</returns>
-        public IServiceCollection AddTasksCore()
-        {
-            services.AddSingleton(AppPaths.Defaults());
-            services.AddSingleton<IListIdGenerator, ListIdGenerator>();
-            services.AddSingleton<ListOperations>();
-            services.AddSingleton<CatalogOperations>();
-            services.AddSingleton<ListJsonSerializer>();
-            services.AddSingleton<MarkdownListSerializer>();
-            services.AddSingleton<ListTextReader>();
-
-            // A phone follows its own light and dark setting until told otherwise.
-            services.AddSingleton<ISettingsService>(provider => new SettingsService(
-                provider.GetRequiredService<DataLocation>(),
-                new AppSettings { Theme = ThemePreference.System }));
-
-            services.AddSingleton(provider => new SqliteDatabase(provider.GetRequiredService<DataLocation>().DatabasePath));
-            services.AddSingleton<PostgresDatabase>();
-            services.AddKeyedSingleton<IListRepository>(
-                DatabaseKind.Local,
-                (provider, _) => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
-            services.AddKeyedSingleton<IListRepository>(
-                DatabaseKind.Remote,
-                (provider, _) => new SqlListRepository(provider.GetRequiredService<PostgresDatabase>()));
-            services.AddSingleton<IListRepository>(provider => new ActiveListRepository(
-                provider.GetRequiredService<ISettingsService>(),
-                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
-                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Remote)));
-            services.AddSingleton<ILegacyImporter, LegacyFileImporter>();
-
-            // The local repository, whichever is in use: an earlier version's files are this machine's.
-            services.AddSingleton<IWorkspaceInitializer>(provider => new WorkspaceInitializer(
-                provider.GetRequiredService<DataLocation>(),
-                provider.GetRequiredService<ISettingsService>(),
-                provider.GetRequiredService<ILegacyImporter>(),
-                provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),
-                provider.GetRequiredService<SqliteDatabase>()));
-
-            services.AddSingleton<IWorkspaceStore, WorkspaceStore>();
-            services.AddSingleton<ICatalogStore, CatalogStore>();
-            services.AddSingleton<IBackupService, BackupService>();
-            services.AddSingleton(provider => new SaveScheduler(provider.GetRequiredService<IWorkspaceStore>()));
-
-            services.AddSingleton<ISecretStore, NoSecretStore>();
-            services.AddSingleton<IRemoteConnectionTester, PostgresConnectionTester>();
-            services.AddSingleton<IRemoteDatabaseService, RemoteDatabaseService>();
-
-            return services;
-        }
-
         /// <summary>
         /// Registers the shell, its services, the pages and their ViewModels.
         /// </summary>
@@ -94,15 +29,16 @@ public static class ServiceCollectionExtensions
         /// </remarks>
         public IServiceCollection AddTasksMobile()
         {
-            services.AddSingleton<IActiveListService, ActiveListService>();
-            services.AddSingleton<ListCatalogActions>();
-            services.AddSingleton<IListActions>(provider => provider.GetRequiredService<ListCatalogActions>());
-            services.AddSingleton<IListCatalogActions>(provider => provider.GetRequiredService<ListCatalogActions>());
-            services.AddSingleton<IListEditor, ListEditor>();
-            services.AddSingleton<IActiveCatalogService, ActiveCatalogService>();
-            services.AddSingleton<IDatabaseSwitcher, DatabaseSwitcher>();
+            services.AddLogging();
+            services.AddSingleton<IFailureReporter, NotificationFailureReporter>();
+            services.AddSingleton<IEditorMessages, NotificationEditorMessages>();
+            services.AddSingleton<ISecretStore, NoSecretStore>();
+            services.AddSingleton<IListActions, ListActions>();
+            services.AddSingleton<IListCatalogActions, ListCatalogActions>();
+            services.AddSingleton<IOpenPages, TabPages>();
             services.AddSingleton<ICatalogActions, CatalogActions>();
-            services.AddSingleton<ICatalogEditor, CatalogEditor>();
+            services.AddSingleton<ListTools>();
+            services.AddSingleton<CatalogTools>();
             services.AddSingleton<IPickSession, PickSession>();
 
             services.AddSingleton<DialogService>();
@@ -119,6 +55,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ListsPageViewModel>();
             services.AddSingleton<ChecklistPageViewModel>();
             services.AddSingleton<SettingsPageViewModel>();
+            services.AddSingleton<DatabaseViewModel>();
             services.AddSingleton<BackupViewModel>();
             services.AddSingleton<CatalogsPageViewModel>();
             services.AddSingleton<CatalogPageViewModel>();
@@ -127,11 +64,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<RemoteDatabasePageViewModel>();
 
             services.AddTransient<ShellView>();
-            services.AddTransient<ListsPage>();
-            services.AddTransient<ChecklistPage>();
+            services.AddTransient<OverviewPage>();
+            services.AddTransient<ListPage>();
             services.AddTransient<SettingsPage>();
-            services.AddTransient<CatalogsPage>();
-            services.AddTransient<CatalogPage>();
             services.AddTransient<ChooseCatalogPage>();
             services.AddTransient<PickItemsPage>();
             services.AddTransient<RemoteDatabasePage>();

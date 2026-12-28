@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Navigation;
-using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -255,7 +254,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
     private static IEnumerable<string> Shown(Window window)
         => Bodies(window)
             .OrderBy(body => body.TranslatePoint(default, window)!.Value.Y)
-            .Select(body => ((ListCardViewModel)body.DataContext!).Name);
+            .Select(body => ((CardViewModel)body.DataContext!).Name);
 
     private static IEnumerable<Button> Bodies(Window window)
         => window.GetVisualDescendants()
@@ -263,12 +262,7 @@ public sealed class ReorderRenderTests(HeadlessAvaloniaFixture fixture)
             .Where(button => button.Classes.Contains("cardbody") && button.IsEffectivelyVisible);
 
     private static Button Body(Window window, string name)
-        => Bodies(window).Single(body => body.DataContext switch
-        {
-            ListCardViewModel list => list.Name == name,
-            CatalogCardViewModel catalog => catalog.Name == name,
-            _ => false,
-        });
+        => Bodies(window).Single(body => body.DataContext is CardViewModel card && card.Name == name);
 
     private static IEnumerable<Control> Containers(Window window) => Bodies(window).Select(body => body.ItemContainer);
 

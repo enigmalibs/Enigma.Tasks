@@ -6,7 +6,6 @@ using Enigma.Icons.Avalonia;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -63,12 +62,12 @@ public sealed class IconScaleTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             Control view = page switch
             {
                 nameof(ChecklistPageView) => provider.GetRequiredService<ChecklistPageView>(),
-                nameof(ListsPageView) => provider.GetRequiredService<ListsPageView>(),
+                nameof(OverviewPageView) => provider.GetRequiredService<OverviewPageView>(),
                 nameof(CatalogsPageView) => provider.GetRequiredService<CatalogsPageView>(),
                 _ => provider.GetRequiredService<SettingsPageView>(),
             };
@@ -120,22 +119,13 @@ public sealed class IconScaleTests
         { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 20, 20, 48] },
 
         // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
-        { nameof(ListsPageView), [16, 20, 20, 20, 20, 48] },
+        { nameof(OverviewPageView), [16, 20, 20, 20, 20, 48] },
 
-        // The "+" beside the New catalog label, the refresh and import commands and the empty-state glyph; then
-        // the editor beneath, which is the checklist page.
-        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
+        // The overview page, whose two commands that only lists have are hidden by a ViewModel that is not there;
+        // then the editor beneath, which is the checklist page.
+        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
 
         // The two that sit beside a label, for the backup; the settings cards' own icons are geometry.
         { nameof(SettingsPageView), [16, 16] },
     };
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider();
-    }
 }

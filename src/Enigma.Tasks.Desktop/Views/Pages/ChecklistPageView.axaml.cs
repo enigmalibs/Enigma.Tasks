@@ -23,7 +23,7 @@ public partial class ChecklistPageView : UserControl
     /// </summary>
     public ChecklistPageView() => InitializeComponent();
 
-    private ChecklistPageViewModel? Page => DataContext as ChecklistPageViewModel;
+    private ReorderDrag? Drag => (DataContext as ChecklistPageViewModel)?.Drag;
 
     /* ------------------------------------------------------------------ renaming */
 
@@ -73,7 +73,7 @@ public partial class ChecklistPageView : UserControl
     /// <param name="e">The press.</param>
     private void OnDragHandlePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Page is not { } page || (sender as Control)?.DataContext is not { } source)
+        if (Drag is not { } drag || (sender as Control)?.DataContext is not { } source)
         {
             return;
         }
@@ -81,11 +81,11 @@ public partial class ChecklistPageView : UserControl
         switch (source)
         {
             case ItemRowViewModel row:
-                page.BeginDrag(row);
+                drag.Begin(row);
                 break;
 
             case CategoryCardViewModel card:
-                page.BeginDrag(card);
+                drag.Begin(card);
                 break;
 
             default:
@@ -97,14 +97,14 @@ public partial class ChecklistPageView : UserControl
     }
 
     /// <summary>
-    /// Follows the pointer, telling the page which gap it is over.
+    /// Follows the pointer, telling the drag which gap it is over.
     /// </summary>
     /// <param name="e">The movement.</param>
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
 
-        if (Page is not { IsDragging: true } page || !ReferenceEquals(e.Pointer.Captured, this))
+        if (Drag is not { IsActive: true } drag || !ReferenceEquals(e.Pointer.Captured, this))
         {
             return;
         }
@@ -118,11 +118,11 @@ public partial class ChecklistPageView : UserControl
                 switch (control.DataContext)
                 {
                     case ItemRowViewModel row:
-                        page.DragOver(row, below);
+                        drag.Over(row, below);
                         return;
 
                     case CategoryCardViewModel card:
-                        page.DragOver(card, below);
+                        drag.Over(card, below);
                         return;
                 }
             }
@@ -137,9 +137,9 @@ public partial class ChecklistPageView : UserControl
     {
         base.OnPointerReleased(e);
 
-        if (Page is { IsDragging: true } page)
+        if (Drag is { IsActive: true } drag)
         {
-            page.Drop();
+            drag.Drop();
             e.Pointer.Capture(null);
         }
     }
@@ -152,7 +152,7 @@ public partial class ChecklistPageView : UserControl
     {
         base.OnPointerCaptureLost(e);
 
-        Page?.CancelDrag();
+        Drag?.Cancel();
     }
 
     /// <summary>
@@ -161,9 +161,9 @@ public partial class ChecklistPageView : UserControl
     /// <param name="e">The key.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && Page is { IsDragging: true } page)
+        if (e.Key == Key.Escape && Drag is { IsActive: true } drag)
         {
-            page.CancelDrag();
+            drag.Cancel();
             e.Handled = true;
         }
 

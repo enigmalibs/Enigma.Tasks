@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Services;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
@@ -13,6 +13,11 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </remarks>
 public interface IListEditorPage
 {
+    /// <summary>
+    /// Gets a value indicating whether the items can be ticked: those of a list, not those of a catalog.
+    /// </summary>
+    bool CanTick { get; }
+
     /// <summary>
     /// Gets whether the cards and rows show their editing controls.
     /// </summary>
@@ -32,8 +37,7 @@ public interface IListEditorPage
     /// Folds or unfolds a card, and remembers it.
     /// </summary>
     /// <param name="card">The card whose header was tapped.</param>
-    /// <returns>A task that completes once the choice is saved.</returns>
-    Task ToggleCollapsedAsync(CategoryCardViewModel card);
+    void ToggleCollapsed(CategoryCardViewModel card);
 
     /// <summary>
     /// Recounts the page's progress after an item was ticked or unticked.

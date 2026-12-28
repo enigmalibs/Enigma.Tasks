@@ -1,6 +1,4 @@
 using System;
-using System.Globalization;
-using System.Security.Cryptography;
 using System.Threading;
 using Android.Security.Keystore;
 using Enigma.Tasks.Core.Security;
@@ -45,7 +43,7 @@ public sealed class AndroidKeystoreProtector : ISecretProtector
 
             return iv is { Length: IvLength } && encrypted is not null
                 ? [.. iv, .. encrypted]
-                : throw new CryptographicException(Strings.KeystoreEncryptedNothing);
+                : throw new SecretStoreException(Strings.KeystoreEncryptedNothing);
         }
         catch (Java.Lang.Exception exception)
         {
@@ -88,14 +86,14 @@ public sealed class AndroidKeystoreProtector : ISecretProtector
     }
 
     private static Cipher GetCipher()
-        => Cipher.GetInstance(Transformation) ?? throw new CryptographicException(Strings.KeystoreNoCipher);
+        => Cipher.GetInstance(Transformation) ?? throw new SecretStoreException(Strings.KeystoreNoCipher);
 
-    private static CryptographicException Refused(Java.Lang.Exception exception)
-        => new(string.Format(CultureInfo.CurrentCulture, Strings.KeystoreRefused, exception.Message), exception);
+    private static SecretStoreException Refused(Java.Lang.Exception exception)
+        => new(Strings.KeystoreRefused, exception);
 
     private static IKey? FindKey()
     {
-        KeyStore store = KeyStore.GetInstance(Provider) ?? throw new CryptographicException(Strings.KeystoreMissing);
+        KeyStore store = KeyStore.GetInstance(Provider) ?? throw new SecretStoreException(Strings.KeystoreMissing);
         store.Load(null);
 
         return store.GetKey(Alias, null);
@@ -120,9 +118,9 @@ public sealed class AndroidKeystoreProtector : ISecretProtector
             .Build();
 
         KeyGenerator generator = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, Provider)
-            ?? throw new CryptographicException(Strings.KeystoreNoKeyGenerator);
+            ?? throw new SecretStoreException(Strings.KeystoreNoKeyGenerator);
         generator.Init(parameters);
 
-        return generator.GenerateKey() ?? throw new CryptographicException(Strings.KeystoreNoKey);
+        return generator.GenerateKey() ?? throw new SecretStoreException(Strings.KeystoreNoKey);
     }
 }

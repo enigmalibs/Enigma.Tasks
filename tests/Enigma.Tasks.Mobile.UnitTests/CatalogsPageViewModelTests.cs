@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -55,8 +56,8 @@ public sealed class CatalogsPageViewModelTests
 
         Assert.False(page.IsEmpty);
         Assert.Equal(["Holidays", "Picnic"], page.Cards.Select(card => card.Name));
-        Assert.Equal("3 items", page.Cards[0].ItemCountText);
-        Assert.Equal("1 item", page.Cards[1].ItemCountText);
+        Assert.Equal("3 items", page.Cards[0].DetailText);
+        Assert.Equal("1 item", page.Cards[1].DetailText);
         Assert.Equal("Actions for Holidays", page.Cards[0].ActionsLabel);
     }
 
@@ -70,7 +71,7 @@ public sealed class CatalogsPageViewModelTests
 
         editor.AddItem(app.Get<IActiveCatalogService>().Current!.List.Categories[0], "Tickets");
 
-        Assert.Equal("4 items", page.Cards[0].ItemCountText);
+        Assert.Equal("4 items", page.Cards[0].DetailText);
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public sealed class CatalogsPageViewModelTests
         CatalogsPageViewModel page = app.Get<CatalogsPageViewModel>();
         DialogService dialog = app.Get<DialogService>();
 
-        Task running = page.NewCatalogCommand.ExecuteAsync(null);
+        Task running = page.NewCommand.ExecuteAsync(null);
         Assert.True(dialog.IsPrompt);
         Assert.Equal("New catalog", dialog.Title);
         dialog.InputText = "Vacances";
@@ -114,7 +115,7 @@ public sealed class CatalogsPageViewModelTests
         CatalogsPageViewModel page = app.Get<CatalogsPageViewModel>();
         DialogService dialog = app.Get<DialogService>();
 
-        Task running = page.NewCatalogCommand.ExecuteAsync(null);
+        Task running = page.NewCommand.ExecuteAsync(null);
         dialog.CancelCommand.Execute(null);
         await running;
 
@@ -235,9 +236,9 @@ public sealed class CatalogsPageViewModelTests
 
         await page.ImportCommand.ExecuteAsync(null);
 
-        CatalogCardViewModel card = Assert.Single(page.Cards);
+        CardViewModel card = Assert.Single(page.Cards);
         Assert.Equal("Liste Judith", card.Name);
-        Assert.Equal("94 items", card.ItemCountText);
+        Assert.Equal("94 items", card.DetailText);
         Assert.Equal(new ListProgress(0, 94), ListProgress.Of(card.Entry.List));
         Assert.Equal(new ListProgress(0, 94), ListProgress.Of((await app.StoredAsync(ListKind.Catalog, card.Entry.Id))!));
         Assert.Empty(app.Get<IActiveListService>().Entries);
@@ -284,7 +285,7 @@ public sealed class CatalogsPageViewModelTests
         (TempApp anna, TempApp bob) = await StartSharedAsync();
         using TempApp annaScope = anna;
         using TempApp bobScope = bob;
-        CatalogCardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
+        CardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
         DialogService dialog = anna.Get<DialogService>();
         Assert.Equal((true, false, "", false, "Delete"), Sharing(card));
 
@@ -312,7 +313,7 @@ public sealed class CatalogsPageViewModelTests
         (TempApp anna, TempApp bob) = await StartSharedAsync();
         using TempApp annaScope = anna;
         using TempApp bobScope = bob;
-        CatalogCardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
+        CardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
 
         await ShareAsync(anna, card, "Ana");
         Assert.StartsWith("Nobody called \"Ana\" uses this database yet.", anna.Get<NotificationService>().Message, StringComparison.Ordinal);
@@ -330,7 +331,7 @@ public sealed class CatalogsPageViewModelTests
         (TempApp anna, TempApp bob) = await StartSharedAsync();
         using TempApp annaScope = anna;
         using TempApp bobScope = bob;
-        CatalogCardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
+        CardViewModel card = Assert.Single(anna.Get<CatalogsPageViewModel>().Cards);
         DialogService dialog = anna.Get<DialogService>();
         await ShareAsync(anna, card, "Bob");
 
@@ -390,7 +391,7 @@ public sealed class CatalogsPageViewModelTests
         return (anna, bob);
     }
 
-    private static Task ShareAsync(TempApp app, CatalogCardViewModel card, string name)
+    private static Task ShareAsync(TempApp app, CardViewModel card, string name)
     {
         DialogService dialog = app.Get<DialogService>();
         Task running = card.ShareCommand.ExecuteAsync(null);
@@ -400,7 +401,7 @@ public sealed class CatalogsPageViewModelTests
         return running;
     }
 
-    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CatalogCardViewModel card)
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CardViewModel card)
         => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
 
     internal static async Task<CatalogsPageViewModel> LoadAsync(TempApp app, params string[] catalogs)

@@ -1,17 +1,19 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -26,31 +28,41 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </remarks>
 public sealed class DatabaseViewModel : ViewModelBase
 {
-    private readonly IRemoteDatabaseService _remote;
+    private readonly ConnectionEditor _connection;
     private readonly IDatabaseSwitcher _switcher;
     private readonly IInfoBarService _infoBar;
     private readonly IContentDialogService _dialogs;
+    private readonly BackgroundTasks _background;
+    private readonly ILogger<DatabaseViewModel> _logger;
     private bool _isRewriting;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="remote">The connection.</param>
+    /// <param name="connection">The connection.</param>
     /// <param name="switcher">Says which database is in use, and changes it.</param>
     /// <param name="infoBar">Where an outcome is reported.</param>
     /// <param name="dialogs">Asks before the connection is removed.</param>
+    /// <param name="background">Watches what is not waited for.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public DatabaseViewModel(
-        IRemoteDatabaseService remote,
+        ConnectionEditor connection,
         IDatabaseSwitcher switcher,
         IInfoBarService infoBar,
-        IContentDialogService dialogs)
+        IContentDialogService dialogs,
+        BackgroundTasks background,
+        ILogger<DatabaseViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(remote);
+        ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(infoBar);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(background);
+        ArgumentNullException.ThrowIfNull(logger);
 
-        _remote = remote;
+        _connection = connection;
+        _logger = logger;
+        _background = background;
         _switcher = switcher;
         _infoBar = infoBar;
         _dialogs = dialogs;
@@ -60,7 +72,7 @@ public sealed class DatabaseViewModel : ViewModelBase
         RemoveCommand = new AsyncRelayCommand(OnRemoveAsync, () => IsNotBusy && IsConfigured);
 
         UseRemote = IsRemoteInUse;
-        Show(remote.Current ?? new RemoteDatabaseSettings());
+        Show(connection.Current ?? new RemoteDatabaseSettings());
     }
 
     /// <summary>
@@ -75,6 +87,7 @@ public sealed class DatabaseViewModel : ViewModelBase
             if (SetProperty(ref field, value) && value != IsRemoteInUse)
             {
                 LastSwitch = SwitchAsync(value ? DatabaseKind.Remote : DatabaseKind.Local);
+                _background.Watch(LastSwitch);
             }
         }
     }
@@ -122,12 +135,12 @@ public sealed class DatabaseViewModel : ViewModelBase
     /// <summary>
     /// Gets a value indicating whether a connection is saved.
     /// </summary>
-    public bool IsConfigured => _remote.Current is not null;
+    public bool IsConfigured => _connection.Current is not null;
 
     /// <summary>
     /// Gets what is saved, in a sentence.
     /// </summary>
-    public string StatusText => _remote.Current is { } saved
+    public string StatusText => _connection.Current is { } saved
         ? Messages.RemoteSaved(saved.Username, saved.Host, saved.Database) + " " +
             (saved.PasswordSaved ? Strings.RemotePasswordKept : Strings.RemotePasswordNotKept)
         : Strings.RemoteNotSetUp;
@@ -136,7 +149,7 @@ public sealed class DatabaseViewModel : ViewModelBase
     /// Gets what the empty password box says.
     /// </summary>
     public string PasswordPlaceholder
-        => _remote.Current is { PasswordSaved: true } ? Strings.RemotePasswordKeep : string.Empty;
+        => _connection.Current is { PasswordSaved: true } ? Strings.RemotePasswordKeep : string.Empty;
 
     /// <summary>Gets the command that tries the connection out, saving nothing.</summary>
     public AsyncRelayCommand TestCommand { get; }
@@ -157,7 +170,7 @@ public sealed class DatabaseViewModel : ViewModelBase
     public void ForgetTypedSecrets()
     {
         Password = string.Empty;
-        Show(_remote.Current ?? new RemoteDatabaseSettings());
+        Show(_connection.Current ?? new RemoteDatabaseSettings());
     }
 
     /// <inheritdoc />
@@ -199,12 +212,16 @@ public sealed class DatabaseViewModel : ViewModelBase
                 return;
             }
 
-            RemoteConnectionResult result = await _remote.TestAsync(import.Settings, Password, cancellationToken);
+            RemoteConnectionResult result = await _connection.TestAsync(import.Settings, Password, cancellationToken);
 
             Report(
                 Strings.RemoteTestTitle,
                 result.Message,
                 result.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The page was left before the server answered: there is nobody left to tell.
         }
         finally
         {
@@ -230,14 +247,8 @@ public sealed class DatabaseViewModel : ViewModelBase
                 return;
             }
 
-            // What was typed so far belongs to the database that is about to be replaced.
-            if (IsRemoteInUse)
-            {
-                await _switcher.FlushAsync(cancellationToken);
-            }
-
             RemoteDatabaseSettings typed = import.Settings with { ProfileName = ProfileName.Trim() };
-            RemoteSaveResult result = await _remote.SaveAsync(typed, Password, cancellationToken);
+            RemoteSaveResult result = await _connection.SaveAsync(typed, Password, cancellationToken);
 
             if (!result.Saved)
             {
@@ -253,20 +264,20 @@ public sealed class DatabaseViewModel : ViewModelBase
 
             string outcome = result.Message ?? StatusText;
             string? warning = Messages.RemoteImported(import);
-            string? unread = IsRemoteInUse ? await _switcher.ReloadAsync(cancellationToken) : null;
 
             // One report: the info bar shows the last one only.
             Report(
                 Strings.RemoteSavedTitle,
-                string.Join(' ', new[] { outcome, warning, unread }.Where(sentence => sentence is not null)),
-                unread is not null
+                string.Join(' ', new[] { outcome, warning, result.Unread }.Where(sentence => sentence is not null)),
+                result.Unread is not null
                     ? InfoBarSeverity.Error
                     : result.PasswordRemembered && warning is null ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             // The settings file could not be written.
-            Report(Strings.RemoteFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _logger.LogFailure(exception, "Saving the remote connection");
+            Report(Strings.RemoteFailedTitle, exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {
@@ -291,28 +302,19 @@ public sealed class DatabaseViewModel : ViewModelBase
 
         try
         {
-            if (IsRemoteInUse)
-            {
-                await _switcher.FlushAsync(cancellationToken);
-            }
-
-            await _remote.RemoveAsync(cancellationToken);
+            await _connection.RemoveAsync(cancellationToken);
             Clear();
-
-            if (IsRemoteInUse)
-            {
-                // It fails, for want of a connection, and leaves no lists: that is what was asked for.
-                await _switcher.ReloadAsync(cancellationToken);
-            }
         }
         catch (SecretStoreException exception)
         {
             // The connection stays, so that Remove can be tried again.
-            Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Message), InfoBarSeverity.Error);
+            _logger.LogFailure(exception, "Removing the kept password");
+            Report(Strings.DatabaseHeader, Messages.RemoteNotRemoved(exception.Explanation), InfoBarSeverity.Error);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(Strings.DatabaseHeader, exception.Message, InfoBarSeverity.Error);
+            _logger.LogFailure(exception, "Removing the remote connection");
+            Report(Strings.DatabaseHeader, exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {
@@ -395,10 +397,5 @@ public sealed class DatabaseViewModel : ViewModelBase
     /// busy until then.
     /// </summary>
     private void Report(string title, string message, InfoBarSeverity severity)
-        => _ = _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
+        => _infoBar.Announce(title, message, severity);
 }

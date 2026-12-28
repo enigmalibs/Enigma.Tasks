@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
 using Microsoft.Data.Sqlite;
 
@@ -146,6 +147,10 @@ public sealed class SqliteDatabase : IListDatabase
     public string UserName { get; }
 
     /// <inheritdoc />
+    /// <remarks>Nothing: asking a file who somebody is costs no round trip.</remarks>
+    public object? UserScope => null;
+
+    /// <inheritdoc />
     public Task<T> UseAsync<T>(
         Func<DbConnection, CancellationToken, Task<T>> work,
         CancellationToken cancellationToken = default)
@@ -268,10 +273,10 @@ public sealed class SqliteDatabase : IListDatabase
                 }
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
             throw new ListStorageException(
-                CoreText.DatabaseNotSetAside(Path, exception.Message),
+                CoreText.DatabaseNotSetAside(Path, exception.Explanation),
                 exception);
         }
     }
@@ -302,6 +307,15 @@ public sealed class SqliteDatabase : IListDatabase
         {
             SQLitePCL.raw.SQLITE_NOTADB => CoreText.NotADatabase(Path),
             SQLitePCL.raw.SQLITE_BUSY or SQLitePCL.raw.SQLITE_LOCKED => CoreText.DatabaseBusy(Path),
-            _ => CoreText.DatabaseUnusable(Path, exception.Message),
+            _ => CoreText.DatabaseUnusable(Path, Explain(exception.SqliteErrorCode)),
         };
+
+    private static string Explain(int code) => code switch
+    {
+        SQLitePCL.raw.SQLITE_FULL => CoreText.DiskFull,
+        SQLitePCL.raw.SQLITE_PERM or SQLitePCL.raw.SQLITE_READONLY => CoreText.NoAccess,
+        SQLitePCL.raw.SQLITE_IOERR or SQLitePCL.raw.SQLITE_CANTOPEN => CoreText.NotReadOrWritten,
+        SQLitePCL.raw.SQLITE_CORRUPT => CoreText.FileDamaged,
+        _ => CoreText.SqliteError(code),
+    };
 }

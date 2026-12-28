@@ -8,15 +8,16 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Workspace;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -42,7 +43,7 @@ public sealed class CatalogsPageViewModelTests
         {
             Assert.True(context.Page.IsEmpty);
 
-            await context.Page.NewCatalogCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
 
             WorkspaceEntry entry = Assert.Single(context.App.Catalogs.Entries);
             Assert.Equal("New catalog", (await context.App.StoredAsync(entry.Id, ListKind.Catalog))?.Name);
@@ -59,7 +60,7 @@ public sealed class CatalogsPageViewModelTests
     {
         Run(async context =>
         {
-            CatalogCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
 
             Assert.Equal("Liste Judith", card.Name);
             Assert.Equal("8 categories · 94 items", card.Composition);
@@ -100,7 +101,7 @@ public sealed class CatalogsPageViewModelTests
     {
         Run(async context =>
         {
-            await context.Page.NewCatalogCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
             CatalogEditorViewModel editor = context.Page.Editor;
             string id = context.App.Catalogs.Current!.Id;
 
@@ -126,9 +127,10 @@ public sealed class CatalogsPageViewModelTests
             Assert.Equal("Papers", Assert.Single(stored.Categories).Name);
             Assert.Equal(["Tickets", "Passport"], stored.Categories[0].Items.Select(item => item.Text));
 
+            editor.BackCommand.Execute(null);
             await context.App.Catalogs.ReloadAsync();
             Assert.True(context.Page.IsBrowsing);
-            await Assert.Single(context.Page.Cards).OpenCommand.ExecuteAsync(null);
+            Assert.Single(context.Page.Cards).OpenCommand.Execute(null);
             Assert.True(Assert.Single(editor.Categories).IsCollapsed);
         });
     }
@@ -140,11 +142,11 @@ public sealed class CatalogsPageViewModelTests
         {
             WorkspaceEntry list = await context.App.Store.CreateAsync("Rome");
             context.App.Lists.Track(list);
-            await context.App.Lists.OpenAsync(list);
-            await context.Page.NewCatalogCommand.ExecuteAsync(null);
+            context.App.Lists.Open(list);
+            await context.Page.NewCommand.ExecuteAsync(null);
 
             Assert.True(context.Page.Editor.CanGoBack);
-            await context.Page.Editor.BackCommand.ExecuteAsync(null);
+            context.Page.Editor.BackCommand.Execute(null);
 
             Assert.True(context.Page.IsBrowsing);
             Assert.Single(context.Page.Cards);
@@ -159,7 +161,7 @@ public sealed class CatalogsPageViewModelTests
         Run(async context =>
         {
             await ImportJudithAsync(context);
-            await context.Page.Editor.BackCommand.ExecuteAsync(null);
+            context.Page.Editor.BackCommand.Execute(null);
 
             context.Dialogs.Respond = dialog =>
             {
@@ -192,7 +194,7 @@ public sealed class CatalogsPageViewModelTests
     {
         Run(async context =>
         {
-            CatalogCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             string path = Path.Combine(context.App.Root, "out.json");
             context.Picker.SavePath = path;
 
@@ -245,7 +247,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, bob) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
             List<string?> changed = [];
             card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -254,8 +256,8 @@ public sealed class CatalogsPageViewModelTests
 
             Assert.Equal("Share \"Holidays\" with — type their name", anna.Dialogs.Last?.Title);
             Assert.Equal((true, true, "Shared with Bob", true, "Delete…"), Sharing(card));
-            Assert.Contains(nameof(CatalogCardViewModel.HasSharingText), changed);
-            Assert.Contains(nameof(CatalogCardViewModel.CanStopSharing), changed);
+            Assert.Contains(nameof(CardViewModel.HasSharingText), changed);
+            Assert.Contains(nameof(CardViewModel.CanStopSharing), changed);
             AssertReported(anna, InfoBarSeverity.Success, "\"Holidays\" is now shared with Bob.");
 
             Assert.Empty(bob.Page.Cards);
@@ -270,7 +272,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
 
             await ShareAsync(anna, card, "Ana");
 
@@ -286,7 +288,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
 
             await ShareAsync(anna, card, typed);
 
@@ -300,7 +302,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             anna.App.RemoteRepository.Failure = "The server could not be reached.";
 
             await ShareAsync(anna, card, "Bob");
@@ -315,7 +317,7 @@ public sealed class CatalogsPageViewModelTests
     {
         RunShared(async (anna, bob) =>
         {
-            CatalogCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             await ShareAsync(anna, card, "Bob");
 
             anna.Dialogs.Respond = _ => DialogResult.None;
@@ -369,7 +371,7 @@ public sealed class CatalogsPageViewModelTests
         {
             await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
             await bob.Page.RefreshCommand.ExecuteAsync(null);
-            await Assert.Single(bob.Page.Cards).OpenCommand.ExecuteAsync(null);
+            Assert.Single(bob.Page.Cards).OpenCommand.Execute(null);
             Assert.True(bob.Page.IsOpen);
 
             anna.Dialogs.Respond = _ => DialogResult.Primary;
@@ -410,6 +412,10 @@ public sealed class CatalogsPageViewModelTests
             Button refresh = Button(Strings.Refresh);
             Assert.True(refresh.IsEffectivelyVisible);
             Assert.Same(page.RefreshCommand, refresh.Command);
+
+            // The view is the lists page's: what only makes sense there is hidden here.
+            Assert.False(Button(Strings.PasteList).IsVisible);
+            Assert.False(Button(Strings.NewListFromCatalog).IsVisible);
             TextBlock? caption = window.GetVisualDescendants()
                 .OfType<TextBlock>()
                 .SingleOrDefault(text => text.IsEffectivelyVisible && text.Text?.StartsWith("Shared", StringComparison.Ordinal) == true);
@@ -434,7 +440,7 @@ public sealed class CatalogsPageViewModelTests
             .Single(button => AutomationProperties.GetName(button) == name);
     }
 
-    private static System.Threading.Tasks.Task ShareAsync(PageContext context, CatalogCardViewModel card, string? name)
+    private static System.Threading.Tasks.Task ShareAsync(PageContext context, CardViewModel card, string? name)
     {
         context.Dialogs.Respond = dialog =>
         {
@@ -446,7 +452,7 @@ public sealed class CatalogsPageViewModelTests
         return card.ShareCommand.ExecuteAsync(null);
     }
 
-    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CatalogCardViewModel card)
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CardViewModel card)
         => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
 
     private static void AssertReported(PageContext context, InfoBarSeverity severity, string message)
@@ -455,7 +461,7 @@ public sealed class CatalogsPageViewModelTests
         Assert.Equal((severity, message), (shown.Severity, shown.Message));
     }
 
-    private static async System.Threading.Tasks.Task<CatalogCardViewModel> ImportJudithAsync(PageContext context)
+    private static async System.Threading.Tasks.Task<CardViewModel> ImportJudithAsync(PageContext context)
     {
         context.Picker.OpenPath = TestLists.JudithJsonPath;
         await context.Page.ImportFileCommand.ExecuteAsync(null);
@@ -494,14 +500,12 @@ public sealed class CatalogsPageViewModelTests
         public PageContext(TempApp? app = null)
         {
             App = app ?? new TempApp();
-            ICatalogActions actions = App.BuildCatalogActions(Picker, InfoBar);
-            CatalogEditor editor = new(App.Catalogs, App.Operations, App.CatalogRules, InfoBar);
+            CatalogTools tools = App.BuildCatalogTools(Picker, InfoBar);
             Page = new CatalogsPageViewModel(
-                App.Catalogs,
-                actions,
+                tools,
                 Dialogs,
-                new CatalogEditorViewModel(App.Catalogs, App.Settings, editor, Dialogs, actions),
-                new PickSession(Shell));
+                App.Create<CatalogEditorViewModel>(tools, Dialogs),
+                App.Create<PickSession>(Shell));
         }
 
         public TempApp App { get; }

@@ -20,6 +20,11 @@ public sealed class BreakableListRepository(IListRepository inner) : IListReposi
     public string? Failure { get; set; }
 
     /// <summary>
+    /// Gets or sets what every call throws instead, for a failure that no caller expects.
+    /// </summary>
+    public Exception? Bug { get; set; }
+
+    /// <summary>
     /// Gets or sets a kind of list that cannot be added, while everything else is answered.
     /// </summary>
     public ListKind? RefusedKind { get; set; }
@@ -32,7 +37,7 @@ public sealed class BreakableListRepository(IListRepository inner) : IListReposi
     /// <inheritdoc />
     public async Task<IReadOnlyList<StoredList>> GetAllAsync(ListKind kind, CancellationToken cancellationToken = default)
     {
-        await ReadGate.ConfigureAwait(false);
+        await ReadGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         return await Answering().GetAllAsync(kind, cancellationToken).ConfigureAwait(false);
     }
@@ -64,5 +69,6 @@ public sealed class BreakableListRepository(IListRepository inner) : IListReposi
     public async Task<bool> StopSharingAsync(string id, CancellationToken cancellationToken = default)
         => await Answering().StopSharingAsync(id, cancellationToken).ConfigureAwait(false);
 
-    private IListRepository Answering() => Failure is null ? inner : throw new ListStorageException(Failure);
+    private IListRepository Answering()
+        => Bug is not null ? throw Bug : Failure is null ? inner : throw new ListStorageException(Failure);
 }

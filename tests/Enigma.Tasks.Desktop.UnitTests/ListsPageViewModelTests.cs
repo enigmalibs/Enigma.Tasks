@@ -2,18 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Core.Storage;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -43,9 +44,9 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            await context.Page.NewListCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
 
-            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            CardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("New list", card.Name);
             Assert.Equal("New list", (await context.App.StoredAsync(card.Entry.Id))?.Name);
             Assert.True(card.IsOpen);
@@ -61,12 +62,14 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            await context.Page.NewListCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
             await context.App.OpenElsewhere().InsertAsync("theirs", ListKind.List, new TaskList("Theirs"));
+            CardViewModel mine = Assert.Single(context.Page.Cards);
 
             await context.Page.RefreshCommand.ExecuteAsync(null);
 
             Assert.Equal(["New list", "Theirs"], context.Page.Cards.Select(card => card.Name));
+            Assert.Same(mine, context.Page.Cards[0]);
             Assert.Empty(context.InfoBar.Shown);
         });
     }
@@ -76,13 +79,42 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            await context.Page.NewListCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
             context.App.BreakDatabase();
 
             await context.Page.RefreshCommand.ExecuteAsync(null);
 
             Assert.Equal("New list", Assert.Single(context.Page.Cards).Name);
             Assert.Equal("Your lists could not be read", Assert.Single(context.InfoBar.Shown).Title);
+        });
+    }
+
+    /// <summary>
+    /// The server is still answering when another page is shown. A box ticked just before is saved all the same.
+    /// </summary>
+    [Fact]
+    public void LeavingThePage_StopsARefresh_ThatChangesNothingAndSaysNothing()
+    {
+        Run(async context =>
+        {
+            await context.App.Server.InsertAsync("there", ListKind.List, new TaskList("There"));
+            await context.App.Switcher.UseAsync(DatabaseKind.Remote);
+            WorkspaceEntry entry = Assert.Single(context.App.Lists.Entries);
+            await context.App.Server.InsertAsync("later", ListKind.List, new TaskList("Later"));
+            context.App.RemoteRepository.ReadGate = new TaskCompletionSource().Task;
+            entry.List.Name = "Changed";
+            context.App.Scheduler.Schedule(entry);
+
+            Task refresh = context.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.False(refresh.IsCompleted);
+            Assert.True(await context.Page.OnDisappearingAsync());
+            await refresh;
+
+            Assert.Same(entry, Assert.Single(context.Page.Cards).Entry);
+            Assert.Empty(context.InfoBar.Shown);
+            Assert.Empty(context.App.Log.Entries);
+            await context.App.Lists.FlushAsync();
+            Assert.Equal(["Changed", "Later"], (await context.App.Server.GetAllAsync(ListKind.List)).Select(stored => stored.List.Name).Order());
         });
     }
 
@@ -98,7 +130,7 @@ public sealed class ListsPageViewModelTests
 
             await context.Page.ImportFileCommand.ExecuteAsync(null);
 
-            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            CardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("Liste Judith", card.Name);
             Assert.Equal("8 categories · 94 items", card.Composition);
             Assert.Equal("80 / 94", card.ProgressText);
@@ -113,6 +145,44 @@ public sealed class ListsPageViewModelTests
         });
     }
 
+    /// <summary>
+    /// The info bar stays open until the user closes it, which may be never.
+    /// </summary>
+    [Fact]
+    public void Commands_AreOver_WhileTheirReportIsStillOpen()
+    {
+        Run(async context =>
+        {
+            CardViewModel card = await ImportJudithAsync(context);
+            Assert.Equal([ShellPage.Checklist], context.Shell.Visited);
+
+            context.Dialogs.Respond = dialog =>
+            {
+                DialogContent.Find<TextBox>(dialog)!.Text = "# Pasted\n\n- [ ] One";
+
+                return DialogResult.Primary;
+            };
+            await context.Page.PasteListCommand.ExecuteAsync(null);
+            Assert.Equal([ShellPage.Checklist, ShellPage.Checklist], context.Shell.Visited);
+
+            await card.DuplicateCommand.ExecuteAsync(null);
+            context.Picker.SavePath = Path.Combine(context.App.Root, "out.json");
+            await card.ExportJsonCommand.ExecuteAsync(null);
+            context.App.BreakDatabase();
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.False(context.InfoBar.Closed.IsCompleted);
+            Assert.Equal(5, context.InfoBar.Shown.Count);
+            Assert.All(
+                [
+                    context.Page.ImportFileCommand, context.Page.PasteListCommand, card.DuplicateCommand,
+                    card.ExportJsonCommand, context.Page.RefreshCommand,
+                ],
+                command => Assert.True(command.CanExecute(null)),
+                throwIfEmpty: true);
+        });
+    }
+
     [Fact]
     public void ImportFile_ReadsAMarkdownListToo()
     {
@@ -122,7 +192,7 @@ public sealed class ListsPageViewModelTests
 
             await context.Page.ImportFileCommand.ExecuteAsync(null);
 
-            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            CardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("Liste Judith", card.Name);
             Assert.Equal("0 / 87", card.ProgressText);
         });
@@ -173,7 +243,7 @@ public sealed class ListsPageViewModelTests
 
             await context.Page.PasteListCommand.ExecuteAsync(null);
 
-            ListCardViewModel card = Assert.Single(context.Page.Cards);
+            CardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("Collée", card.Name);
             Assert.Equal("1 / 2", card.ProgressText);
             Assert.Equal(ShellPage.Checklist, context.Shell.Current);
@@ -200,7 +270,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             string destination = Path.Combine(context.App.Root, "..", "export", "copie.json");
             context.Picker.SavePath = destination;
 
@@ -217,7 +287,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             string destination = Path.Combine(context.App.Root, "..", "export", "copie.md");
             context.Picker.SavePath = destination;
 
@@ -237,7 +307,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             context.Picker.SavePath = null;
             int before = context.InfoBar.Shown.Count;
 
@@ -254,12 +324,12 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
 
             await card.DuplicateCommand.ExecuteAsync(null);
 
             Assert.Equal(2, context.Page.Cards.Count);
-            ListCardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copy)", StringComparison.Ordinal));
+            CardViewModel copy = context.Page.Cards.Single(other => other.Name.EndsWith("(copy)", StringComparison.Ordinal));
             Assert.NotNull(await context.App.StoredAsync(copy.Entry.Id));
             Assert.NotNull(await context.App.StoredAsync(card.Entry.Id));
             Assert.NotEqual(card.Entry.List.Categories[0].Id, copy.Entry.List.Categories[0].Id);
@@ -271,7 +341,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             context.Dialogs.Respond = dialog =>
             {
                 TextBox box = Assert.IsType<TextBox>(DialogContent.Find<TextBox>(dialog));
@@ -293,7 +363,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             context.Dialogs.Respond = _ => DialogResult.None;
 
             await card.RenameCommand.ExecuteAsync(null);
@@ -309,7 +379,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             string? asked = null;
 
             context.Dialogs.Respond = dialog =>
@@ -333,7 +403,7 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             context.Dialogs.Respond = _ => DialogResult.Primary;
 
             await card.DeleteCommand.ExecuteAsync(null);
@@ -352,7 +422,7 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, bob) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             Assert.Equal((true, false, "", false, "Delete…"), Sharing(card));
 
             await ShareAsync(anna, card, " bob ");
@@ -374,17 +444,15 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             List<string?> changed = [];
             card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-            System.Threading.Tasks.TaskCompletionSource closed = new();
-            anna.InfoBar.Closed = closed.Task;
 
             await ShareAsync(anna, card, "Bob");
 
-            Assert.Contains(nameof(ListCardViewModel.SharingText), changed);
-            Assert.Contains(nameof(ListCardViewModel.CanStopSharing), changed);
-            closed.SetResult();
+            Assert.Contains(nameof(CardViewModel.SharingText), changed);
+            Assert.Contains(nameof(CardViewModel.CanStopSharing), changed);
+            Assert.False(anna.InfoBar.Closed.IsCompleted);
         });
     }
 
@@ -395,7 +463,7 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
 
             await ShareAsync(anna, card, name);
 
@@ -409,7 +477,7 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             await ShareAsync(anna, card, "Bob");
 
             await ShareAsync(anna, card, "BOB");
@@ -429,7 +497,7 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
 
             await ShareAsync(anna, card, typed);
 
@@ -457,7 +525,7 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, _) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             anna.App.RemoteRepository.Failure = "The server could not be reached.";
 
             await ShareAsync(anna, card, "Bob");
@@ -472,7 +540,7 @@ public sealed class ListsPageViewModelTests
     {
         RunShared(async (anna, bob) =>
         {
-            ListCardViewModel card = Assert.Single(anna.Page.Cards);
+            CardViewModel card = Assert.Single(anna.Page.Cards);
             await ShareAsync(anna, card, "Bob");
 
             anna.Dialogs.Respond = _ => DialogResult.None;
@@ -498,7 +566,7 @@ public sealed class ListsPageViewModelTests
         {
             await ShareAsync(anna, Assert.Single(anna.Page.Cards), "Bob");
             await bob.Page.RefreshCommand.ExecuteAsync(null);
-            ListCardViewModel card = Assert.Single(bob.Page.Cards);
+            CardViewModel card = Assert.Single(bob.Page.Cards);
             bob.Dialogs.Respond = _ => DialogResult.Primary;
 
             await card.DeleteCommand.ExecuteAsync(null);
@@ -524,10 +592,10 @@ public sealed class ListsPageViewModelTests
     {
         Run(async context =>
         {
-            ListCardViewModel card = await ImportJudithAsync(context);
+            CardViewModel card = await ImportJudithAsync(context);
             string? before = await StoredJsonAsync(context, card);
 
-            await card.SaveAsCatalogCommand.ExecuteAsync(null);
+            await Assert.IsType<ListCardViewModel>(card).SaveAsCatalogCommand.ExecuteAsync(null);
 
             WorkspaceEntry catalog = Assert.Single(context.App.Catalogs.Entries);
             TaskList stored = (await context.App.StoredAsync(catalog.Id, ListKind.Catalog))!;
@@ -549,10 +617,10 @@ public sealed class ListsPageViewModelTests
         {
             context.Picker.OpenPath = TestLists.JudithJsonPath;
             await context.Page.ImportFileCommand.ExecuteAsync(null);
-            await context.Page.NewListCommand.ExecuteAsync(null);
+            await context.Page.NewCommand.ExecuteAsync(null);
 
-            ListCardViewModel judith = context.Page.Cards.Single(card => card.Name == "Liste Judith");
-            await judith.OpenCommand.ExecuteAsync(null);
+            CardViewModel judith = context.Page.Cards.Single(card => card.Name == "Liste Judith");
+            judith.OpenCommand.Execute(null);
 
             Assert.True(judith.IsOpen);
             Assert.False(context.Page.Cards.Single(card => card.Name == "New list").IsOpen);
@@ -560,10 +628,10 @@ public sealed class ListsPageViewModelTests
         });
     }
 
-    private static async System.Threading.Tasks.Task<string?> StoredJsonAsync(PageContext context, ListCardViewModel card)
+    private static async System.Threading.Tasks.Task<string?> StoredJsonAsync(PageContext context, CardViewModel card)
         => await context.App.StoredAsync(card.Entry.Id) is { } list ? ListJsonSerializer.Serialize(list) : null;
 
-    private static async System.Threading.Tasks.Task<ListCardViewModel> ImportJudithAsync(PageContext context)
+    private static async System.Threading.Tasks.Task<CardViewModel> ImportJudithAsync(PageContext context)
     {
         context.Picker.OpenPath = TestLists.JudithJsonPath;
         await context.Page.ImportFileCommand.ExecuteAsync(null);
@@ -571,7 +639,7 @@ public sealed class ListsPageViewModelTests
         return context.Page.Cards.Single(card => card.Name == "Liste Judith");
     }
 
-    private static System.Threading.Tasks.Task ShareAsync(PageContext context, ListCardViewModel card, string? name)
+    private static System.Threading.Tasks.Task ShareAsync(PageContext context, CardViewModel card, string? name)
     {
         context.Dialogs.Respond = dialog =>
         {
@@ -583,7 +651,7 @@ public sealed class ListsPageViewModelTests
         return card.ShareCommand.ExecuteAsync(null);
     }
 
-    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(ListCardViewModel card)
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CardViewModel card)
         => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
 
     private static void AssertReported(PageContext context, InfoBarSeverity severity, string message)
@@ -628,8 +696,11 @@ public sealed class ListsPageViewModelTests
             Dialogs = new ScriptedContentDialogService();
             Shell = new RecordingShellNavigation();
 
-            IListActions actions = App.BuildActions(Picker, InfoBar);
-            Page = new ListsPageViewModel(App.Lists, actions, Dialogs, Shell, new PickSession(Shell), App.BuildCatalogActions(Picker, InfoBar));
+            Page = new ListsPageViewModel(
+                App.BuildTools(Picker, InfoBar),
+                App.BuildListCatalogActions(Picker, InfoBar, Shell),
+                Dialogs,
+                Shell);
         }
 
         public TempApp App { get; }

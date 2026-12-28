@@ -1,4 +1,6 @@
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.Services;
 
@@ -14,12 +16,14 @@ public sealed class CatalogActions : ListActions, ICatalogActions
     /// <param name="catalogs">What the application knows about them.</param>
     /// <param name="notifications">Where outcomes are reported.</param>
     /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public CatalogActions(
         ICatalogStore store,
         IActiveCatalogService catalogs,
         INotificationService notifications,
-        IFilePicker picker)
-        : base(store, catalogs, notifications, picker, () => ListActionWording.Catalogs)
+        IFilePicker picker,
+        ILogger<CatalogActions> logger)
+        : base(store, catalogs, notifications, picker, logger, () => ListActionWording.Catalogs)
     {
     }
 }

@@ -7,6 +7,7 @@ using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Xunit;
 
@@ -40,7 +41,7 @@ public sealed class PostgresDatabaseTests : IDisposable
     /// </summary>
     public PostgresDatabaseTests()
     {
-        _remote = new RemoteDatabaseService(_workspace.Settings, new RecordingSecretStore(), new ScriptedConnectionTester());
+        _remote = new RemoteDatabaseService(_workspace.Settings, new RecordingSecretStore(), new ScriptedConnectionTester(), NullLogger<RemoteDatabaseService>.Instance);
         _database = new PostgresDatabase(_remote);
     }
 
@@ -48,6 +49,24 @@ public sealed class PostgresDatabaseTests : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _workspace.Dispose();
+
+    [Fact]
+    public async Task APerson_IsRememberedForTheirNameAndTheirServer()
+    {
+        Assert.Null(_database.UserScope);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Anna" }, "secret", Token);
+        object? anna = _database.UserScope;
+        Assert.NotNull(anna);
+        Assert.Equal(anna, _database.UserScope);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Bob" }, "secret", Token);
+        object? bob = _database.UserScope;
+        Assert.NotEqual(anna, bob);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Bob", Host = "other.example.org" }, "secret", Token);
+        Assert.NotEqual(bob, _database.UserScope);
+    }
 
     [Fact]
     public async Task NothingSaved_IsSaid_BeforeAnyNameIsAskedFor()

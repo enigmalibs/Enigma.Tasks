@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.Services;
 using Xunit;
 
@@ -10,7 +11,15 @@ namespace Enigma.Tasks.Mobile.UnitTests;
 /// </summary>
 public sealed class NotificationServiceTests
 {
-    private readonly NotificationService _notifications = new();
+    private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(1);
+
+    private readonly ManualTime _time = new();
+    private readonly NotificationService _notifications;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    public NotificationServiceTests() => _notifications = new NotificationService(_time);
 
     [Fact]
     public void Show_DisplaysTheMessageWithoutAnAction()
@@ -62,29 +71,55 @@ public sealed class NotificationServiceTests
     [Fact]
     public async Task AMessage_GoesAwayByItself()
     {
-        _notifications.MessageDuration = TimeSpan.FromMilliseconds(20);
+        Task gone = HiddenAsync();
         _notifications.Show("Saved.");
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
-        while (_notifications.IsVisible && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10, TestContext.Current.CancellationToken);
-        }
+        _time.Advance(NotificationService.MessageDuration - Moment);
+        Assert.True(_notifications.IsVisible);
 
-        Assert.False(_notifications.IsVisible);
+        _time.Advance(Moment);
+        await gone.WaitAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
-    public async Task AReplacedMessage_IsNotDismissedByTheOldTimer()
+    public async Task AMessageWithAnAction_StaysLonger()
     {
-        _notifications.MessageDuration = TimeSpan.FromMilliseconds(50);
+        Task gone = HiddenAsync();
+        _notifications.Show("Item deleted.", "Undo", () => { });
+
+        _time.Advance(NotificationService.ActionDuration - Moment);
+        Assert.True(_notifications.IsVisible);
+
+        _time.Advance(Moment);
+        await gone.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public void AReplacedMessage_IsNotDismissedByTheOldTimer()
+    {
         _notifications.Show("First.");
-        _notifications.MessageDuration = TimeSpan.FromSeconds(30);
+        _time.Advance(NotificationService.MessageDuration - Moment);
         _notifications.Show("Second.");
 
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        // The first one's timer is gone, and not only late.
+        Assert.Equal(1, _time.Waiting);
+        _time.Advance(NotificationService.MessageDuration - Moment);
 
         Assert.True(_notifications.IsVisible);
         Assert.Equal("Second.", _notifications.Message);
+    }
+
+    private Task HiddenAsync()
+    {
+        TaskCompletionSource hidden = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _notifications.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(NotificationService.IsVisible) && !_notifications.IsVisible)
+            {
+                hidden.SetResult();
+            }
+        };
+
+        return hidden.Task;
     }
 }

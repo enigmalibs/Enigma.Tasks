@@ -33,11 +33,11 @@ public sealed class ContainerPageFactory : IPageFactory
     /// <inheritdoc />
     public Page Create(ShellPage page) => page switch
     {
-        ShellPage.Lists => Bind<ListsPage, ListsPageViewModel>(),
-        ShellPage.Checklist => Bind<ChecklistPage, ChecklistPageViewModel>(),
+        ShellPage.Lists => Bind<OverviewPage, ListsPageViewModel>(),
+        ShellPage.Checklist => Bind<ListPage, ChecklistPageViewModel>(),
         ShellPage.Settings => Bind<SettingsPage, SettingsPageViewModel>(),
-        ShellPage.Catalogs => Bind<CatalogsPage, CatalogsPageViewModel>(),
-        ShellPage.Catalog => Bind<CatalogPage, CatalogPageViewModel>(),
+        ShellPage.Catalogs => Bind<OverviewPage, CatalogsPageViewModel>(),
+        ShellPage.Catalog => Bind<ListPage, CatalogPageViewModel>(),
         ShellPage.ChooseCatalog => Bind<ChooseCatalogPage, ChooseCatalogPageViewModel>(),
         ShellPage.PickItems => Bind<PickItemsPage, PickItemsPageViewModel>(),
         ShellPage.RemoteDatabase => Bind<RemoteDatabasePage, RemoteDatabasePageViewModel>(),
@@ -49,7 +49,13 @@ public sealed class ContainerPageFactory : IPageFactory
         where TViewModel : class
     {
         TView view = _services.GetRequiredService<TView>();
-        view.DataContext = _services.GetRequiredService<TViewModel>();
+        TViewModel viewModel = _services.GetRequiredService<TViewModel>();
+        view.DataContext = viewModel;
+
+        if (viewModel is ILeavable leavable)
+        {
+            view.NavigatedFrom += (_, _) => leavable.OnLeft();
+        }
 
         return view;
     }

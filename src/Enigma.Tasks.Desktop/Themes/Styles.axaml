@@ -5,6 +5,9 @@
        Enigma* brushes so they follow a theme switch. -->
 
   <Styles.Resources>
+    <!-- Text and signs on the accent, which is the same in light and dark. The palette has no key for it. -->
+    <SolidColorBrush x:Key="AccentForegroundBrush">#FFFFFF</SolidColorBrush>
+
     <!--
       The icon scale. Every ei:Icon in the application takes its Size from one of these keys
       rather than from a number written at the call site, which is how the same kind of button
@@ -93,7 +96,7 @@
        two accented buttons beside each other is two buttons with no accent. -->
   <Style Selector="Button.accent">
     <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="4" />
     <Setter Property="Padding" Value="14,6" />

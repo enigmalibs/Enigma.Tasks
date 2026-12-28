@@ -7,12 +7,15 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.ViewModels;
 
@@ -22,52 +25,51 @@ namespace Enigma.Tasks.Desktop.ViewModels;
 public sealed class MainWindowViewModel : ViewModelBase
 {
     private readonly IShellNavigation _shell;
-    private readonly IActiveListService _lists;
-    private readonly IInfoBarService _infoBar;
+    private readonly Library _library;
     private readonly IListActions _actions;
-    private readonly IWorkspaceInitializer _initializer;
-    private readonly IActiveCatalogService _catalogs;
+    private readonly IInfoBarService _infoBar;
+    private readonly BackgroundTasks _background;
+    private readonly ILogger<MainWindowViewModel> _logger;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="shell">The navigation rail.</param>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="infoBar">Where a problem is reported.</param>
+    /// <param name="library">The lists and the catalogs, read when the application starts.</param>
     /// <param name="actions">Everything that changes the workspace, for the window's file drop.</param>
-    /// <param name="initializer">Gets the database ready before the lists are read.</param>
-    /// <param name="catalogs">The catalogs, read and watched like the lists.</param>
+    /// <param name="infoBar">Where a problem is reported.</param>
+    /// <param name="background">Watches what is not waited for.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public MainWindowViewModel(
         IShellNavigation shell,
-        IActiveListService lists,
-        IInfoBarService infoBar,
+        Library library,
         IListActions actions,
-        IWorkspaceInitializer initializer,
-        IActiveCatalogService catalogs)
+        IInfoBarService infoBar,
+        BackgroundTasks background,
+        ILogger<MainWindowViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(shell);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(initializer);
-        ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(background);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _shell = shell;
-        _lists = lists;
+        _logger = logger;
+        _background = background;
+        _library = library;
         _infoBar = infoBar;
         _actions = actions;
-        _initializer = initializer;
-        _catalogs = catalogs;
 
         NewListCommand = new AsyncRelayCommand(OnNewListAsync);
         ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
-        ExportJsonCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Json));
-        ExportMarkdownCommand = new AsyncRelayCommand(() => ExportAsync(ListFormat.Markdown));
+        ExportJsonCommand = new AsyncRelayCommand(token => ExportAsync(ListFormat.Json, token));
+        ExportMarkdownCommand = new AsyncRelayCommand(token => ExportAsync(ListFormat.Markdown, token));
         RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
-        _lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
-        _lists.SaveFailed += OnSaveFailed;
-        _catalogs.SaveFailed += OnSaveFailed;
+        _library.Lists.CurrentChanged += (_, _) => OnPropertyChanged(nameof(WindowTitle));
+        _library.SaveFailed += OnSaveFailed;
     }
 
     /// <summary>Gets the command behind Ctrl+N: a new list, opened.</summary>
@@ -93,7 +95,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// Gets the window title: the open list, then the application's name.
     /// </summary>
-    public string WindowTitle => _lists.Current is { } entry
+    public string WindowTitle => _library.Lists.Current is { } entry
         ? string.Create(CultureInfo.CurrentCulture, $"{entry.List.Name} — {Strings.AppName}")
         : Strings.AppName;
 
@@ -118,29 +120,31 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </remarks>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<WorkspaceProblem> problems;
+        IReadOnlyList<WorkspaceProblem> problems = [];
+        ShellPage first = ShellPage.Lists;
 
         try
         {
-            problems = await _initializer.InitializeAsync(cancellationToken);
-            await _lists.ReloadAsync(cancellationToken);
-            await _catalogs.ReloadAsync(cancellationToken);
+            problems = await _library.LoadAsync(cancellationToken);
+
+            // Open on the list if there is one, and on the library when there is not: an empty
+            // checklist page would be a dead end on first run.
+            first = _library.Lists.Current is null ? ShellPage.Lists : ShellPage.Checklist;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception.IsExpected)
         {
-            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
-            _shell.Start(ShellPage.Lists);
-
-            return;
+            _logger.LogFailure(exception, "Reading the lists");
+            _infoBar.Announce(Strings.LoadFailedTitle, exception.Explanation, InfoBarSeverity.Error);
         }
-
-        // Open on the list if there is one, and on the library when there is not: an empty
-        // checklist page would be a dead end on first run.
-        _shell.Start(_lists.Current is null ? ShellPage.Lists : ShellPage.Checklist);
+        finally
+        {
+            // Whatever happened: a window without a page has no way out, not even to the settings.
+            _shell.Start(first);
+        }
 
         if (problems.Count > 0)
         {
-            await ReportAsync(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
+            _infoBar.Announce(Strings.WorkspaceProblemTitle, Describe(problems), InfoBarSeverity.Warning);
         }
     }
 
@@ -164,17 +168,17 @@ public sealed class MainWindowViewModel : ViewModelBase
         return added;
     }
 
-    private async Task OnNewListAsync()
+    private async Task OnNewListAsync(CancellationToken cancellationToken)
     {
-        if (await _actions.CreateAsync(Strings.NewListName) is not null)
+        if (await _actions.CreateAsync(Strings.NewListName, cancellationToken) is not null)
         {
             _shell.GoTo(ShellPage.Checklist);
         }
     }
 
-    private async Task OnImportFileAsync()
+    private async Task OnImportFileAsync(CancellationToken cancellationToken)
     {
-        if (await _actions.ImportFromFileAsync() is not null)
+        if (await _actions.ImportFromFileAsync(cancellationToken) is not null)
         {
             _shell.GoTo(ShellPage.Checklist);
         }
@@ -186,25 +190,26 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// choose.
     /// </summary>
     /// <param name="format">Which format to write.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
-    private async Task ExportAsync(ListFormat format)
+    private async Task ExportAsync(ListFormat format, CancellationToken cancellationToken)
     {
-        if (_lists.Current is { } entry)
+        if (_library.Lists.Current is { } entry)
         {
-            await _actions.ExportAsync(entry, format);
+            await _actions.ExportAsync(entry, format, cancellationToken);
         }
     }
 
-    private async Task OnRefreshAsync()
+    private async Task OnRefreshAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await _lists.RefreshAsync();
-            await _catalogs.RefreshAsync();
+            await _library.RefreshAsync(cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception.IsExpected)
         {
-            await ReportAsync(Strings.LoadFailedTitle, exception.Message, InfoBarSeverity.Error);
+            _logger.LogFailure(exception, "Reading the lists");
+            _infoBar.Announce(Strings.LoadFailedTitle, exception.Explanation, InfoBarSeverity.Error);
         }
     }
 
@@ -220,31 +225,26 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
     {
+        // Here and not with the report: a save that fails on the way out has nobody left to report to.
+        _logger.LogFailure(e.Exception, "Saving a list");
+
         // The scheduler writes on a thread of its own; the InfoBar is a control, and the lists feed others.
-        Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+        Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
     }
 
     private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
     {
         if (e.Exception is ListChangedElsewhereException refusal && sender is IActiveListService source)
         {
-            string message = await source.ReloadAfterAsync(refusal);
-            await ReportAsync(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
+            string message = await source.ReloadAfterAsync(refusal, _logger);
+            _infoBar.Announce(Strings.ChangedElsewhereTitle, message, InfoBarSeverity.Warning);
 
             return;
         }
 
-        await ReportAsync(
+        _infoBar.Announce(
             Strings.SaveFailedTitle,
-            Messages.FileProblem(e.Entry.List.Name, e.Exception.Message),
+            Messages.FileProblem(e.Entry.List.Name, e.Exception.Explanation),
             InfoBarSeverity.Error);
     }
-
-    private async Task ReportAsync(string title, string message, InfoBarSeverity severity)
-        => await _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
 }

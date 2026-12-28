@@ -163,6 +163,20 @@ same file twice gives every list twice.
 The file is clear text. It holds your lists and catalogs, and those shared with you, and neither names nor passwords:
 what you import is yours, shared with nobody.
 
+### When something fails
+
+The application says what failed, and writes the technical details to a log:
+
+| System  | Log |
+|---------|-----|
+| Linux   | `~/.config/Enigma.Tasks/logs/enigma-tasks.log` |
+| Windows | `%APPDATA%\Enigma.Tasks\logs\enigma-tasks.log` |
+| Android | the phone's own log: `adb logcat -s Enigma.Tasks` |
+
+The file starts again at 1 MB, and the previous one stays beside it as `enigma-tasks.old.log`. An entry can name a file,
+a server or a user of the database. It never holds a password, a connection string, nor what your lists say. Nothing is
+sent anywhere.
+
 ## Sharing a list or a catalog
 
 Two people, or more, can keep the same list, or the same catalog. Everybody uses the same remote database, that is the
@@ -355,7 +369,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 955 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1084 tests
 ```
 
 ```

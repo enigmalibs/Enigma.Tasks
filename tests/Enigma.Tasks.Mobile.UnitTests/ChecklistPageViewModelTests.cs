@@ -1,9 +1,8 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -40,14 +39,14 @@ public sealed class ChecklistPageViewModelTests
         using TempApp app = new(RecordingNavigation.Register);
         ChecklistPageViewModel page = await OpenJudithAsync(app);
         (CategoryCardViewModel card, ItemRowViewModel row) = FirstUndone(page);
-        string before = card.ProgressText;
+        string before = card.DetailText;
 
         row.IsDone = true;
         await app.Get<IActiveListService>().FlushAsync(TestContext.Current.CancellationToken);
 
         Assert.True(row.Item.Done);
         Assert.Equal("81 / 94", page.ProgressText);
-        Assert.NotEqual(before, card.ProgressText);
+        Assert.NotEqual(before, card.DetailText);
         TaskList saved = (await app.StoredAsync(ListKind.List, app.Get<IActiveListService>().Current!.Id))!;
         Assert.True(saved.Categories.SelectMany(category => category.Items).Single(item => item.Id == row.Item.Id).Done);
     }
@@ -61,7 +60,7 @@ public sealed class ChecklistPageViewModelTests
         page.UntickAllCommand.Execute(null);
 
         Assert.Equal("0 / 94", page.ProgressText);
-        Assert.All(page.Categories.SelectMany(card => card.Items), row => Assert.False(row.IsDone));
+        Assert.All(page.Categories.SelectMany(card => card.Items), row => Assert.False(row.IsDone), throwIfEmpty: true);
     }
 
     [Fact]
@@ -74,7 +73,7 @@ public sealed class ChecklistPageViewModelTests
 
         card.UntickCommand.Execute(null);
 
-        Assert.All(card.Items, row => Assert.False(row.IsDone));
+        Assert.All(card.Items, row => Assert.False(row.IsDone), throwIfEmpty: true);
         Assert.Equal((80 - ticked).ToString(System.Globalization.CultureInfo.InvariantCulture) + " / 94", page.ProgressText);
     }
 
@@ -87,7 +86,7 @@ public sealed class ChecklistPageViewModelTests
         WorkspaceEntry entry = lists.Current!;
         CategoryCardViewModel card = page.Categories[2];
 
-        await card.ToggleCollapsedCommand.ExecuteAsync(null);
+        card.ToggleCollapsedCommand.Execute(null);
 
         Assert.True(card.IsCollapsed);
         Assert.Equal([card.Category.Id], app.Get<ISettingsService>().Current.CollapsedIn(app.Get<IActiveListService>().Current!.Id));
@@ -97,6 +96,22 @@ public sealed class ChecklistPageViewModelTests
 
         Assert.True(page.Categories[2].IsCollapsed);
         Assert.False(page.Categories[0].IsCollapsed);
+    }
+
+    /// <summary>
+    /// The card folds. That it will be open the next time is in the log, and stops nothing.
+    /// </summary>
+    [Fact]
+    public async Task Folding_WhenItCannotBeRemembered_FoldsAllTheSame()
+    {
+        using TempApp app = new(RecordingNavigation.Register);
+        ChecklistPageViewModel page = await OpenJudithAsync(app);
+        app.BreakSettings();
+
+        page.Categories[2].ToggleCollapsedCommand.Execute(null);
+
+        Assert.True(page.Categories[2].IsCollapsed);
+        Assert.IsType<SettingsNotSavedException>((await app.Log.WaitForAsync(1, TestContext.Current.CancellationToken)).Exception);
     }
 
     [Fact]
@@ -334,7 +349,7 @@ public sealed class ChecklistPageViewModelTests
         ChecklistPageViewModel page = await OpenJudithAsync(app);
         DialogService dialog = app.Get<DialogService>();
 
-        Task running = page.RenameListCommand.ExecuteAsync(null);
+        Task running = page.RenameCommand.ExecuteAsync(null);
         Assert.Equal("Liste Judith", dialog.InputText);
         dialog.InputText = "Valise";
         dialog.ConfirmCommand.Execute(null);
@@ -345,15 +360,21 @@ public sealed class ChecklistPageViewModelTests
     }
 
     [Fact]
-    public async Task EditMode_TogglesWithTheCommand()
+    public async Task EditMode_EndsWhenAnotherListIsOpened()
     {
         using TempApp app = new(RecordingNavigation.Register);
         ChecklistPageViewModel page = await OpenJudithAsync(app);
+        IActiveListService lists = app.Get<IActiveListService>();
+        WorkspaceEntry judith = lists.Current!;
+        Assert.False(page.IsEditing);
+        page.IsEditing = true;
 
-        page.EditCommand.Execute(null);
+        // An empty list opens ready to be filled; one with items opens ready to be ticked.
+        await app.Get<IListActions>().CreateAsync("Rome", TestContext.Current.CancellationToken);
+        lists.Open(lists.Entries.Single(entry => entry.List.Name == "Rome"));
         Assert.True(page.IsEditing);
 
-        page.EditCommand.Execute(null);
+        lists.Open(judith);
         Assert.False(page.IsEditing);
     }
 

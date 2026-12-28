@@ -2,10 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -21,14 +24,15 @@ public sealed class ListActionsTests
     [Fact]
     public async Task Delete_WithASaveStillPending_DoesNotResurrectTheList()
     {
-        using TempApp app = new(RecordingNavigation.Register);
+        ManualTime time = new();
+        using TempApp app = StandingStill(time);
         IActiveListService lists = app.Get<IActiveListService>();
         WorkspaceEntry entry = (await app.Get<IListActions>().CreateAsync("Essai", TestContext.Current.CancellationToken))!;
         lists.Open(entry);
         lists.Touch();
 
         Assert.True(await app.Get<IListActions>().DeleteAsync(entry, TestContext.Current.CancellationToken));
-        await Task.Delay(600, TestContext.Current.CancellationToken);
+        await LetSavesRunAsync(app, time);
 
         Assert.Empty(await app.StoredNamesAsync(ListKind.List));
         Assert.Null(lists.Current);
@@ -38,7 +42,8 @@ public sealed class ListActionsTests
     [Fact]
     public async Task Rename_WithASaveStillPending_KeepsTheLatestState()
     {
-        using TempApp app = new(RecordingNavigation.Register);
+        ManualTime time = new();
+        using TempApp app = StandingStill(time);
         IActiveListService lists = app.Get<IActiveListService>();
         IListActions actions = app.Get<IListActions>();
         WorkspaceEntry entry = (await actions.CreateAsync("Avant", TestContext.Current.CancellationToken))!;
@@ -47,7 +52,7 @@ public sealed class ListActionsTests
         lists.Touch();
 
         Assert.True(await actions.RenameAsync(entry, "Après", TestContext.Current.CancellationToken));
-        await Task.Delay(600, TestContext.Current.CancellationToken);
+        await LetSavesRunAsync(app, time);
 
         TaskList stored = (await app.StoredAsync(ListKind.List, entry.Id))!;
         Assert.Equal("Après", stored.Name);
@@ -140,5 +145,23 @@ public sealed class ListActionsTests
         Assert.False(await actions.ShareAsync(entry, "Bob", TestContext.Current.CancellationToken));
 
         Assert.StartsWith("Nobody called \"Bob\" uses this database yet.", app.Get<NotificationService>().Message, StringComparison.Ordinal);
+    }
+
+    private static TempApp StandingStill(ManualTime time) => new(services =>
+    {
+        RecordingNavigation.Register(services);
+        services.AddSingleton<TimeProvider>(time);
+    });
+
+    /// <summary>
+    /// Goes past the moment a waiting save would be written, and waits for whatever is being written.
+    /// </summary>
+    /// <param name="app">The application.</param>
+    /// <param name="time">Its clock.</param>
+    /// <returns>A task that completes once nothing is left to be written.</returns>
+    private static async Task LetSavesRunAsync(TempApp app, ManualTime time)
+    {
+        time.Advance(SaveScheduler.DefaultDelay);
+        await app.Get<IActiveListService>().FlushAsync(TestContext.Current.CancellationToken);
     }
 }

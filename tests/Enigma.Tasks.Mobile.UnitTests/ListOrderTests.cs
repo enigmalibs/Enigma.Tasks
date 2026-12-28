@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -24,7 +24,7 @@ public sealed class ListOrderTests
     {
         using TempApp app = await StartAsync("Apples", "Bread", "Cheese");
         ListsPageViewModel page = app.Get<ListsPageViewModel>();
-        ListCardViewModel cheese = page.Cards[2];
+        CardViewModel cheese = page.Cards[2];
 
         cheese.MoveUpCommand.Execute(null);
         Assert.Equal(["Apples", "Cheese", "Bread"], Names(app));
@@ -172,10 +172,10 @@ public sealed class ListOrderTests
         await app.Get<ISettingsService>().UpdateAsync(settings => settings, Token);
 
         SettingsService settings = new(app.Get<DataLocation>());
-        Assert.Null(await settings.LoadAsync(Token));
+        Assert.Null(settings.Load());
         IWorkspaceStore store = app.Get<IWorkspaceStore>();
         using SaveScheduler scheduler = new(store);
-        ActiveListService lists = new(store, scheduler, settings);
+        ActiveListService lists = new(store, scheduler, settings, app.Get<BackgroundTasks>());
         await lists.ReloadAsync(Token);
 
         return lists.Entries.Select(entry => entry.List.Name);

@@ -1,0 +1,202 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:views="using:Enigma.Tasks.Mobile.Views"
+             xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
+             x:Class="Enigma.Tasks.Mobile.Views.Pages.OverviewPage"
+             x:DataType="vm:OverviewPageViewModel"
+             Header="{Binding Title}"
+             Background="{DynamicResource EnigmaBackgroundBrush}"
+             Foreground="{DynamicResource EnigmaForegroundBrush}">
+
+  <!-- One view for the Lists page and the Catalogs page: what only one of them has is hidden on the other. -->
+
+  <!-- The page's actions sit in the navigation bar, at the thumb-reachable end of the title. The bar gives
+       them half its width and cuts off the rest: three buttons are all a narrow phone has room for. -->
+  <NavigationPage.TopCommandBar>
+    <StackPanel x:Name="CommandBar" Orientation="Horizontal" Margin="0,0,4,0">
+      <Button x:Name="ImportButton"
+              Classes="icon"
+              Command="{Binding ImportCommand}"
+              AutomationProperties.Name="{Binding ImportLabel}"
+              ToolTip.Tip="{Binding ImportLabel}">
+        <ei:Icon Kind="FileArrowDown" Size="{StaticResource IconSizeMedium}" />
+      </Button>
+      <!-- "+" asks what the new list starts from: nothing, or the items picked in a catalog. -->
+      <Button x:Name="NewListButton"
+              Classes="icon"
+              IsVisible="{Binding NewListFromCatalogCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+              AutomationProperties.Name="{Binding NewLabel}"
+              ToolTip.Tip="{Binding NewLabel}">
+        <ei:Icon Kind="Plus" Size="{StaticResource IconSizeMedium}" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="{x:Static res:Strings.EmptyList}" Command="{Binding NewCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="ListPlus" Size="{StaticResource IconSizeSmall}" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.FromCatalog}" Command="{Binding NewListFromCatalogCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
+              </MenuItem.Icon>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+      <!-- A new catalog always starts from nothing. -->
+      <Button x:Name="NewCatalogButton"
+              Classes="icon"
+              Command="{Binding NewCommand}"
+              IsVisible="{Binding NewListFromCatalogCommand, Converter={x:Static ObjectConverters.IsNull}}"
+              AutomationProperties.Name="{Binding NewLabel}"
+              ToolTip.Tip="{Binding NewLabel}">
+        <ei:Icon Kind="Plus" Size="{StaticResource IconSizeMedium}" />
+      </Button>
+      <Button x:Name="RefreshButton"
+              Classes="icon"
+              Command="{Binding RefreshCommand}"
+              AutomationProperties.Name="{x:Static res:Strings.Refresh}"
+              ToolTip.Tip="{x:Static res:Strings.Refresh}">
+        <ei:Icon Kind="ArrowsClockwise" Size="{StaticResource IconSizeMedium}" />
+      </Button>
+    </StackPanel>
+  </NavigationPage.TopCommandBar>
+
+  <Grid>
+    <!-- Hold a card to drag it to another place. -->
+    <views:ReorderArea IsVisible="{Binding !IsEmpty}">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Cards}" Margin="16,12,16,96">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CardViewModel">
+              <!-- The whole card opens what it shows; the corner button carries everything else. -->
+              <Border Classes="card" Padding="0" Margin="0,0,0,12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Button Classes="cardbody" Command="{Binding OpenCommand}" views:ReorderArea.IsGrip="True">
+                    <StackPanel Spacing="10">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="title" Text="{Binding Name}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="caption"
+                                   Text="{Binding DetailText}"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,0,0" />
+                      </Grid>
+                      <ProgressBar Classes="listprogress"
+                                   IsVisible="{Binding CanTick}"
+                                   Classes.complete="{Binding IsComplete}"
+                                   Value="{Binding Percent}"
+                                   Maximum="100" />
+                      <Grid ColumnDefinitions="Auto,*"
+                            ColumnSpacing="6"
+                            IsVisible="{Binding HasSharingText}">
+                        <ei:Icon Kind="Users"
+                                 Size="{StaticResource IconSizeSmall}"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="caption"
+                                   Text="{Binding SharingText}"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                      </Grid>
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="1"
+                          Classes="icon"
+                          VerticalAlignment="Center"
+                          Margin="0,0,4,0"
+                          AutomationProperties.Name="{Binding ActionsLabel}">
+                    <ei:Icon Kind="DotsThreeVertical" Size="{StaticResource IconSizeMedium}" />
+                    <Button.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="{x:Static res:Strings.Rename}" Command="{Binding RenameCommand}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="PencilSimple" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.Duplicate}" Command="{Binding DuplicateCommand}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="Copy" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.SaveAsCatalog}"
+                                  Command="{Binding SaveAsCatalogCommand}"
+                                  IsVisible="{Binding SaveAsCatalogCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="Books" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.ShareMenu}"
+                                  Command="{Binding ShareCommand}"
+                                  IsVisible="{Binding IsOwner}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="UserPlus" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.StopSharing}"
+                                  Command="{Binding StopSharingCommand}"
+                                  IsVisible="{Binding CanStopSharing}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="UserMinus" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.Export}" Command="{Binding ExportCommand}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="Export" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.MoveUp}" Command="{Binding MoveUpCommand}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="ArrowUp" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static res:Strings.MoveDown}" Command="{Binding MoveDownCommand}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="ArrowDown" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="{Binding DeleteLabel}" Command="{Binding DeleteCommand}">
+                          <MenuItem.Icon>
+                            <ei:Icon Kind="Trash" Size="{StaticResource IconSizeSmall}" />
+                          </MenuItem.Icon>
+                        </MenuItem>
+                      </MenuFlyout>
+                    </Button.Flyout>
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </views:ReorderArea>
+
+    <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+      <ei:Icon Kind="{Binding Icon}"
+               Size="{StaticResource IconSizeEmptyState}"
+               Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}"
+               HorizontalAlignment="Center" />
+      <TextBlock Classes="title" Text="{Binding EmptyTitle}" />
+      <TextBlock Classes="caption" Text="{Binding EmptyHint}" />
+      <Button Classes="accent"
+              HorizontalAlignment="Center"
+              Margin="0,12,0,0"
+              Command="{Binding NewCommand}"
+              Content="{Binding NewLabel}" />
+      <Button Classes="flat"
+              HorizontalAlignment="Center"
+              IsVisible="{Binding NewListFromCatalogCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+              Command="{Binding NewListFromCatalogCommand}"
+              Content="{x:Static res:Strings.NewListFromCatalog}" />
+      <Button Classes="flat"
+              HorizontalAlignment="Center"
+              Command="{Binding ImportCommand}"
+              Content="{x:Static res:Strings.ImportFromFile}" />
+    </StackPanel>
+  </Grid>
+
+</ContentPage>

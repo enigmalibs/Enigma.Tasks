@@ -1,6 +1,15 @@
 using System;
 using System.Linq;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.Backup;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.Services.Secrets;
@@ -9,14 +18,6 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
-using Enigma.Tasks.Core.Backup;
-using Enigma.Tasks.Core.Operations;
-using Enigma.Tasks.Core.Security;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Storage.Remote;
-using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -46,7 +47,7 @@ public sealed class CompositionRootTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             // The model layer.
             Assert.NotNull(provider.GetRequiredService<ListOperations>());
@@ -79,7 +80,7 @@ public sealed class CompositionRootTests
 
             // The pages, both halves.
             Assert.NotNull(provider.GetRequiredService<ChecklistPageView>());
-            Assert.NotNull(provider.GetRequiredService<ListsPageView>());
+            Assert.NotNull(provider.GetRequiredService<OverviewPageView>());
             Assert.NotNull(provider.GetRequiredService<CatalogsPageView>());
             Assert.NotNull(provider.GetRequiredService<PickItemsPageView>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageView>());
@@ -95,7 +96,7 @@ public sealed class CompositionRootTests
     [Fact]
     public void ThePasswordStore_IsTheSystemsOwn()
     {
-        using ServiceProvider provider = BuildProvider();
+        using ServiceProvider provider = AppContainer.Build();
 
         ISecretStore store = provider.GetRequiredService<ISecretStore>();
 
@@ -118,11 +119,11 @@ public sealed class CompositionRootTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             Assert.NotSame(
-                provider.GetRequiredService<ListsPageView>(),
-                provider.GetRequiredService<ListsPageView>());
+                provider.GetRequiredService<OverviewPageView>(),
+                provider.GetRequiredService<OverviewPageView>());
             Assert.Same(
                 provider.GetRequiredService<ListsPageViewModel>(),
                 provider.GetRequiredService<ListsPageViewModel>());
@@ -134,29 +135,13 @@ public sealed class CompositionRootTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             INavigationService navigation = provider.GetRequiredService<IShellNavigation>().Service;
 
             Assert.Equal(["Checklist", "Lists", "Catalogs"], navigation.Items.Select(item => item.Header));
             Assert.Equal(["Settings"], navigation.FooterItems.Select(item => item.Header));
-            Assert.All(navigation.Items, item => Assert.NotNull(item.IconData));
-        });
-    }
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-
-        // The application gets logging from the host builder; a bare collection has to be given
-        // it, or every ILogger<T> dependency is unresolvable.
-        services.AddLogging();
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true,
+            Assert.All(navigation.Items, item => Assert.NotNull(item.IconData), throwIfEmpty: true);
         });
     }
 }

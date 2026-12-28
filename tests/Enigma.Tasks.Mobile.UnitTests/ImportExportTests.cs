@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Services;
@@ -62,8 +63,8 @@ public sealed class ImportExportTests
 
         await page.ImportCommand.ExecuteAsync(null);
 
-        ListCardViewModel card = Assert.Single(page.Cards);
-        Assert.Equal("80 / 94", card.ProgressText);
+        CardViewModel card = Assert.Single(page.Cards);
+        Assert.Equal("80 / 94", card.DetailText);
         Assert.Equal(
             TestLists.ReadJudithJson().TrimEnd('\n'),
             ListJsonSerializer.Serialize((await app.StoredAsync(ListKind.List, card.Entry.Id))!));
@@ -102,7 +103,7 @@ public sealed class ImportExportTests
             "\"Liste Judith\" imported." + Environment.NewLine +
             "2 files could not be imported — they are not lists this app can read.",
             app.Get<NotificationService>().Message);
-        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed));
+        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed), throwIfEmpty: true);
     }
 
     [Fact]

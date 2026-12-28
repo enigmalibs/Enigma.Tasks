@@ -57,17 +57,11 @@ public static class Strings
         "\"{0}\" could not be saved: {1}",
         "« {0} » n’a pas pu être enregistré : {1}");
 
-    /// <summary>The message shown once the lists were read again after a refused save; {0} is why it was refused, as a sentence.</summary>
-    public static string ChangedElsewhere => Text("{0} The lists were read again.", "{0} Les listes ont été relues.");
-
     /// <summary>The button of the Lists and Catalogs pages that reads them again from the database.</summary>
     public static string Refresh => Text("Refresh", "Actualiser");
 
-    /// <summary>The Lists page's "new list" button.</summary>
+    /// <summary>The Lists page's "new list" button, and the dialog that names the list.</summary>
     public static string NewList => Text("New list", "Nouvelle liste");
-
-    /// <summary>The title of the dialog that names a new list.</summary>
-    public static string NewListTitle => Text("New list", "Nouvelle liste");
 
     /// <summary>The placeholder of a list-name box.</summary>
     public static string ListNamePlaceholder => Text("List name", "Nom de la liste");
@@ -78,7 +72,7 @@ public static class Strings
     /// <summary>The menu entry and confirm button that renames something.</summary>
     public static string Rename => Text("Rename", "Renommer");
 
-    /// <summary>The title of the dialog that renames a list.</summary>
+    /// <summary>The title of the dialog that renames a list, and the page's menu entry.</summary>
     public static string RenameListTitle => Text("Rename the list", "Renommer la liste");
 
     /// <summary>The menu entry that duplicates a list.</summary>
@@ -87,16 +81,16 @@ public static class Strings
     /// <summary>The menu entry and confirm button that deletes something.</summary>
     public static string Delete => Text("Delete", "Supprimer");
 
-    /// <summary>The title of the dialog confirming a list deletion; {0} is the list.</summary>
-    public static string DeleteListTitle => Text("Delete \"{0}\"?", "Supprimer « {0} » ?");
+    /// <summary>The title of the dialog that confirms a deletion; {0} is what goes.</summary>
+    public static string DeleteTitle => Text("Delete \"{0}\"?", "Supprimer « {0} » ?");
 
     /// <summary>The explanation of the dialog confirming a list deletion.</summary>
     public static string DeleteListMessage => Text(
         "The list is removed from this phone. Export it first if you want to keep a copy.",
         "La liste est retirée de ce téléphone. Exportez-la d’abord si vous voulez en garder une copie.");
 
-    /// <summary>The accessible name of a list card's menu button; {0} is the list.</summary>
-    public static string ListActionsFor => Text("Actions for {0}", "Actions pour {0}");
+    /// <summary>The accessible name of the menu button of a card or a row; {0} is what it shows.</summary>
+    public static string ActionsFor => Text("Actions for {0}", "Actions pour {0}");
 
     /// <summary>The message after a list was deleted; {0} is the list.</summary>
     public static string ListDeleted => Text("\"{0}\" deleted.", "« {0} » a été supprimé.");
@@ -141,9 +135,6 @@ public static class Strings
     /// <summary>The menu entry that unticks every item of the list or of a category.</summary>
     public static string UntickAll => Text("Untick everything", "Tout décocher");
 
-    /// <summary>The menu entry that renames the open list.</summary>
-    public static string RenameListMenu => Text("Rename the list", "Renommer la liste");
-
     /// <summary>The button that adds a category.</summary>
     public static string AddCategory => Text("Add a category", "Ajouter une catégorie");
 
@@ -174,9 +165,6 @@ public static class Strings
     /// <summary>The menu entry that moves something down.</summary>
     public static string MoveDown => Text("Move down", "Descendre");
 
-    /// <summary>The title of the dialog confirming a non-empty category deletion; {0} is the category.</summary>
-    public static string DeleteCategoryTitle => Text("Delete \"{0}\"?", "Supprimer « {0} » ?");
-
     /// <summary>The explanation of that dialog.</summary>
     /// <param name="items">How many items the category holds.</param>
     public static string DeleteCategoryMessage(int items) => Count(
@@ -185,12 +173,6 @@ public static class Strings
         $"It still holds {items} items. You can undo this right after.",
         $"Elle contient encore {items} élément. Vous pourrez annuler juste après.",
         $"Elle contient encore {items} éléments. Vous pourrez annuler juste après.");
-
-    /// <summary>The accessible name of a category's menu button; {0} is the category.</summary>
-    public static string CategoryActionsFor => Text("Actions for {0}", "Actions pour {0}");
-
-    /// <summary>The accessible name of an item's menu button; {0} is the item.</summary>
-    public static string ItemActionsFor => Text("Actions for {0}", "Actions pour {0}");
 
     /// <summary>The accessible name of an item's trash button; {0} is the item.</summary>
     public static string DeleteItemFor => Text("Delete {0}", "Supprimer {0}");
@@ -324,11 +306,8 @@ public static class Strings
         "A catalog holds everything you might ever need — all you could pack for a holiday — and you build a list from it by picking what you need this time.",
         "Un catalogue contient tout ce dont vous pourriez avoir besoin — tout ce qu’on peut emporter en vacances — et vous en tirez une liste en choisissant ce qu’il vous faut cette fois.");
 
-    /// <summary>The Catalogs page's "new catalog" button.</summary>
+    /// <summary>The Catalogs page's "new catalog" button, and the dialog that names the catalog.</summary>
     public static string NewCatalog => Text("New catalog", "Nouveau catalogue");
-
-    /// <summary>The title of the dialog that names a new catalog.</summary>
-    public static string NewCatalogTitle => Text("New catalog", "Nouveau catalogue");
 
     /// <summary>The placeholder of a catalog-name box.</summary>
     public static string CatalogNamePlaceholder => Text("Catalog name", "Nom du catalogue");
@@ -347,12 +326,6 @@ public static class Strings
         $"{items} items",
         $"{items} élément",
         $"{items} éléments");
-
-    /// <summary>The accessible name of a catalog card's menu button; {0} is the catalog.</summary>
-    public static string CatalogActionsFor => Text("Actions for {0}", "Actions pour {0}");
-
-    /// <summary>The title of the dialog that confirms a catalog's deletion; {0} is the catalog.</summary>
-    public static string DeleteCatalogTitle => Text("Delete \"{0}\"?", "Supprimer « {0} » ?");
 
     /// <summary>The body of the dialog that confirms a catalog's deletion.</summary>
     public static string DeleteCatalogMessage => Text(
@@ -415,7 +388,7 @@ public static class Strings
     public static string FromCatalog => Text("From a catalog…", "Depuis un catalogue…");
 
     /// <summary>The Lists page's empty-state button that builds a list from a catalog.</summary>
-    public static string NewListFromCatalog => Text("New list from a catalog", "Nouvelle liste depuis un catalogue");
+    public static string NewListFromCatalog => Text("New list from a catalog", "Liste depuis un catalogue");
 
     /// <summary>The header of the page that chooses the catalog to pick from.</summary>
     public static string ChooseCatalogHeader => Text("Choose a catalog", "Choisir un catalogue");
@@ -692,7 +665,7 @@ public static class Strings
         "Le Keystore d’Android n’a pas chiffré le mot de passe.");
 
     /// <summary>The keystore answered an error; {0} is which.</summary>
-    public static string KeystoreRefused => Text("The Android Keystore refused: {0}", "Le Keystore d’Android a refusé : {0}");
+    public static string KeystoreRefused => Text("The Android Keystore refused.", "Le Keystore d’Android a refusé.");
 
     /// <summary>The phone cannot encrypt this way.</summary>
     public static string KeystoreNoCipher => Text(

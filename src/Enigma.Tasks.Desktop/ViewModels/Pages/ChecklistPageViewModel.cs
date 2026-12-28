@@ -2,15 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -37,33 +39,28 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// </remarks>
 public class ChecklistPageViewModel : PageViewModelBase
 {
-    private readonly IActiveListService _lists;
+    private readonly IKnownLists _lists;
     private readonly ISettingsService _settings;
     private readonly IListEditor _editor;
     private readonly IContentDialogService _dialogs;
-    private readonly IListActions _actions;
-
-    private object? _dragged;
-    private object? _target;
-    private bool _below;
+    private readonly IEntryActions _actions;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">The lists the application knows about.</param>
+    /// <param name="tools">Which list is open, and what changes it.</param>
     /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
-    /// <param name="editor">Changes the list's structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
-    /// <param name="actions">Renames the list.</param>
     /// <param name="picking">Picks items for the list in a catalog.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public ChecklistPageViewModel(
-        IActiveListService lists,
+        ListTools tools,
         ISettingsService settings,
-        IListEditor editor,
         IContentDialogService dialogs,
-        IListActions actions,
-        IPickSession picking)
-        : this(lists, settings, editor, dialogs, actions, canTick: true)
+        IPickSession picking,
+        BackgroundTasks background)
+        : this(tools, settings, dialogs, background, canTick: true)
     {
         ArgumentNullException.ThrowIfNull(picking);
 
@@ -79,33 +76,31 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <summary>
     /// Initialises a new instance over lists or over catalogs.
     /// </summary>
-    /// <param name="lists">The lists, or the catalogs, the application knows about.</param>
+    /// <param name="tools">Which list, or which catalog, is open, and what changes it.</param>
     /// <param name="settings">Remembers the folded cards and whether edit mode is on.</param>
-    /// <param name="editor">Changes the structure, and remembers the last deletion.</param>
     /// <param name="dialogs">Asks before a deletion that cannot be seen at a glance.</param>
-    /// <param name="actions">Renames what is open.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     /// <param name="canTick">
     /// Whether there is something to tick; when there is not, the page is always in edit mode.
     /// </param>
     protected ChecklistPageViewModel(
-        IActiveListService lists,
+        ListTools tools,
         ISettingsService settings,
-        IListEditor editor,
         IContentDialogService dialogs,
-        IListActions actions,
+        BackgroundTasks background,
         bool canTick)
     {
-        ArgumentNullException.ThrowIfNull(lists);
+        ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(dialogs);
-        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(background);
 
-        _lists = lists;
+        _lists = tools.Entries;
+        _editor = tools.Editor;
+        _actions = tools.Actions;
         _settings = settings;
-        _editor = editor;
         _dialogs = dialogs;
-        _actions = actions;
+        _background = background;
 
         CanTick = canTick;
         IsEditing = !canTick || settings.Current.EditMode;
@@ -117,16 +112,24 @@ public class ChecklistPageViewModel : PageViewModelBase
         RenameListCommand = new AsyncRelayCommand(RenameListAsync);
         UndoCommand = new RelayCommand(Undo, () => _editor.CanUndo);
 
-        _lists.CurrentChanged += (_, _) => Rebuild();
-        _editor.ItemsAdded += (_, _) => Rebuild();
+        Drag = new ReorderDrag(_editor, Categories);
 
-        Rebuild();
+        _lists.CurrentChanged += (_, _) => Sync();
+        Drag.Moved += (_, _) => Sync();
+        _editor.ItemsAdded += (_, _) => Sync();
+
+        Sync();
     }
 
     /// <summary>
     /// Gets one card per category of the open list.
     /// </summary>
     public ObservableCollection<CategoryCardViewModel> Categories { get; } = [];
+
+    /// <summary>
+    /// Gets what is being dragged on the page, and where it would drop.
+    /// </summary>
+    public ReorderDrag Drag { get; }
 
     /// <summary>
     /// Gets a value indicating whether a list is open.
@@ -161,7 +164,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <summary>
     /// Gets the command that leaves the page, where there is somewhere to go back to.
     /// </summary>
-    public virtual AsyncRelayCommand? BackCommand => null;
+    public virtual RelayCommand? BackCommand => null;
 
     /// <summary>
     /// Gets a value indicating whether the page shows a back button.
@@ -187,7 +190,7 @@ public class ChecklistPageViewModel : PageViewModelBase
 
                 if (CanTick)
                 {
-                    _ = _settings.UpdateAsync(settings => settings with { EditMode = value });
+                    _background.WatchQuietly(_settings.UpdateAsync(settings => settings with { EditMode = value }));
                 }
             }
         }
@@ -265,15 +268,10 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (!CanTick || _lists.Current is not { } entry)
+        if (CanTick && _editor.Toggle(item, done))
         {
-            return;
+            RaiseProgressChanged();
         }
-
-        ListOperations.Toggle(entry.List, item.Id, done);
-
-        RaiseProgressChanged();
-        _lists.Touch();
     }
 
     /// <summary>
@@ -284,12 +282,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// <returns>How many items actually changed.</returns>
     public int SetAllDone(CategoryCardViewModel? category, bool done)
     {
-        if (!CanTick || _lists.Current is not { } entry)
-        {
-            return 0;
-        }
-
-        int changed = ListOperations.SetAllDone(entry.List, done, category?.Category.Id);
+        int changed = CanTick ? _editor.SetAllDone(category?.Category, done) : 0;
 
         if (changed == 0)
         {
@@ -302,7 +295,6 @@ public class ChecklistPageViewModel : PageViewModelBase
         }
 
         RaiseProgressChanged();
-        _lists.Touch();
 
         return changed;
     }
@@ -364,7 +356,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         if (_editor.MoveItem(item, delta))
         {
-            Rebuild();
+            Sync();
         }
     }
 
@@ -405,8 +397,9 @@ public class ChecklistPageViewModel : PageViewModelBase
     /// Deletes a category, asking first when it would take items with it.
     /// </summary>
     /// <param name="card">The card to delete.</param>
+    /// <param name="cancellationToken">Closes the question, and the category stays.</param>
     /// <returns>A task that completes once the category is gone, or the dialog dismissed.</returns>
-    public async Task DeleteCategoryAsync(CategoryCardViewModel card)
+    public async Task DeleteCategoryAsync(CategoryCardViewModel card, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(card);
 
@@ -418,7 +411,8 @@ public class ChecklistPageViewModel : PageViewModelBase
                 _dialogs,
                 Strings.ConfirmDeleteCategoryTitle,
                 Messages.ConfirmDeleteCategory(card.Category.Name, items),
-                Strings.ConfirmDelete);
+                Strings.ConfirmDelete,
+                cancellationToken);
 
             if (!confirmed)
             {
@@ -447,7 +441,7 @@ public class ChecklistPageViewModel : PageViewModelBase
 
         if (_editor.MoveCategory(card.Category, delta))
         {
-            Rebuild();
+            Sync();
         }
     }
 
@@ -470,206 +464,15 @@ public class ChecklistPageViewModel : PageViewModelBase
         return index >= 0 && next >= 0 && next < entry.List.Categories.Count;
     }
 
-    /* ----------------------------------------------------------- drag and drop */
-
-    /// <summary>
-    /// Gets a value indicating whether a row or a card is currently being dragged.
-    /// </summary>
-    /// <remarks>
-    /// The gesture itself lives in the view — a pointer knows about pixels, not about lists —
-    /// and everything it decides arrives here as "over this row, on this side". The slot
-    /// arithmetic and the move stay in the model, which is what makes dragging testable without
-    /// a pointer.
-    /// </remarks>
-    public bool IsDragging => _dragged is not null;
-
-    /// <summary>
-    /// Picks a row up.
-    /// </summary>
-    /// <param name="row">The row being dragged.</param>
-    public void BeginDrag(ItemRowViewModel row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-
-        CancelDrag();
-        _dragged = row;
-        row.IsDragged = true;
-    }
-
-    /// <summary>
-    /// Picks a card up.
-    /// </summary>
-    /// <param name="card">The card being dragged.</param>
-    public void BeginDrag(CategoryCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        CancelDrag();
-        _dragged = card;
-        card.IsDragged = true;
-    }
-
-    /// <summary>
-    /// Says the pointer is over a row, on one side of it.
-    /// </summary>
-    /// <param name="row">The row under the pointer.</param>
-    /// <param name="below">Whether the pointer is past its middle.</param>
-    public void DragOver(ItemRowViewModel row, bool below)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-
-        if (_dragged is not ItemRowViewModel)
-        {
-            return;
-        }
-
-        ClearIndicators();
-        _target = row;
-        _below = below;
-        row.DropAbove = !below;
-        row.DropBelow = below;
-    }
-
-    /// <summary>
-    /// Says the pointer is over a card — over its body when a row is being dragged, or over one
-    /// side of it when a card is.
-    /// </summary>
-    /// <param name="card">The card under the pointer.</param>
-    /// <param name="below">Whether the pointer is past its middle. Ignored for a row drag.</param>
-    public void DragOver(CategoryCardViewModel card, bool below)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        if (_dragged is null)
-        {
-            return;
-        }
-
-        ClearIndicators();
-        _target = card;
-        _below = below;
-
-        if (_dragged is ItemRowViewModel)
-        {
-            card.DropInto = true;
-        }
-        else
-        {
-            card.DropAbove = !below;
-            card.DropBelow = below;
-        }
-    }
-
-    /// <summary>
-    /// Drops whatever was picked up where the last <c>DragOver</c> said.
-    /// </summary>
-    /// <returns><see langword="true"/> when something actually moved.</returns>
-    public bool Drop()
-    {
-        object? dragged = _dragged;
-        object? target = _target;
-        bool below = _below;
-
-        CancelDrag();
-
-        if (_lists.Current is not { } entry || dragged is null || target is null)
-        {
-            return false;
-        }
-
-        bool moved = (dragged, target) switch
-        {
-            (ItemRowViewModel row, ItemRowViewModel over) => DropRowOnRow(entry, row, over, below),
-            (ItemRowViewModel row, CategoryCardViewModel card) =>
-                ListOperations.MoveItemToSlot(entry.List, row.Item.Id, card.Category.Id, card.Items.Count),
-            (CategoryCardViewModel card, CategoryCardViewModel over) => DropCardOnCard(entry, card, over, below),
-            _ => false,
-        };
-
-        if (moved)
-        {
-            _lists.Touch();
-            Rebuild();
-        }
-
-        return moved;
-    }
-
-    /// <summary>
-    /// Puts down whatever was picked up, changing nothing — what Escape and a lost pointer both
-    /// mean.
-    /// </summary>
-    public void CancelDrag()
-    {
-        ClearIndicators();
-
-        switch (_dragged)
-        {
-            case ItemRowViewModel row:
-                row.IsDragged = false;
-                break;
-
-            case CategoryCardViewModel card:
-                card.IsDragged = false;
-                break;
-        }
-
-        _dragged = null;
-        _target = null;
-        _below = false;
-    }
-
-    private static bool DropRowOnRow(WorkspaceEntry entry, ItemRowViewModel row, ItemRowViewModel over, bool below)
-    {
-        if (ListOperations.Locate(entry.List, over.Item.Id) is not { } destination)
-        {
-            return false;
-        }
-
-        // A slot is a gap between rows as they are drawn — above the row under the pointer, or
-        // below it — which is exactly the convention MoveItemToSlot expects.
-        int slot = destination.Index + (below ? 1 : 0);
-
-        return ListOperations.MoveItemToSlot(entry.List, row.Item.Id, destination.Category.Id, slot);
-    }
-
-    private static bool DropCardOnCard(
-        WorkspaceEntry entry,
-        CategoryCardViewModel card,
-        CategoryCardViewModel over,
-        bool below)
-    {
-        int index = entry.List.Categories.IndexOf(over.Category);
-
-        return index >= 0 &&
-            ListOperations.MoveCategoryToSlot(entry.List, card.Category.Id, index + (below ? 1 : 0));
-    }
-
-    private void ClearIndicators()
-    {
-        foreach (CategoryCardViewModel card in Categories)
-        {
-            card.DropAbove = false;
-            card.DropBelow = false;
-            card.DropInto = false;
-
-            foreach (ItemRowViewModel row in card.Items)
-            {
-                row.DropAbove = false;
-                row.DropBelow = false;
-            }
-        }
-    }
-
     /* -------------------------------------------------------------------- state */
 
     /// <summary>
     /// Writes the folded cards of the open list into the settings.
     /// </summary>
     /// <remarks>
-    /// Fire-and-forget on purpose: folding a card must not wait for a file, and the settings
-    /// service serialises its own writes. A failure to remember a fold is not worth interrupting
-    /// anyone over.
+    /// Not waited for on purpose: folding a card must not wait for a file, and the settings
+    /// service serialises its own writes. A failure to remember a fold is logged, and not worth
+    /// interrupting anyone over.
     /// </remarks>
     public void OnCollapsedChanged()
     {
@@ -681,26 +484,23 @@ public class ChecklistPageViewModel : PageViewModelBase
         IReadOnlyList<string> folded =
             [.. Categories.Where(card => card.IsCollapsed).Select(card => card.Category.Id)];
 
-        _ = _settings.UpdateAsync(settings => settings.WithCollapsed(entry.Id, folded));
+        _background.WatchQuietly(_settings.UpdateAsync(settings => settings.WithCollapsed(entry.Id, folded)));
     }
 
     /// <summary>
-    /// Rebuilds the cards from the open list — after a different list is opened, or after its
-    /// structure changed in a way that moved things between cards.
+    /// Brings the cards in step with the open list, after another one is opened, or after its structure
+    /// changed in a way that moved things between cards. What is still there keeps its card and its row.
     /// </summary>
-    public void Rebuild()
+    private void Sync()
     {
-        Categories.Clear();
+        IReadOnlyList<TaskCategory> categories = _lists.Current?.List.Categories ?? [];
+        IReadOnlyList<string> folded = _lists.Current is { } entry ? _settings.Current.CollapsedIn(entry.Id) : [];
 
-        if (_lists.Current is { } entry)
-        {
-            IReadOnlyList<string> folded = _settings.Current.CollapsedIn(entry.Id);
-
-            foreach (TaskCategory category in entry.List.Categories)
-            {
-                Categories.Add(new CategoryCardViewModel(category, this, folded.Contains(category.Id)));
-            }
-        }
+        Categories.SyncWith(
+            categories,
+            card => card.Category,
+            category => new CategoryCardViewModel(category, this, folded.Contains(category.Id)),
+            card => card.Sync());
 
         OnPropertyChanged(nameof(HasList));
         OnPropertyChanged(nameof(HasNoList));
@@ -729,16 +529,16 @@ public class ChecklistPageViewModel : PageViewModelBase
         card.BeginRenameCommand.Execute(null);
     }
 
-    private async Task RenameListAsync()
+    private async Task RenameListAsync(CancellationToken cancellationToken)
     {
         if (_lists.Current is not { } entry)
         {
             return;
         }
 
-        string? name = await Dialogs.PromptAsync(_dialogs, RenameLabel, entry.List.Name);
+        string? name = await Dialogs.PromptAsync(_dialogs, RenameLabel, entry.List.Name, null, cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(name) && await _actions.RenameAsync(entry, name))
+        if (!string.IsNullOrWhiteSpace(name) && await _actions.RenameAsync(entry, name, cancellationToken))
         {
             OnPropertyChanged(nameof(Title));
         }
@@ -748,7 +548,7 @@ public class ChecklistPageViewModel : PageViewModelBase
     {
         if (_editor.Undo())
         {
-            Rebuild();
+            Sync();
         }
     }
 

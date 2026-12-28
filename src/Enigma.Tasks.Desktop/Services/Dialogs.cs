@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -31,23 +32,25 @@ public static class Dialogs
     /// <param name="title">The question.</param>
     /// <param name="message">What is at stake.</param>
     /// <param name="confirmText">The label of the button that goes ahead.</param>
+    /// <param name="cancellationToken">Closes the dialog as dismissed.</param>
     /// <returns><see langword="true"/> only when that button was pressed.</returns>
     public static async Task<bool> ConfirmAsync(
         IContentDialogService service,
         string title,
         string message,
-        string confirmText)
+        string confirmText,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(service);
 
-        DialogResult result = await service.ShowAsync(dialog =>
+        DialogResult result = await ShowAsync(service, dialog =>
         {
             dialog.Title = title;
             dialog.Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
             dialog.PrimaryButtonText = confirmText;
             dialog.CloseButtonText = Strings.Cancel;
             dialog.DefaultButton = DefaultButton.Close;
-        });
+        }, cancellationToken);
 
         return result == DialogResult.Primary;
     }
@@ -59,12 +62,14 @@ public static class Dialogs
     /// <param name="title">What is being asked for.</param>
     /// <param name="initial">What the box starts with.</param>
     /// <param name="confirmText">The label of the button that accepts.</param>
+    /// <param name="cancellationToken">Closes the dialog as dismissed.</param>
     /// <returns>What was typed, or <see langword="null"/> when the dialog was dismissed.</returns>
     public static async Task<string?> PromptAsync(
         IContentDialogService service,
         string title,
         string? initial = null,
-        string? confirmText = null)
+        string? confirmText = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(service);
 
@@ -75,14 +80,14 @@ public static class Dialogs
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
 
-        DialogResult result = await service.ShowAsync(dialog =>
+        DialogResult result = await ShowAsync(service, dialog =>
         {
             dialog.Title = title;
             dialog.Content = box;
             dialog.PrimaryButtonText = confirmText ?? Strings.Ok;
             dialog.CloseButtonText = Strings.Cancel;
             dialog.DefaultButton = DefaultButton.Primary;
-        });
+        }, cancellationToken);
 
         return result == DialogResult.Primary ? box.Text : null;
     }
@@ -95,13 +100,15 @@ public static class Dialogs
     /// <param name="hint">What the user is expected to paste.</param>
     /// <param name="placeholder">An example of it.</param>
     /// <param name="confirmText">The label of the button that accepts.</param>
+    /// <param name="cancellationToken">Closes the dialog as dismissed.</param>
     /// <returns>What was pasted, or <see langword="null"/> when the dialog was dismissed.</returns>
     public static async Task<string?> PromptTextAsync(
         IContentDialogService service,
         string title,
         string hint,
         string placeholder,
-        string confirmText)
+        string confirmText,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(service);
 
@@ -124,15 +131,40 @@ public static class Dialogs
             },
         };
 
-        DialogResult result = await service.ShowAsync(dialog =>
+        DialogResult result = await ShowAsync(service, dialog =>
         {
             dialog.Title = title;
             dialog.Content = content;
             dialog.PrimaryButtonText = confirmText;
             dialog.CloseButtonText = Strings.Cancel;
             dialog.DefaultButton = DefaultButton.Primary;
-        });
+        }, cancellationToken);
 
         return result == DialogResult.Primary ? box.Text : null;
+    }
+
+    private static async Task<DialogResult> ShowAsync(
+        IContentDialogService service,
+        Action<ContentDialog> configure,
+        CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return DialogResult.None;
+        }
+
+        Task hidden = Task.CompletedTask;
+        DialogResult result;
+
+        // There is one dialog at a time, so the one that is hidden is this one: on its own thread, whichever thread
+        // cancels.
+        await using (cancellationToken.Register(() => hidden = service.HideAsync(), useSynchronizationContext: true))
+        {
+            result = await service.ShowAsync(configure);
+        }
+
+        await hidden;
+
+        return result;
     }
 }

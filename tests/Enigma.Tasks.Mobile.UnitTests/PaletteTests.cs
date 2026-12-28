@@ -77,7 +77,7 @@ public sealed class PaletteTests(HeadlessAvaloniaFixture fixture)
             {
                 Assert.True(application.TryGetResource(key, ThemeVariant.Default, out object? value), key);
                 Assert.IsAssignableFrom<ISolidColorBrush>(value);
-            });
+            }, throwIfEmpty: true);
         });
     }
 

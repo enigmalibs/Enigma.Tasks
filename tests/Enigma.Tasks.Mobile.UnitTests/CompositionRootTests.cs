@@ -1,9 +1,11 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Enigma.Tasks.Core.Backup;
 using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
@@ -11,7 +13,6 @@ using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
-using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
@@ -31,7 +32,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [Fact]
     public void BuildHost_ResolvesEveryServiceAndViewModel()
     {
-        using IHost host = App.BuildHost();
+        using IHost host = new App().BuildHost();
 
         Assert.NotNull(host.Services.GetRequiredService<ISettingsService>());
         Assert.IsType<ActiveListRepository>(host.Services.GetRequiredService<IListRepository>());
@@ -57,7 +58,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
         using TempApp app = new(TempApp.KeepRealRemote);
         app.AddList("""{ "name": "Local", "categories": [] }""");
         app.WriteSettings("""{ "database": "Remote" }""");
-        Assert.Null(await app.Get<ISettingsService>().LoadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(app.Get<ISettingsService>().Load());
 
         ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
             () => app.Get<IWorkspaceStore>().LoadAsync(TestContext.Current.CancellationToken));
@@ -108,19 +109,17 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [Fact]
     public void WhatThePlatformRegisters_WinsOverTheApplicationsOwn()
     {
-        RecordingSecretStore platforms = new();
-        ServiceCollection services = new();
-        App.ConfigureServices(services, collection => collection.AddSingleton<ISecretStore>(platforms));
+        HeadApp head = Assert.IsType<HeadApp>(Application.Current);
 
-        using ServiceProvider provider = services.BuildServiceProvider();
+        using IHost host = head.BuildHost();
 
-        Assert.Same(platforms, provider.GetRequiredService<ISecretStore>());
+        Assert.Same(head.Secrets, host.Services.GetRequiredService<ISecretStore>());
     }
 
     [Fact]
     public void Defaults_KeepTheListsAndCatalogsInThePrivateDataFolder()
     {
-        using IHost host = App.BuildHost();
+        using IHost host = new App().BuildHost();
 
         DataLocation location = host.Services.GetRequiredService<DataLocation>();
         string data = Path.Combine(

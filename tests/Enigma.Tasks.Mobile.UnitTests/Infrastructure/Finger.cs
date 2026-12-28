@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -82,9 +83,7 @@ internal sealed class Finger
     public void Wait()
     {
         TimeSpan hold = Assert.IsAssignableFrom<IPlatformSettings>(_window.GetPlatformSettings()).HoldWaitDuration;
-        DispatcherFrame frame = new();
-        DispatcherTimer.RunOnce(() => frame.Continue = false, hold + TimeSpan.FromMilliseconds(50));
-        Dispatcher.UIThread.PushFrame(frame);
+        UiPump.RunFor(hold + TimeSpan.FromMilliseconds(50));
         Settle(_window);
     }
 
@@ -94,16 +93,8 @@ internal sealed class Finger
     /// <param name="happened">Says whether it did.</param>
     public void WaitUntil(Func<bool> happened)
     {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(3);
-        DispatcherFrame frame = new();
-
-        using (DispatcherTimer.Run(() => frame.Continue = !happened() && DateTime.UtcNow < deadline, TimeSpan.FromMilliseconds(10)))
-        {
-            Dispatcher.UIThread.PushFrame(frame);
-        }
-
+        UiPump.Until(happened);
         Settle(_window);
-        Assert.True(happened());
     }
 
     /// <summary>

@@ -1,70 +1,49 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.Tasks.Mobile.Resources;
-using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Mobile.Resources;
 
 namespace Enigma.Tasks.Mobile.Services;
 
 /// <summary>
-/// Default <see cref="IListCatalogActions"/>: the lists' actions, plus the catalog flows.
+/// Default <see cref="IListCatalogActions"/>.
 /// </summary>
-public sealed class ListCatalogActions : ListActions, IListCatalogActions
+public sealed class ListCatalogActions : IListCatalogActions
 {
+    private readonly IPickSession _picking;
     private readonly ICatalogActions _catalogs;
     private readonly CatalogOperations _operations;
-    private readonly IPickSession _picking;
     private readonly INotificationService _notifications;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="store">The stored lists.</param>
-    /// <param name="lists">What the application knows about them.</param>
-    /// <param name="notifications">Where outcomes are reported.</param>
-    /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="picking">Picks items in a catalog, for a new list or for one there is.</param>
     /// <param name="catalogs">Writes and tracks a new catalog.</param>
-    /// <param name="operations">Turns lists and catalogs into each other.</param>
-    /// <param name="picking">Starts the catalog chooser and the item picker.</param>
+    /// <param name="operations">The rules a list is copied by.</param>
+    /// <param name="notifications">Where a new catalog is announced.</param>
     public ListCatalogActions(
-        IWorkspaceStore store,
-        IActiveListService lists,
-        INotificationService notifications,
-        IFilePicker picker,
+        IPickSession picking,
         ICatalogActions catalogs,
         CatalogOperations operations,
-        IPickSession picking)
-        : base(store, lists, notifications, picker)
+        INotificationService notifications)
     {
+        ArgumentNullException.ThrowIfNull(picking);
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(operations);
-        ArgumentNullException.ThrowIfNull(picking);
+        ArgumentNullException.ThrowIfNull(notifications);
 
+        _picking = picking;
         _catalogs = catalogs;
         _operations = operations;
-        _picking = picking;
         _notifications = notifications;
     }
 
     /// <inheritdoc />
-    public Task NewListFromCatalogAsync() => _picking.StartNewListAsync();
-
-    /// <inheritdoc />
-    public Task<WorkspaceEntry?> CreateFromCatalogAsync(
-        TaskList catalog,
-        IReadOnlySet<string> pickedItemIds,
-        string? name,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(catalog);
-        ArgumentNullException.ThrowIfNull(pickedItemIds);
-
-        return AddAsync(_operations.CreateFromCatalog(catalog, pickedItemIds, name), cancellationToken);
-    }
+    public Task NewListFromCatalogAsync(CancellationToken cancellationToken = default) => _picking.StartNewListAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<WorkspaceEntry?> SaveAsCatalogAsync(WorkspaceEntry list, CancellationToken cancellationToken = default)
@@ -82,10 +61,10 @@ public sealed class ListCatalogActions : ListActions, IListCatalogActions
     }
 
     /// <inheritdoc />
-    public Task AddFromCatalogAsync(WorkspaceEntry list)
+    public Task AddFromCatalogAsync(WorkspaceEntry list, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        return _picking.StartAddToListAsync(list);
+        return _picking.StartAddToListAsync(list, cancellationToken);
     }
 }

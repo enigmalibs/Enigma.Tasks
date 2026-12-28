@@ -5,14 +5,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Mobile.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 
@@ -57,6 +58,7 @@ public sealed class TempApp : IDisposable
         Server = new SqlListRepository(new SqliteDatabase(_serverPath, name));
         RemoteRepository = new BreakableListRepository(Server);
         services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
+        services.AddSingleton<ILoggerProvider>(Log);
         configure?.Invoke(services);
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions
@@ -111,6 +113,11 @@ public sealed class TempApp : IDisposable
     /// Gets how the application reaches <see cref="Server"/>, for a test that wants that to fail.
     /// </summary>
     public BreakableListRepository RemoteRepository { get; }
+
+    /// <summary>
+    /// Gets what the application logged.
+    /// </summary>
+    public RecordingLog Log { get; } = new();
 
     /// <summary>
     /// Gets the container.
@@ -176,6 +183,16 @@ public sealed class TempApp : IDisposable
     public void BreakDatabase()
     {
         string path = Get<DataLocation>().DatabasePath;
+        File.Delete(path);
+        Directory.CreateDirectory(path);
+    }
+
+    /// <summary>
+    /// Makes the settings impossible to save: a folder takes the place of their file.
+    /// </summary>
+    public void BreakSettings()
+    {
+        string path = Get<DataLocation>().SettingsPath;
         File.Delete(path);
         Directory.CreateDirectory(path);
     }

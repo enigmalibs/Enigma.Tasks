@@ -6,10 +6,10 @@ using Avalonia;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
-using Enigma.Tasks.Core.Settings;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -53,13 +53,9 @@ public sealed class UiThreadAffinityTests
 
             ScriptedFilePicker picker = new() { OpenPath = TestLists.JudithJsonPath };
             RecordingInfoBarService infoBar = new();
-            ListsPageViewModel page = new(
-                app.Lists,
-                app.BuildActions(picker, infoBar),
-                new ScriptedContentDialogService(),
-                new RecordingShellNavigation(),
-                new PickSession(new RecordingShellNavigation()),
-                app.BuildCatalogActions(picker, infoBar));
+            ListsPageViewModel page = app.Create<ListsPageViewModel>(
+                app.BuildTools(picker, infoBar),
+                new ScriptedContentDialogService());
 
             await page.ImportFileCommand.ExecuteAsync(null);
 
@@ -86,7 +82,9 @@ public sealed class UiThreadAffinityTests
                 Theme = ThemePreference.Light,
             }));
 
-            await WaitUntil(() => Application.Current!.RequestedThemeVariant == ThemeVariant.Light);
+            // The settings have told whoever listens by now, and that is on its way to this thread.
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
         });
     }
 
@@ -95,9 +93,7 @@ public sealed class UiThreadAffinityTests
     {
         Run(async app =>
         {
-            SettingsPageViewModel page = new(
-                app.Settings,
-                app.Location,
+            SettingsPageViewModel page = app.Create<SettingsPageViewModel>(
                 app.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
                 app.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
 
@@ -109,10 +105,10 @@ public sealed class UiThreadAffinityTests
                 Theme = ThemePreference.Light,
             }));
 
-            await WaitUntil(() => notified.Count > 0);
+            Dispatcher.UIThread.RunJobs();
 
             Assert.Contains(nameof(SettingsPageViewModel.SelectedTheme), notified.Select(entry => entry.Name));
-            Assert.All(notified, entry => Assert.True(entry.OnUiThread, $"{entry.Name} off the UI thread"));
+            Assert.All(notified, entry => Assert.True(entry.OnUiThread, $"{entry.Name} off the UI thread"), throwIfEmpty: true);
         });
     }
 
@@ -141,15 +137,4 @@ public sealed class UiThreadAffinityTests
                 }
             }
         });
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The user interface was never told.");
-            await Task.Delay(5);
-        }
-    }
 }

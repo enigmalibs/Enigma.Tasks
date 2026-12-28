@@ -1,14 +1,18 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -40,7 +44,7 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             RecordingShellNavigation shell = new();
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(shell, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             await viewModel.InitializeAsync();
 
@@ -61,7 +65,7 @@ public sealed class MainWindowViewModelTests
 
             RecordingShellNavigation shell = new();
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(shell, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             await viewModel.InitializeAsync();
 
@@ -80,11 +84,10 @@ public sealed class MainWindowViewModelTests
             app.WriteRaw("cassee.json", "{ nope");
 
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(
                 new RecordingShellNavigation(),
-                app.Lists,
                 infoBar,
-                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+                app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             await viewModel.InitializeAsync();
 
@@ -96,6 +99,25 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public void InitializeAsync_WhenTheListsCannotBeRead_SaysSo_AndStartsTheShellAllTheSame()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            app.BreakDatabase();
+            RecordingShellNavigation shell = new();
+            RecordingInfoBarService infoBar = new();
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(shell, infoBar, app.BuildActions(new ScriptedFilePicker(), infoBar));
+
+            await viewModel.InitializeAsync();
+
+            Assert.Equal(InfoBarSeverity.Error, Assert.Single(infoBar.Shown).Severity);
+            Assert.False(infoBar.Closed.IsCompleted);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
+        });
+    }
+
+    [Fact]
     public void ImportDroppedAsync_AddsEveryDroppedListAndShowsTheLastOne()
     {
         _avalonia.RunAsync(async () =>
@@ -103,11 +125,10 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             RecordingInfoBarService infoBar = new();
             RecordingShellNavigation shell = new();
-            MainWindowViewModel viewModel = new(
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(
                 shell,
-                app.Lists,
                 infoBar,
-                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+                app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             int added = await viewModel.ImportDroppedAsync(
                 [TestLists.JudithJsonPath, TestLists.JudithMarkdownPath]);
@@ -132,7 +153,7 @@ public sealed class MainWindowViewModelTests
             RecordingInfoBarService infoBar = new();
             ScriptedFilePicker picker = new();
             RecordingShellNavigation shell = new();
-            MainWindowViewModel viewModel = new(shell, app.Lists, infoBar, app.BuildActions(picker, infoBar), app.Initializer, app.Catalogs);
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(shell, infoBar, app.BuildActions(picker, infoBar));
 
             // Ctrl+N
             await viewModel.NewListCommand.ExecuteAsync(null);
@@ -170,11 +191,10 @@ public sealed class MainWindowViewModelTests
         {
             using TempApp app = new();
             RecordingInfoBarService infoBar = new();
-            MainWindowViewModel viewModel = new(
+            MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(
                 new RecordingShellNavigation(),
-                app.Lists,
                 infoBar,
-                app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+                app.BuildActions(new ScriptedFilePicker(), infoBar));
 
             string stray = app.WriteRaw("pas-une-liste.txt", "bonjour");
 
@@ -195,13 +215,13 @@ public sealed class MainWindowViewModelTests
             using TempApp app = new();
             (_, RecordingInfoBarService infoBar) = await StartWithAsync(app, "Trip", "Another");
             WorkspaceEntry stale = app.Lists.Entries.Single(entry => entry.List.Name == "Trip");
-            await app.Lists.OpenAsync(stale);
+            app.Lists.Open(stale);
             await ChangeElsewhereAsync(app, stale.Id, "Their trip");
 
             app.Operations.AddCategory(stale.List, "Mine");
             app.Lists.Touch();
             await app.Lists.FlushAsync();
-            await WaitUntil(() => infoBar.Shown.Count > 0);
+            await infoBar.WaitForAsync(1);
 
             WorkspaceEntry open = app.Lists.Current!;
             Assert.NotSame(stale, open);
@@ -242,22 +262,93 @@ public sealed class MainWindowViewModelTests
     }
 
     /// <summary>
-    /// A database that went away in between cannot be read again, and the message does not say it was.
+    /// "Object _x is null" is not something a database says: it goes to the last resort, with its stack.
     /// </summary>
     [Fact]
-    public void AListChangedElsewhere_WhenTheListsCannotBeReadAgain_SaysOnlyWhatIsTrue()
+    public void AMistakeInTheApplication_IsNotReportedAsAFailureOfTheDatabase()
     {
         _avalonia.RunAsync(async () =>
         {
             using TempApp app = new();
-            await StartWithAsync(app, "Trip");
-            WorkspaceEntry open = app.Lists.Current!;
+            InvalidOperationException bug = new("Object _x is null.");
+            await app.Switcher.UseAsync(DatabaseKind.Remote);
+            MainWindowViewModel viewModel = app.Get<MainWindowViewModel>();
+            app.RemoteRepository.Bug = bug;
+
+            Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(
+                () => viewModel.InitializeAsync(TestContext.Current.CancellationToken)));
+            Assert.Equal(ShellPage.Lists, app.Get<IShellNavigation>().Current);
+            Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => viewModel.RefreshCommand.ExecuteAsync(null)));
+            Assert.Same(bug, await Assert.ThrowsAsync<InvalidOperationException>(() => viewModel.NewListCommand.ExecuteAsync(null)));
+            Assert.Empty(app.InfoBar.Shown);
+
+            // The same calls on a server that is down.
+            app.RemoteRepository.Bug = null;
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            await viewModel.InitializeAsync();
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+            await viewModel.NewListCommand.ExecuteAsync(null);
+
+            Assert.Equal(
+                Enumerable.Repeat("The server could not be reached.", 3),
+                app.InfoBar.Shown.Select(infoBar => infoBar.Message));
+        });
+    }
+
+    /// <summary>
+    /// A save, a load and a change of database: each leaves its exception, and the file says so.
+    /// </summary>
+    [Fact]
+    public void WhatFails_IsInTheLogFile_WithoutTheNameOfTheList()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            (MainWindowViewModel viewModel, _) = await StartWithAsync(app, "Birthday surprise");
             app.BreakDatabase();
 
-            string message = await app.Lists.ReloadAfterAsync(new ListChangedElsewhereException("It changed.", isGone: false));
+            app.Lists.Touch();
+            await app.Lists.FlushAsync();
+            await viewModel.RefreshCommand.ExecuteAsync(null);
+            app.RemoteRepository.Failure = "The server could not be reached.";
+            await app.Switcher.UseAsync(DatabaseKind.Remote);
 
-            Assert.Equal("It changed.", message);
-            Assert.Same(open, app.Lists.Current);
+            Assert.Equal(
+                ["Saving a list failed", "Reading the lists failed", "Reading the database failed"],
+                app.Log.Entries.Select(entry => entry.Message));
+            Assert.All(app.Log.Entries, entry => Assert.IsAssignableFrom<ListStorageException>(entry.Exception), throwIfEmpty: true);
+
+            string file = await File.ReadAllTextAsync(app.Location.LogPath);
+            Assert.Contains("Saving a list failed", file, StringComparison.Ordinal);
+            Assert.Contains("   at Enigma.Tasks.Core.Workspace.WorkspaceStore.SaveAsync(", file, StringComparison.Ordinal);
+            Assert.DoesNotContain("Birthday", file, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>
+    /// A save is refused, and the lists cannot be read again for a reason nobody expected.
+    /// </summary>
+    [Fact]
+    public void AReportOfASave_ThatFailsItself_IsReportedAndLogged()
+    {
+        _avalonia.RunAsync(async () =>
+        {
+            using TempApp app = new();
+            await app.Switcher.UseAsync(DatabaseKind.Remote);
+            await StartWithAsync(app, "Trip");
+            WorkspaceEntry open = app.Lists.Current!;
+            StoredList stored = Assert.Single(await app.Server.GetAllAsync(ListKind.List));
+            await app.Server.UpdateAsync(stored.Id, stored.List, stored.Version);
+            InvalidOperationException bug = new("Object _x is null.");
+            app.Lists.SaveFailed += (_, _) => app.RemoteRepository.Bug = bug;
+
+            app.Lists.Touch(open);
+            await app.Lists.FlushAsync();
+
+            Assert.Equal(
+                "Something went wrong. The last thing you did may not be complete.",
+                (await app.InfoBar.WaitForAsync(1)).Message);
+            Assert.Same(bug, Assert.Single(app.Log.Entries, entry => entry.Level == LogLevel.Error).Exception);
         });
     }
 
@@ -337,11 +428,10 @@ public sealed class MainWindowViewModelTests
         }
 
         RecordingInfoBarService infoBar = new();
-        MainWindowViewModel viewModel = new(
+        MainWindowViewModel viewModel = app.Create<MainWindowViewModel>(
             new RecordingShellNavigation(),
-            app.Lists,
             infoBar,
-            app.BuildActions(new ScriptedFilePicker(), infoBar), app.Initializer, app.Catalogs);
+            app.BuildActions(new ScriptedFilePicker(), infoBar));
         await viewModel.InitializeAsync();
 
         return (viewModel, infoBar);
@@ -354,16 +444,5 @@ public sealed class MainWindowViewModelTests
         stored.List.Name = name;
 
         Assert.Equal(UpdateResult.Saved, await elsewhere.UpdateAsync(id, stored.List, stored.Version));
-    }
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
-            await Task.Delay(5);
-        }
     }
 }

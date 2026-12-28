@@ -2,14 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Workspace;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.ViewModels;
 
@@ -19,39 +23,39 @@ namespace Enigma.Tasks.Mobile.ViewModels;
 /// </summary>
 public sealed class ShellViewModel : ObservableObject
 {
-    private readonly IWorkspaceInitializer _initializer;
-    private readonly IActiveListService _lists;
-    private readonly IActiveCatalogService _catalogs;
+    private readonly Library _library;
     private readonly INavigationService _navigation;
+    private readonly BackgroundTasks _background;
+    private readonly ILogger<ShellViewModel> _logger;
     private Task? _initialization;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="initializer">Gets the database ready before anything is read from it.</param>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="catalogs">The catalogs the application knows about.</param>
+    /// <param name="library">The lists and the catalogs, read when the application starts.</param>
     /// <param name="dialog">The dialog overlay's state.</param>
     /// <param name="notifications">The snackbar's state.</param>
     /// <param name="navigation">Leaves the page of a list that is gone.</param>
+    /// <param name="background">Watches what is not waited for.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public ShellViewModel(
-        IWorkspaceInitializer initializer,
-        IActiveListService lists,
-        IActiveCatalogService catalogs,
+        Library library,
         DialogService dialog,
         NotificationService notifications,
-        INavigationService navigation)
+        INavigationService navigation,
+        BackgroundTasks background,
+        ILogger<ShellViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(initializer);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(dialog);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(background);
+        ArgumentNullException.ThrowIfNull(logger);
 
-        _initializer = initializer;
-        _lists = lists;
-        _catalogs = catalogs;
+        _library = library;
+        _logger = logger;
+        _background = background;
         Dialog = dialog;
         Notifications = notifications;
         _navigation = navigation;
@@ -73,16 +77,18 @@ public sealed class ShellViewModel : ObservableObject
     /// returns the first call's task, so whoever awaits it waits for the lists to be there.
     /// </summary>
     /// <param name="settingsWarning">What reading the settings reported, if anything.</param>
+    /// <param name="cancellationToken">Stops waiting for them, and leaves them to whoever else waits.</param>
     /// <returns>A task that completes once the lists are loaded.</returns>
-    public Task InitializeAsync(string? settingsWarning = null)
-        => _initialization ??= InitializeCoreAsync(settingsWarning);
+    public Task InitializeAsync(string? settingsWarning = null, CancellationToken cancellationToken = default)
+        => (_initialization ??= InitializeCoreAsync(settingsWarning)).WaitAsync(cancellationToken);
 
     /// <summary>
     /// Reads the lists and the catalogs again, as somebody else may have left them while the application
     /// was in the background. Does nothing until they have been read a first time.
     /// </summary>
+    /// <param name="cancellationToken">Leaves them as they are.</param>
     /// <returns>A task that completes once they are up to date, or the failure is shown.</returns>
-    public async Task RefreshAsync()
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         if (_initialization is not { IsCompleted: true })
         {
@@ -91,23 +97,23 @@ public sealed class ShellViewModel : ObservableObject
 
         try
         {
-            foreach (IActiveListService source in new[] { _lists, _catalogs })
+            foreach (IActiveListService source in new[] { _library.Lists, _library.Catalogs })
             {
                 bool wasOpen = source.Current is not null;
-                await source.RefreshAsync();
+                await source.RefreshAsync(cancellationToken);
                 await LeaveWhatIsGoneAsync(source, wasOpen);
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+            _logger.LogFailure(exception, "Reading the lists");
+            Notifications.Show(Format(Strings.LoadFailed, exception.Explanation));
         }
     }
 
     private async Task InitializeCoreAsync(string? settingsWarning)
     {
-        _lists.SaveFailed += OnSaveFailed;
-        _catalogs.SaveFailed += OnSaveFailed;
+        _library.SaveFailed += OnSaveFailed;
 
         if (settingsWarning is not null)
         {
@@ -118,14 +124,12 @@ public sealed class ShellViewModel : ObservableObject
         {
             // One report for both kinds: the snackbar shows one message at a time, and an earlier
             // version's catalog file is a list file.
-            IReadOnlyList<WorkspaceProblem> problems = await _initializer.InitializeAsync();
-            await _lists.ReloadAsync();
-            await _catalogs.ReloadAsync();
-            Report(problems);
+            Report(await _library.LoadAsync());
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Notifications.Show(Format(Strings.LoadFailed, exception.Message));
+            _logger.LogFailure(exception, "Reading the lists");
+            Notifications.Show(Format(Strings.LoadFailed, exception.Explanation));
         }
     }
 
@@ -152,19 +156,24 @@ public sealed class ShellViewModel : ObservableObject
     /// background can be waiting on that very thread.
     /// </summary>
     private void OnSaveFailed(object? sender, WorkspaceSaveFailedEventArgs e)
-        => Dispatcher.UIThread.Post(() => _ = ReportSaveFailureAsync(sender, e));
+    {
+        // Here and not with the report: Android may end the process before there is anybody to report to.
+        _logger.LogFailure(e.Exception, "Saving a list");
+
+        Dispatcher.UIThread.Post(() => _background.Watch(ReportSaveFailureAsync(sender, e)));
+    }
 
     private async Task ReportSaveFailureAsync(object? sender, WorkspaceSaveFailedEventArgs e)
     {
         if (e.Exception is not ListChangedElsewhereException refusal || sender is not IActiveListService source)
         {
-            Notifications.Show(Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Message));
+            Notifications.Show(Format(Strings.SaveFailed, e.Entry.List.Name, e.Exception.Explanation));
 
             return;
         }
 
         bool wasOpen = source.Current is not null;
-        Notifications.Show(await source.ReloadAfterAsync(refusal));
+        Notifications.Show(await source.ReloadAfterAsync(refusal, _logger));
         await LeaveWhatIsGoneAsync(source, wasOpen);
     }
 
@@ -174,7 +183,7 @@ public sealed class ShellViewModel : ObservableObject
     /// </summary>
     private Task LeaveWhatIsGoneAsync(IActiveListService source, bool wasOpen)
         => wasOpen && source.Current is null
-            ? _navigation.ResetToAsync(ReferenceEquals(source, _catalogs) ? ShellPage.Catalogs : ShellPage.Lists)
+            ? _navigation.ResetToAsync(ReferenceEquals(source, _library.Catalogs) ? ShellPage.Catalogs : ShellPage.Lists)
             : Task.CompletedTask;
 
     private static string Format(string format, params object[] arguments)

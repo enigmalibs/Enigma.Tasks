@@ -1,15 +1,13 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Icons.Phosphor;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -21,292 +19,121 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 /// or out means a download folder and a file input; here it means the system's own open and save
 /// dialogs, and files you can drop on the window.
 /// </remarks>
-public sealed class ListsPageViewModel : PageViewModelBase
+public sealed class ListsPageViewModel : OverviewPageViewModel
 {
-    private readonly IActiveListService _lists;
     private readonly IListActions _actions;
     private readonly IContentDialogService _dialogs;
     private readonly IShellNavigation _shell;
-    private readonly IPickSession _picking;
-    private readonly ICatalogActions _catalogs;
+    private readonly IListCatalogActions _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="lists">The lists the application knows about.</param>
-    /// <param name="actions">Everything that changes the workspace.</param>
+    /// <param name="tools">The lists, and what can be done to them.</param>
+    /// <param name="catalogs">What links the lists with the catalogs.</param>
     /// <param name="dialogs">Asks the user to confirm, to name, or to paste.</param>
     /// <param name="shell">Used to go to the list once one is open.</param>
-    /// <param name="picking">Starts a list from a catalog.</param>
-    /// <param name="catalogs">Saves a list as a catalog.</param>
     public ListsPageViewModel(
-        IActiveListService lists,
-        IListActions actions,
+        ListTools tools,
+        IListCatalogActions catalogs,
         IContentDialogService dialogs,
-        IShellNavigation shell,
-        IPickSession picking,
-        ICatalogActions catalogs)
+        IShellNavigation shell)
+        : base(tools, dialogs)
     {
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(dialogs);
-        ArgumentNullException.ThrowIfNull(shell);
-        ArgumentNullException.ThrowIfNull(picking);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(shell);
 
-        _lists = lists;
-        _actions = actions;
+        _actions = tools.Actions;
+        _catalogs = catalogs;
         _dialogs = dialogs;
         _shell = shell;
-        _picking = picking;
-        _catalogs = catalogs;
 
-        NewListCommand = new AsyncRelayCommand(OnNewListAsync);
-        NewListFromCatalogCommand = new RelayCommand(() => _picking.StartNewList(ShellPage.Lists));
-        ImportFileCommand = new AsyncRelayCommand(OnImportFileAsync);
+        NewListFromCatalogCommand = new RelayCommand(_catalogs.NewListFromCatalog);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
-        RefreshCommand = new AsyncRelayCommand(OnRefreshAsync);
 
-        _lists.EntriesChanged += (_, _) => Rebuild();
-        _lists.CurrentChanged += (_, _) => RefreshCards();
-
-        Rebuild();
+        Sync();
     }
 
-    /// <summary>
-    /// Gets one card per list, in the order the workspace hands them over.
-    /// </summary>
-    public ObservableCollection<ListCardViewModel> Cards { get; } = [];
+    /// <inheritdoc />
+    public override string Title => Strings.ListsTitle;
 
-    /// <summary>
-    /// Gets a value indicating whether the workspace holds no list at all.
-    /// </summary>
-    public bool IsEmpty => Cards.Count == 0;
+    /// <inheritdoc />
+    public override PhosphorIcon Icon => PhosphorIcon.Cards;
 
-    /// <summary>
-    /// Gets a value indicating whether there is anything to show.
-    /// </summary>
-    public bool IsNotEmpty => !IsEmpty;
+    /// <inheritdoc />
+    public override string EmptyTitle => Strings.ListsEmptyTitle;
 
-    /// <summary>
-    /// Gets the list currently open, which is the one the cards highlight.
-    /// </summary>
-    public WorkspaceEntry? Current => _lists.Current;
+    /// <inheritdoc />
+    public override string EmptyHint => Strings.ListsEmptyHint;
 
-    /// <summary>Gets the command that creates a list.</summary>
-    public AsyncRelayCommand NewListCommand { get; }
+    /// <inheritdoc />
+    public override string NewLabel => Strings.NewList;
 
-    /// <summary>Gets the command that picks a new list's items in a catalog.</summary>
-    public RelayCommand NewListFromCatalogCommand { get; }
+    /// <inheritdoc />
+    public override RelayCommand NewListFromCatalogCommand { get; }
 
-    /// <summary>Gets the command that imports a file.</summary>
-    public AsyncRelayCommand ImportFileCommand { get; }
+    /// <inheritdoc />
+    public override AsyncRelayCommand PasteListCommand { get; }
 
-    /// <summary>Gets the command that imports pasted text.</summary>
-    public AsyncRelayCommand PasteListCommand { get; }
+    /// <inheritdoc />
+    protected override string RenameTitle => Strings.RenameListTitle;
 
-    /// <summary>Gets the command that reads the lists and the catalogs again.</summary>
-    public AsyncRelayCommand RefreshCommand { get; }
+    /// <inheritdoc />
+    protected override string DeleteTitle => Strings.ConfirmDeleteListTitle;
 
-    /// <summary>
-    /// Opens a list and shows it.
-    /// </summary>
-    /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the list is open.</returns>
-    public async Task OpenAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
+    /// <inheritdoc />
+    protected override string DeleteMessage(string name, int items) => Messages.ConfirmDeleteList(name, items);
 
-        await _lists.OpenAsync(card.Entry);
-        _shell.GoTo(ShellPage.Checklist);
-    }
+    /// <inheritdoc />
+    protected override CardViewModel CreateCard(WorkspaceEntry entry)
+        => new ListCardViewModel(entry, this, token => _catalogs.SaveAsCatalogAsync(entry, token));
 
-    /// <summary>
-    /// Copies a list.
-    /// </summary>
-    /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the copy is stored.</returns>
-    public async Task DuplicateAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
+    /// <inheritdoc />
+    protected override void OnOpened() => _shell.GoTo(ShellPage.Checklist);
 
-        await _actions.DuplicateAsync(card.Entry);
-    }
+    /// <inheritdoc />
+    protected override Task OnNewAsync(CancellationToken cancellationToken)
+        => ShowAsync(_actions.CreateAsync(Strings.NewListName, cancellationToken));
 
-    /// <summary>
-    /// Copies a list into a new catalog.
-    /// </summary>
-    /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the catalog is stored.</returns>
-    public async Task SaveAsCatalogAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
+    /// <inheritdoc />
+    protected override Task OnImportFileAsync(CancellationToken cancellationToken)
+        => ShowAsync(_actions.ImportFromFileAsync(cancellationToken));
 
-        await _catalogs.SaveAsCatalogAsync(card.Entry);
-    }
-
-    /// <summary>
-    /// Asks for a new name and renames a list.
-    /// </summary>
-    /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the list has been renamed.</returns>
-    public async Task RenameAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        string? name = await Dialogs.PromptAsync(_dialogs, Strings.RenameListTitle, card.Entry.List.Name);
-
-        if (!string.IsNullOrWhiteSpace(name))
-        {
-            await _actions.RenameAsync(card.Entry, name);
-        }
-    }
-
-    /// <summary>
-    /// Writes a list out to a file of the user's choosing.
-    /// </summary>
-    /// <param name="card">The card that was clicked.</param>
-    /// <param name="format">Which format to write.</param>
-    /// <returns>A task that completes once the file is written or the dialog dismissed.</returns>
-    public async Task ExportAsync(ListCardViewModel card, ListFormat format)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        await _actions.ExportAsync(card.Entry, format);
-    }
-
-    /// <summary>
-    /// Asks for somebody's name and shares a list with them.
-    /// </summary>
-    /// <param name="card">The list's card.</param>
-    /// <returns>A task that completes once it is shared, refused or cancelled.</returns>
-    public async Task ShareAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        string? name = await Dialogs.PromptAsync(_dialogs, Messages.ShareWith(card.Name), null, Strings.Share);
-
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return;
-        }
-
-        await _actions.ShareAsync(card.Entry, name.Trim());
-        card.Refresh();
-    }
-
-    /// <summary>
-    /// Asks, then takes a list back from everybody it is shared with.
-    /// </summary>
-    /// <param name="card">The list's card.</param>
-    /// <returns>A task that completes once nobody else has it, or the question was dismissed.</returns>
-    public async Task StopSharingAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        bool confirmed = await Dialogs.ConfirmAsync(
-            _dialogs,
-            Messages.StopSharingTitle(card.Name),
-            Messages.StopSharingMessage(card.Entry.Sharing.Members),
-            Strings.StopSharing);
-
-        if (confirmed)
-        {
-            await _actions.StopSharingAsync(card.Entry);
-            card.Refresh();
-        }
-    }
-
-    /// <summary>
-    /// Asks for confirmation and deletes a list.
-    /// </summary>
-    /// <param name="card">The card that was clicked.</param>
-    /// <returns>A task that completes once the list is gone, or the dialog dismissed.</returns>
-    public async Task DeleteAsync(ListCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
-
-        int items = ListProgress.Of(card.Entry.List).Total;
-
-        // The action is the same: the store only takes this person off somebody else's list.
-        bool confirmed = card.IsOwner
-            ? await Dialogs.ConfirmAsync(
-                _dialogs,
-                Strings.ConfirmDeleteListTitle,
-                Messages.ConfirmDeleteList(card.Entry.List.Name, items),
-                Strings.ConfirmDelete)
-            : await Dialogs.ConfirmAsync(
-                _dialogs,
-                Messages.LeaveTitle(card.Name),
-                Messages.LeaveMessage(card.Entry.Sharing.OwnerName),
-                Strings.Leave);
-
-        if (confirmed)
-        {
-            await _actions.DeleteAsync(card.Entry);
-        }
-    }
-
-    private async Task OnRefreshAsync()
+    /// <inheritdoc />
+    protected override async Task OnRefreshAsync(CancellationToken cancellationToken)
     {
         // One database: when the lists cannot be read, the catalogs would only say it a second time.
-        if (await _actions.RefreshAsync())
+        if (await _actions.RefreshAsync(cancellationToken))
         {
-            await _catalogs.RefreshAsync();
+            await _catalogs.RefreshCatalogsAsync(cancellationToken);
         }
     }
 
-    private async Task OnNewListAsync()
-    {
-        if (await _actions.CreateAsync(Strings.NewListName) is not null)
-        {
-            _shell.GoTo(ShellPage.Checklist);
-        }
-    }
-
-    private async Task OnImportFileAsync()
-    {
-        if (await _actions.ImportFromFileAsync() is not null)
-        {
-            _shell.GoTo(ShellPage.Checklist);
-        }
-    }
-
-    private async Task OnPasteListAsync()
+    private async Task OnPasteListAsync(CancellationToken cancellationToken)
     {
         string? text = await Dialogs.PromptTextAsync(
             _dialogs,
             Strings.PasteTitle,
             Strings.PasteHint,
             Strings.PastePlaceholder,
-            Strings.Import);
+            Strings.Import,
+            cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(text) && await _actions.ImportTextAsync(text) is not null)
+        if (!string.IsNullOrWhiteSpace(text))
         {
-            _shell.GoTo(ShellPage.Checklist);
+            await ShowAsync(_actions.ImportTextAsync(text, cancellationToken));
         }
     }
 
-    private void Rebuild()
+    /// <summary>
+    /// Goes to the list an action has opened, if it made one.
+    /// </summary>
+    /// <param name="adding">The action.</param>
+    private async Task ShowAsync(Task<WorkspaceEntry?> adding)
     {
-        Cards.Clear();
-
-        foreach (WorkspaceEntry entry in _lists.Entries)
+        if (await adding is not null)
         {
-            Cards.Add(new ListCardViewModel(entry, this));
-        }
-
-        OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(IsNotEmpty));
-    }
-
-    private void RefreshCards()
-    {
-        OnPropertyChanged(nameof(Current));
-
-        foreach (ListCardViewModel card in Cards)
-        {
-            card.Refresh();
+            OnOpened();
         }
     }
 }

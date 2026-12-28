@@ -41,7 +41,7 @@ public sealed class FrenchRenderTests : IDisposable
     /// <summary>
     /// Back to English, for the tests that come after.
     /// </summary>
-    public void Dispose() => _fixture.Run(() => App.ApplyLanguage(AppLanguage.English));
+    public void Dispose() => _fixture.Run(() => App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.English));
 
     [Fact]
     public void EveryText_IsInBothLanguages()
@@ -94,7 +94,7 @@ public sealed class FrenchRenderTests : IDisposable
 
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             Assert.Contains("Tout décocher", Check(window));
-            checklist.EditCommand.Execute(null);
+            checklist.IsEditing = true;
             Assert.Superset(new HashSet<string> { "Ajouter un élément", "Ajouter un élément à Habits", "Ajouter une catégorie" }, Check(window));
 
             await app.Get<INavigationService>().PushAsync(ShellPage.Catalogs);
@@ -123,8 +123,8 @@ public sealed class FrenchRenderTests : IDisposable
             await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
             Assert.Superset(new HashSet<string> { "Thème", "Langue", "English", "Français", "Sur ce téléphone", "Tout exporter" }, Check(window));
 
-            app.Get<SettingsPageViewModel>().UseRemote = true;
-            await app.Get<SettingsPageViewModel>().LastSwitch;
+            app.Get<SettingsPageViewModel>().Database.UseRemote = true;
+            await app.Get<SettingsPageViewModel>().Database.LastSwitch;
             Assert.Superset(new HashSet<string> { "Pas encore configurée.", "Configurer" }, Check(window));
 
             await app.Get<INavigationService>().PushAsync(ShellPage.RemoteDatabase);
@@ -148,16 +148,16 @@ public sealed class FrenchRenderTests : IDisposable
         {
             Window window = await ShowAsync(app);
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
-            ListCardViewModel list = app.Get<ListsPageViewModel>().Cards[0];
-            CatalogCardViewModel catalog = app.Get<CatalogsPageViewModel>().Cards[0];
+            CardViewModel list = app.Get<ListsPageViewModel>().Cards[0];
+            CardViewModel catalog = app.Get<CatalogsPageViewModel>().Cards[0];
             CategoryCardViewModel category = app.Get<ChecklistPageViewModel>().Categories[0];
             (Func<Task> Ask, string Title)[] questions =
             [
-                (() => app.Get<ListsPageViewModel>().NewListCommand.ExecuteAsync(null), "Nouvelle liste"),
+                (() => app.Get<ListsPageViewModel>().NewCommand.ExecuteAsync(null), "Nouvelle liste"),
                 (() => list.RenameCommand.ExecuteAsync(null), "Renommer la liste"),
                 (() => list.ShareCommand.ExecuteAsync(null), "Partager «\u00A0Rome\u00A0» avec"),
                 (() => list.DeleteCommand.ExecuteAsync(null), "Supprimer «\u00A0Rome\u00A0»\u00A0?"),
-                (() => app.Get<CatalogsPageViewModel>().NewCatalogCommand.ExecuteAsync(null), "Nouveau catalogue"),
+                (() => app.Get<CatalogsPageViewModel>().NewCommand.ExecuteAsync(null), "Nouveau catalogue"),
                 (() => catalog.DeleteCommand.ExecuteAsync(null), "Supprimer «\u00A0Rome\u00A0»\u00A0?"),
                 (() => category.AddItemCommand.ExecuteAsync(null), "Ajouter un élément à Habits"),
                 (() => category.DeleteCommand.ExecuteAsync(null), "Elle contient encore 2 éléments. Vous pourrez annuler juste après."),
@@ -187,17 +187,17 @@ public sealed class FrenchRenderTests : IDisposable
         _fixture.RunAsync(async () =>
         {
             await app.Get<ShellViewModel>().InitializeAsync();
-            CatalogCardViewModel card = app.Get<CatalogsPageViewModel>().Cards[0];
+            CardViewModel card = app.Get<CatalogsPageViewModel>().Cards[0];
             PickItemsPageViewModel picker = app.Get<PickItemsPageViewModel>();
             Assert.Equal(
                 ("2 items", "Delete", "New list", "Create"),
-                (card.ItemCountText, card.DeleteLabel, picker.Title, picker.ConfirmText));
+                (card.DetailText, card.DeleteLabel, picker.Title, picker.ConfirmText));
 
-            Localizer.Current = AppLanguage.French;
+            new LanguageSwitcher().Use(AppLanguage.French);
 
             Assert.Equal(
                 ("2 éléments", "Supprimer", "Nouvelle liste", "Créer"),
-                (card.ItemCountText, card.DeleteLabel, picker.Title, picker.ConfirmText));
+                (card.DetailText, card.DeleteLabel, picker.Title, picker.ConfirmText));
             Assert.Equal("Exporter la liste", StorageFilePicker.CreateSaveOptions("a.json").Title);
             Assert.Equal("Liste JSON", StorageFilePicker.CreateOpenOptions().FileTypeFilter![0].Name);
             Assert.StartsWith("Le catalogue n’a pas pu être créé", ListActionWording.Catalogs.CreateFailed, StringComparison.Ordinal);
@@ -291,7 +291,7 @@ public sealed class FrenchRenderTests : IDisposable
     public void TheMenuOfATextBox_FollowsTheLanguage(AppLanguage language, params string[] expected)
         => _fixture.Run(() =>
         {
-            App.ApplyLanguage(language);
+            App.ApplyLanguage(new LanguageSwitcher(), language);
             TextBox box = new() { Text = "Rome" };
             Window window = new() { Width = 320, Height = 640, Content = box };
             window.Show();
@@ -310,7 +310,7 @@ public sealed class FrenchRenderTests : IDisposable
     {
         // As at the start, once the settings are read.
         await app.Get<ISettingsService>().UpdateAsync(settings => settings with { Language = language });
-        App.ApplyLanguage(language);
+        App.ApplyLanguage(new LanguageSwitcher(), language);
         ShellView shell = App.CreateShell(app.Services);
         Window window = new() { Width = 320, Height = 640, Content = shell };
         window.Show();

@@ -428,6 +428,25 @@ public sealed class DatabaseViewModelTests
     }
 
     [Fact]
+    public void ASwitchThatFailsUnexpectedly_IsReportedAndLogged_AndTheFormCanBeUsed()
+    {
+        Run(async context =>
+        {
+            await context.StartAsync();
+            InvalidOperationException bug = new("Object _x is null.");
+            context.App.RemoteRepository.Bug = bug;
+
+            context.Form.UseRemote = true;
+
+            Assert.Equal(
+                "Something went wrong. The last thing you did may not be complete.",
+                (await context.App.InfoBar.WaitForAsync(1)).Message);
+            Assert.Same(bug, Assert.Single(context.App.Log.Entries).Exception);
+            Assert.True(context.Form.IsNotBusy);
+        });
+    }
+
+    [Fact]
     public void Saving_WhileTheRemoteDatabaseIsInUse_ReadsItsLists()
     {
         Run(async context =>

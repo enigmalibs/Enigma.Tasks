@@ -4,11 +4,14 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Enigma.Tasks.Mobile.Resources;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Mobile.Resources;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile.Services;
 
@@ -25,6 +28,7 @@ public class ListActions : IListActions
     private readonly IActiveListService _lists;
     private readonly INotificationService _notifications;
     private readonly IFilePicker _picker;
+    private readonly ILogger<ListActions> _logger;
     private readonly Func<ListActionWording> _wording;
 
     /// <summary>
@@ -34,12 +38,14 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about them.</param>
     /// <param name="notifications">Where outcomes are reported.</param>
     /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         INotificationService notifications,
-        IFilePicker picker)
-        : this(store, lists, notifications, picker, () => ListActionWording.Lists)
+        IFilePicker picker,
+        ILogger<ListActions> logger)
+        : this(store, lists, notifications, picker, logger, () => ListActionWording.Lists)
     {
     }
 
@@ -50,24 +56,28 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about them.</param>
     /// <param name="notifications">Where outcomes are reported.</param>
     /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     /// <param name="wording">Gets the messages that name what the files are, in the current language.</param>
     protected ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         INotificationService notifications,
         IFilePicker picker,
+        ILogger<ListActions> logger,
         Func<ListActionWording> wording)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(wording);
 
         _store = store;
         _lists = lists;
         _notifications = notifications;
         _picker = picker;
+        _logger = logger;
         _wording = wording;
     }
 
@@ -81,9 +91,9 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(_wording().CreateFailed, exception.Message);
+            Fail("Creating a list", _wording().CreateFailed, exception);
 
             return null;
         }
@@ -101,9 +111,9 @@ public class ListActions : IListActions
 
             return entry;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(_wording().CreateFailed, exception.Message);
+            Fail("Adding a list", _wording().CreateFailed, exception);
 
             return null;
         }
@@ -122,9 +132,9 @@ public class ListActions : IListActions
 
             return copy;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(_wording().DuplicateFailed, exception.Message);
+            Fail("Duplicating a list", _wording().DuplicateFailed, exception);
 
             return null;
         }
@@ -151,13 +161,13 @@ public class ListActions : IListActions
         }
         catch (ListChangedElsewhereException exception)
         {
-            _notifications.Show(await _lists.ReloadAfterAsync(exception, cancellationToken));
+            _notifications.Show(await _lists.ReloadAfterAsync(exception, _logger, cancellationToken));
 
             return false;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(_wording().RenameFailed, exception.Message);
+            Fail("Renaming a list", _wording().RenameFailed, exception);
 
             return false;
         }
@@ -179,15 +189,17 @@ public class ListActions : IListActions
             await _lists.FlushAsync(cancellationToken);
             await _store.DeleteAsync(entry, cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
+            _logger.LogFailure(exception, "Deleting a list");
+
             if (isLeaving)
             {
-                Report(Strings.LeaveFailed, name, exception.Message);
+                Report(Strings.LeaveFailed, name, exception.Explanation);
             }
             else
             {
-                Report(_wording().DeleteFailed, exception.Message);
+                Report(_wording().DeleteFailed, exception.Explanation);
             }
 
             return false;
@@ -224,9 +236,9 @@ public class ListActions : IListActions
 
             return true;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(_wording().ExportFailed, exception.Message);
+            Fail("Exporting a list", _wording().ExportFailed, exception);
 
             return false;
         }
@@ -241,9 +253,9 @@ public class ListActions : IListActions
         {
             files = await _picker.PickFilesToOpenAsync(cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(Strings.PickFailed, exception.Message);
+            Fail("Choosing files", Strings.PickFailed, exception);
 
             return [];
         }
@@ -263,9 +275,10 @@ public class ListActions : IListActions
                     _lists.Track(entry);
                     imported.Add(entry);
                 }
-                catch (Exception exception) when (exception is ListValidationException || IsExpected(exception))
+                catch (Exception exception) when (exception.IsExpected)
                 {
-                    refused.Add((file.Name, exception.Message));
+                    _logger.LogFailure(exception, "Importing a file");
+                    refused.Add((file.Name, exception.Explanation));
                 }
             }
         }
@@ -291,9 +304,10 @@ public class ListActions : IListActions
         {
             result = await _store.ShareAsync(entry, userName, cancellationToken);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            _notifications.Show(exception.Message);
+            _logger.LogFailure(exception, "Sharing a list");
+            _notifications.Show(exception.Explanation);
 
             return false;
         }
@@ -324,9 +338,10 @@ public class ListActions : IListActions
 
             Report(Strings.NotYours, entry.List.Name);
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            _notifications.Show(exception.Message);
+            _logger.LogFailure(exception, "Stopping the sharing of a list");
+            _notifications.Show(exception.Explanation);
         }
 
         return false;
@@ -341,9 +356,9 @@ public class ListActions : IListActions
 
             return true;
         }
-        catch (Exception exception) when (IsExpected(exception))
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(Strings.LoadFailed, exception.Message);
+            Fail("Reading the lists again", Strings.LoadFailed, exception);
 
             return false;
         }
@@ -380,8 +395,17 @@ public class ListActions : IListActions
         }
     }
 
-    private static bool IsExpected(Exception exception)
-        => exception is IOException or UnauthorizedAccessException;
+    /// <summary>
+    /// Logs what stopped an action, and says it.
+    /// </summary>
+    /// <param name="operation">What was being done, for the log.</param>
+    /// <param name="format">The message, which takes the reason.</param>
+    /// <param name="exception">What was thrown.</param>
+    private void Fail(string operation, string format, Exception exception)
+    {
+        _logger.LogFailure(exception, operation);
+        Report(format, exception.Explanation);
+    }
 
     private void Report(string format, params string[] arguments)
         => _notifications.Show(Format(format, arguments));

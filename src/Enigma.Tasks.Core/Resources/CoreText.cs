@@ -34,6 +34,68 @@ internal static class CoreText
         $"The saved preferences could not be read back ({reason}); the default values are used.",
         $"Les préférences enregistrées n’ont pas pu être relues ({reason}) ; les valeurs par défaut sont utilisées.");
 
+    /// <summary>The settings changed, and the file could not be written.</summary>
+    public static string SettingsNotSaved(string reason) => Text(
+        $"The preferences could not be saved ({reason}). What you chose applies until the application is closed.",
+        $"Les préférences n’ont pas pu être enregistrées ({reason}). Votre choix s’applique jusqu’à la fermeture de l’application.");
+
+    // --- What nobody expected -----------------------------------------------------------------------
+
+    /// <summary>Something failed for a reason the user can do nothing about.</summary>
+    public static string UnexpectedFailure => Text(
+        "Something went wrong. The last thing you did may not be complete.",
+        "Un problème est survenu. Votre dernière action n’est peut-être pas terminée.");
+
+    // --- What the system refuses ----------------------------------------------------------------------
+
+    /// <summary>The file is somebody else's, or protected.</summary>
+    public static string NoAccess => Text(
+        "The application has no access to this file or folder.",
+        "L’application n’a pas accès à ce fichier ou à ce dossier.");
+
+    /// <summary>The file is not where it was.</summary>
+    public static string NotFound => Text(
+        "The file or folder was not found.",
+        "Le fichier ou le dossier est introuvable.");
+
+    /// <summary>There is no room left.</summary>
+    public static string DiskFull => Text("The disk is full.", "Le disque est plein.");
+
+    /// <summary>Any other failure of a file.</summary>
+    public static string NotReadOrWritten => Text(
+        "The file could not be read or written.",
+        "Le fichier n’a pas pu être lu ou écrit.");
+
+    /// <summary>The file holds something else than it did.</summary>
+    public static string FileDamaged => Text("The file is damaged.", "Le fichier est endommagé.");
+
+    /// <summary>What SQLite answers, when nothing better can be said.</summary>
+    public static string SqliteError(int code) => Text(
+        $"SQLite answered with error {code}.",
+        $"SQLite a répondu par l’erreur {code}.");
+
+    /// <summary>The JSON is not JSON.</summary>
+    public static string MistakeOnLine(int line) => Text(
+        $"There is a mistake on line {line}.",
+        $"Il y a une erreur à la ligne {line}.");
+
+    /// <summary>The JSON holds a value of the wrong kind.</summary>
+    public static string ValueNotUnderstood => Text(
+        "One of its values is not one this application knows.",
+        "Une de ses valeurs n’est pas connue de cette application.");
+
+    /// <summary>The system would not encrypt or decrypt the password.</summary>
+    public static string NotEncrypted => Text(
+        "The system could not encrypt or decrypt it.",
+        "Le système n’a pas pu le chiffrer ou le déchiffrer.");
+
+    // --- Lists that changed elsewhere ---------------------------------------------------------------
+
+    /// <summary>A save was refused as the list changed elsewhere, and what is shown is up to date again.</summary>
+    public static string Reloaded(string refusal) => Text(
+        $"{refusal} The lists were read again.",
+        $"{refusal} Les listes ont été relues.");
+
     // --- Files that are refused ---------------------------------------------------------------------
 
     /// <summary>The text is not JSON.</summary>
@@ -196,6 +258,11 @@ internal static class CoreText
         "Enter your name in the settings: it tells your lists from other people's in the remote database.",
         "Saisissez votre nom dans les paramètres : il distingue vos listes de celles des autres dans la base de données distante.");
 
+    /// <summary>The person who uses the database is not registered in it any more.</summary>
+    public static string UserGone => Text(
+        "Your name is not in the database any more. Refresh the lists and try again.",
+        "Votre nom n’est plus dans la base de données. Actualisez les listes et réessayez.");
+
     /// <summary>The remote database is used without a connection, or without its password.</summary>
     public static string RemoteNotReady => Text(
         "The remote database is not set up, or its password has to be entered again: see the settings.",
@@ -253,10 +320,15 @@ internal static class CoreText
         "The connection string needs the user name: Username=…",
         "Il manque le nom d’utilisateur dans la chaîne de connexion : Username=…");
 
-    /// <summary>What Npgsql says of the other parameters.</summary>
-    public static string ConnectionProblem(string reason) => Text(
-        $"The connection string: {reason}",
-        $"La chaîne de connexion : {reason}");
+    /// <summary>One of the other parameters is refused.</summary>
+    public static string ParameterRefused(string name) => Text(
+        $"The connection string: \"{name}\" is not a known parameter, or its value is not valid.",
+        $"La chaîne de connexion : « {name} » n’est pas un paramètre connu, ou sa valeur n’est pas valable.");
+
+    /// <summary>The other parameters are not names and values.</summary>
+    public static string ParametersNotUnderstood => Text(
+        "The connection string: the other parameters are not understood. Write them like this: Name=value;Name=value",
+        "La chaîne de connexion : les autres paramètres ne sont pas compris. Écrivez-les ainsi : Nom=valeur;Nom=valeur");
 
     /// <summary>A parameter repeats one of the fields.</summary>
     public static string ParameterTwice => Text(
@@ -276,9 +348,9 @@ internal static class CoreText
         $"Connecté à PostgreSQL {version}.");
 
     /// <summary>The server's certificate was refused, or it has none.</summary>
-    public static string NotSecure(string reason) => Text(
-        $"The connection could not be secured: {reason}",
-        $"La connexion n’a pas pu être sécurisée : {reason}");
+    public static string NotSecure => Text(
+        "The connection could not be secured: the server's certificate was refused, or it has none.",
+        "La connexion n’a pas pu être sécurisée : le certificat du serveur a été refusé, ou il n’en a pas.");
 
     /// <summary>No answer.</summary>
     public static string TimedOut => Text(
@@ -306,9 +378,9 @@ internal static class CoreText
         $"Le serveur a répondu : {message}");
 
     /// <summary>Any other failure.</summary>
-    public static string ConnectionFailed(string reason) => Text(
-        $"The connection failed: {reason}",
-        $"La connexion a échoué : {reason}");
+    public static string ConnectionFailed => Text(
+        "The connection failed. Check that the server accepts secure connections; the application's log says more.",
+        "La connexion a échoué. Vérifiez que le serveur accepte les connexions sécurisées ; le journal de l’application en dit plus.");
 
     // --- The password -------------------------------------------------------------------------------
 
