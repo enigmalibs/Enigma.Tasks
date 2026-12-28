@@ -135,7 +135,7 @@ answers again, the lists are up to date within 30 seconds without a gesture.
 ## PHASE05 — Phone: show the offline mode
 
 **Branch:** `feature/feature-8f13-phase05-phone-offline`
-**Status:** TODO
+**Status:** DONE
 
 1. A strip above the tabs of the shell, or at the top of the pages that show lists: an icon, a sentence, *Try again*.
 2. *Try again* and *Refresh* say why when the server still does not answer.

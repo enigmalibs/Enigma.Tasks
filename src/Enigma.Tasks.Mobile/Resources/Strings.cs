@@ -60,6 +60,17 @@ public static class Strings
     /// <summary>The button of the Lists and Catalogs pages that reads them again from the database.</summary>
     public static string Refresh => Text("Refresh", "Actualiser");
 
+    /// <summary>What a page says above its lists while the remote database gives no answer.</summary>
+    public static string Offline => Text(
+        "Offline. Your changes will be sent later.",
+        "Hors ligne. Vos modifications seront envoyées plus tard.");
+
+    /// <summary>The button beside it, which asks the remote database again.</summary>
+    public static string TryAgain => Text("Try again", "Réessayer");
+
+    /// <summary>The message when it still gives no answer; {0} is why.</summary>
+    public static string StillOffline => Text("Still offline: {0}", "Toujours hors ligne : {0}");
+
     /// <summary>The Lists page's "new list" button, and the dialog that names the list.</summary>
     public static string NewList => Text("New list", "Nouvelle liste");
 

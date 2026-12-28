@@ -9,6 +9,7 @@ using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Resources;
 using Microsoft.Extensions.Logging;
@@ -28,6 +29,7 @@ public class ListActions : IListActions
     private readonly IActiveListService _lists;
     private readonly INotificationService _notifications;
     private readonly IFilePicker _picker;
+    private readonly ServerStatus _status;
     private readonly ILogger<ListActions> _logger;
     private readonly Func<ListActionWording> _wording;
 
@@ -38,14 +40,16 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about them.</param>
     /// <param name="notifications">Where outcomes are reported.</param>
     /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="status">Says whether the lists came from the server.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         INotificationService notifications,
         IFilePicker picker,
+        ServerStatus status,
         ILogger<ListActions> logger)
-        : this(store, lists, notifications, picker, logger, () => ListActionWording.Lists)
+        : this(store, lists, notifications, picker, status, logger, () => ListActionWording.Lists)
     {
     }
 
@@ -56,6 +60,7 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about them.</param>
     /// <param name="notifications">Where outcomes are reported.</param>
     /// <param name="picker">The system picker an export or an import goes through.</param>
+    /// <param name="status">Says whether the lists came from the server.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     /// <param name="wording">Gets the messages that name what the files are, in the current language.</param>
     protected ListActions(
@@ -63,6 +68,7 @@ public class ListActions : IListActions
         IActiveListService lists,
         INotificationService notifications,
         IFilePicker picker,
+        ServerStatus status,
         ILogger<ListActions> logger,
         Func<ListActionWording> wording)
     {
@@ -70,6 +76,7 @@ public class ListActions : IListActions
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(wording);
 
@@ -77,6 +84,7 @@ public class ListActions : IListActions
         _lists = lists;
         _notifications = notifications;
         _picker = picker;
+        _status = status;
         _logger = logger;
         _wording = wording;
     }
@@ -354,14 +362,19 @@ public class ListActions : IListActions
         {
             await _lists.RefreshAsync(cancellationToken);
 
-            return true;
+            if (_status.Reason is not { } reason)
+            {
+                return true;
+            }
+
+            Report(Strings.StillOffline, reason);
         }
         catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Reading the lists again", Strings.LoadFailed, exception);
-
-            return false;
         }
+
+        return false;
     }
 
     /// <summary>

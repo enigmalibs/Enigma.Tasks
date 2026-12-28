@@ -282,6 +282,9 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   holds is shown, and cannot be picked twice.
 - **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
   the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
+- **Offline**, such as in a shop without a network, a strip above your lists and catalogs says so for as long as it lasts.
+  Go on ticking, adding and deleting: it is all sent later, see *Working offline*. *Try again*, in the strip, asks the
+  remote database at once, and says why when it still does not answer.
 
 - **Language**, in *Settings*, is English until you choose *Français*, whatever language the phone is in.
 - **Database**, in *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
@@ -393,7 +396,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 1158 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1165 tests
 ```
 
 ```

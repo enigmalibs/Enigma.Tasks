@@ -346,6 +346,20 @@
     <Setter Property="BoxShadow" Value="{DynamicResource RaisedShadow}" />
   </Style>
 
+  <!-- What a page says above its lists while the remote database gives no answer. -->
+  <Style Selector="Border.offline">
+    <Setter Property="Background" Value="{DynamicResource EnigmaWarningBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaWarningBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,0,4,0" />
+    <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />
+  </Style>
+
+  <!-- The accent is hard to read on that background, in the dark above all. -->
+  <Style Selector="Border.offline Button.flat">
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
+  </Style>
+
   <!-- A modal dialog's card, over the overlay scrim. -->
   <Style Selector="Border.dialog">
     <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />

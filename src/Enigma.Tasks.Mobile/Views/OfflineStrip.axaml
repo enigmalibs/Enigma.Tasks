@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:views="using:Enigma.Tasks.Mobile.Views"
+             xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels"
+             x:Class="Enigma.Tasks.Mobile.Views.OfflineStrip">
+
+  <!-- At the top of every page that shows lists, for as long as the server gives no answer. The state is the shell's, not
+       the page's: hence the binding to the shell this is in. A page outside of a shell has none, and shows nothing. -->
+  <Border x:Name="Strip"
+          Classes="offline"
+          x:DataType="vm:ShellViewModel"
+          DataContext="{Binding $parent[views:ShellView].((vm:ShellViewModel)DataContext)}"
+          IsVisible="{Binding IsOffline, FallbackValue=False}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+      <ei:Icon Kind="CloudSlash"
+               Size="{StaticResource IconSizeSmall}"
+               VerticalAlignment="Center"
+               Foreground="{DynamicResource EnigmaWarningBrush}" />
+      <TextBlock Grid.Column="1"
+                 Text="{x:Static res:Strings.Offline}"
+                 FontSize="13"
+                 TextWrapping="Wrap"
+                 VerticalAlignment="Center"
+                 AutomationProperties.LiveSetting="Polite" />
+      <Button x:Name="TryAgainButton"
+              Grid.Column="2"
+              Classes="flat"
+              Content="{x:Static res:Strings.TryAgain}"
+              Command="{Binding TryAgainCommand}" />
+    </Grid>
+  </Border>
+
+</UserControl>

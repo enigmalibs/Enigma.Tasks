@@ -64,9 +64,11 @@
     </StackPanel>
   </NavigationPage.TopCommandBar>
 
-  <Grid>
+  <Grid RowDefinitions="Auto,*">
+    <views:OfflineStrip />
+
     <!-- Hold a card to drag it to another place. -->
-    <views:ReorderArea IsVisible="{Binding !IsEmpty}">
+    <views:ReorderArea Grid.Row="1" IsVisible="{Binding !IsEmpty}">
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Cards}" Margin="16,12,16,96">
           <ItemsControl.ItemTemplate>
@@ -175,7 +177,7 @@
       </ScrollViewer>
     </views:ReorderArea>
 
-    <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+    <StackPanel Grid.Row="1" Classes="emptystate" IsVisible="{Binding IsEmpty}">
       <ei:Icon Kind="{Binding Icon}"
                Size="{StaticResource IconSizeEmptyState}"
                Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}"
