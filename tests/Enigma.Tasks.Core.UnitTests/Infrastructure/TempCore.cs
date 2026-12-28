@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Concurrent;
 using Enigma.Tasks.Core.DependencyInjection;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
@@ -37,7 +39,7 @@ public sealed class TempCore : IDisposable, IFailureReporter
         services.AddSingleton<IFailureReporter>(this);
         services.AddSingleton<IEditorMessages>(Messages);
         services.AddSingleton<ISecretStore, RecordingSecretStore>();
-        services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
+        services.AddKeyedSingleton<IListRepository>(ServerSync.ServerKey, RemoteRepository);
         services.AddSingleton(provider => new SaveScheduler(
             provider.GetRequiredService<IWorkspaceStore>(),
             TimeSpan.FromMinutes(1),
@@ -91,13 +93,29 @@ public sealed class TempCore : IDisposable, IFailureReporter
     public IWorkspaceStore Store => Get<IWorkspaceStore>();
 
     /// <summary>
+    /// Gets what was reported to the user while nobody was waiting for it.
+    /// </summary>
+    public ConcurrentQueue<string> Reported { get; } = [];
+
+    /// <summary>
+    /// Gets where the installation keeps its data.
+    /// </summary>
+    public DataLocation Location => _workspace.Location;
+
+    /// <summary>
     /// Gets the local database, as another application that opened the same file sees it.
     /// </summary>
     public IListRepository Elsewhere => new SqlListRepository(new SqliteDatabase(_workspace.Location.DatabasePath));
 
-    void IFailureReporter.Report(string message)
-    {
-    }
+    /// <summary>
+    /// Opens the remote database as somebody else does, from their own device.
+    /// </summary>
+    /// <param name="name">Who.</param>
+    /// <returns>What they see of it.</returns>
+    public IListRepository ServerAs(string name)
+        => new SqlListRepository(new SqliteDatabase(_workspace.Installation + "/server.db", name));
+
+    void IFailureReporter.Report(string message) => Reported.Enqueue(message);
 
     /// <summary>
     /// Resolves a service.

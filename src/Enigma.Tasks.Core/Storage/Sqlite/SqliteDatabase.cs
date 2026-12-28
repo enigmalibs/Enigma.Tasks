@@ -191,7 +191,9 @@ public sealed class SqliteDatabase : IListDatabase
         }
         catch (SqliteException exception)
         {
-            throw new ListStorageException(Describe(exception), exception);
+            throw exception.SqliteErrorCode == SQLitePCL.raw.SQLITE_CONSTRAINT
+                ? new ListRefusedException(Describe(exception), exception)
+                : new ListStorageException(Describe(exception), exception);
         }
     }
 

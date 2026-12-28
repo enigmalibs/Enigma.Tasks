@@ -8,11 +8,13 @@ using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Legacy;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
 using Enigma.Tasks.Core.Workspace;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Core.DependencyInjection;
 
@@ -61,9 +63,32 @@ public static class ServiceCollectionExtensions
             services.AddKeyedSingleton<IListRepository>(
                 DatabaseKind.Local,
                 (provider, _) => new SqlListRepository(provider.GetRequiredService<SqliteDatabase>()));
+
+            // The server as it is, and the same with a copy to go on working from: nothing but the latter two use
+            // the former.
+            services.AddKeyedSingleton<IListRepository>(
+                ServerSync.ServerKey,
+                (provider, _) => new SqlListRepository(provider.GetRequiredService<PostgresDatabase>()));
+            services.AddSingleton(provider => new ServerCopy(provider.GetRequiredService<DataLocation>().ServerCopyPath));
+            services.AddSingleton<ServerStatus>();
+            services.AddSingleton(provider => new ServerSync(
+                provider.GetRequiredKeyedService<IListRepository>(ServerSync.ServerKey),
+                provider.GetRequiredService<ServerCopy>(),
+                provider.GetRequiredService<ServerStatus>(),
+                provider.GetRequiredService<ISettingsService>(),
+                provider.GetRequiredService<IFailureReporter>(),
+                provider.GetRequiredService<ILogger<ServerSync>>()));
+            services.AddSingleton(provider => new OfflineListRepository(
+                provider.GetRequiredKeyedService<IListRepository>(ServerSync.ServerKey),
+                provider.GetRequiredService<ServerCopy>(),
+                provider.GetRequiredService<ServerSync>(),
+                provider.GetRequiredService<ServerStatus>(),
+                provider.GetRequiredService<ISettingsService>(),
+                provider.GetRequiredService<TimeProvider>(),
+                provider.GetRequiredService<ILogger<OfflineListRepository>>()));
             services.AddKeyedSingleton<IListRepository>(
                 DatabaseKind.Remote,
-                (provider, _) => new SqlListRepository(provider.GetRequiredService<PostgresDatabase>()));
+                (provider, _) => provider.GetRequiredService<OfflineListRepository>());
             services.AddSingleton<IListRepository>(provider => new ActiveListRepository(
                 provider.GetRequiredService<ISettingsService>(),
                 provider.GetRequiredKeyedService<IListRepository>(DatabaseKind.Local),

@@ -150,7 +150,7 @@ completion records live in `docs/done/`.
 | FEATURE-8F13     | Offline mode for the remote database     | IN PROGRESS | docs/plan/FEATURE-8F13.md     |
 | - PHASE01        | Merge two versions of a list             | DONE        | (in FEATURE-8F13.md)          |
 | - PHASE02        | Keep a copy of the remote lists          | DONE        | (in FEATURE-8F13.md)          |
-| - PHASE03        | Work from the copy when offline          | TODO        | (in FEATURE-8F13.md)          |
+| - PHASE03        | Work from the copy when offline          | DONE        | (in FEATURE-8F13.md)          |
 | - PHASE04        | Start from the copy, reconnect           | TODO        | (in FEATURE-8F13.md)          |
 | - PHASE05        | Phone: show the offline mode             | TODO        | (in FEATURE-8F13.md)          |
 | - PHASE06        | Desktop: show the offline mode           | TODO        | (in FEATURE-8F13.md)          |

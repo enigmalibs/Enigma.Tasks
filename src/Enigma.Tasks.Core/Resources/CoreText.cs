@@ -213,6 +213,16 @@ internal static class CoreText
         $"Someone else changed \"{name}\" in the meantime, so your last change was not saved.",
         $"Quelqu’un d’autre a modifié « {name} » entre-temps ; votre dernière modification n’a pas été enregistrée.");
 
+    /// <summary>Someone else changed the list too, and both changes are in it.</summary>
+    public static string MergedElsewhere(string name) => Text(
+        $"Someone else changed \"{name}\" in the meantime: both changes were kept.",
+        $"Quelqu’un d’autre a modifié « {name} » entre-temps : les deux modifications ont été conservées.");
+
+    /// <summary>A list cannot be shared, or taken back, while the server does not answer.</summary>
+    public static string SharingNeedsServer(string reason) => Text(
+        $"Sharing needs the remote database. {reason}",
+        $"Le partage a besoin de la base de données distante. {reason}");
+
     /// <summary>Someone else deleted the list, or stopped sharing it.</summary>
     public static string GoneElsewhere(string name) => Text(
         $"\"{name}\" is not there any more: it was deleted, or is no longer shared with you.",

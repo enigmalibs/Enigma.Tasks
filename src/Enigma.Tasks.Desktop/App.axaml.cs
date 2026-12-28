@@ -306,7 +306,7 @@ public partial class App : Application
             {
                 if (host.Services.GetService<Library>() is { } library)
                 {
-                    await library.FlushAsync();
+                    await library.FinishAsync();
                 }
 
                 await host.StopAsync();

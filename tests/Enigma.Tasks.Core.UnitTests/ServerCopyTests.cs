@@ -244,9 +244,40 @@ public sealed class ServerCopyTests : IDisposable
         Assert.Equal(("one*, two*, three", 4), await ReadAsync("a"));
 
         Assert.Equal(UpdateResult.Saved, await _copy.SaveAsync(Jo, "a", List("one*, two*, three*"), 4, Token));
-        Assert.Equal(UpdateResult.Changed, await _copy.SaveAsync(Jo, "a", List("nothing"), 1, Token));
         Assert.Equal(UpdateResult.Gone, await _copy.SaveAsync(Jo, "unknown", List("nothing"), 1, Token));
         Assert.Equal(("one*, two*, three*", 5), await ReadAsync("a"));
+    }
+
+    /// <summary>
+    /// Two windows of the application, each going on from what it has.
+    /// </summary>
+    [Fact]
+    public async Task ChangesMadeToDifferentVersions_AreMerged_EachFromItsOwn()
+    {
+        await ReceiveAsync(Stored("a", 1, "one, two, three"));
+
+        Assert.Equal(UpdateResult.Saved, await _copy.SaveAsync(Jo, "a", List("one, two*, three"), 1, Token));
+        Assert.Equal(UpdateResult.Merged, await _copy.SaveAsync(Jo, "a", List("one*, two, three"), 1, Token));
+        Assert.Equal(UpdateResult.Merged, await _copy.SaveAsync(Jo, "a", List("one, two*, three*"), 2, Token));
+
+        Assert.Equal(("one*, two*, three*", 4), await ReadAsync("a"));
+    }
+
+    [Fact]
+    public async Task AChangeMadeToAVersionNobodyRemembers_IsRefused()
+    {
+        await ReceiveAsync(Stored("a", 1, "one"));
+
+        for (int version = 1; version <= 25; version++)
+        {
+            await _copy.SaveAsync(Jo, "a", List($"one, {version}"), version, Token);
+        }
+
+        Assert.Equal(UpdateResult.Changed, await _copy.SaveAsync(Jo, "a", List("nothing"), 1, Token));
+        Assert.Equal(UpdateResult.Changed, await _copy.SaveAsync(Jo, "a", List("nothing"), 99, Token));
+        Assert.Equal(("one, 25", 26), await ReadAsync("a"));
+        Assert.Equal(UpdateResult.Merged, await _copy.SaveAsync(Jo, "a", List("one*, 9"), 10, Token));
+        Assert.Equal(("one*, 25", 27), await ReadAsync("a"));
     }
 
     [Fact]

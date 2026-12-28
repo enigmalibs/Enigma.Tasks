@@ -101,7 +101,7 @@ public sealed class KnownUserTests : IDisposable
     {
         await _files.OpenAs("Bob").InsertAsync("taken", ListKind.List, new TaskList("Bob's"), Token);
 
-        await Assert.ThrowsAsync<ListStorageException>(
+        await Assert.ThrowsAsync<ListRefusedException>(
             () => _repository.InsertAsync("taken", ListKind.List, new TaskList("Anna's"), Token));
         await _repository.InsertAsync("free", ListKind.List, new TaskList("Anna's"), Token);
 

@@ -10,6 +10,7 @@ using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.Storage.Sqlite;
@@ -60,7 +61,7 @@ public sealed class TempApp : IDisposable
             Path.Combine(_installation, "settings.json"),
             Path.Combine(_installation, "tasks.db"),
             Root));
-        services.AddKeyedSingleton<IListRepository>(DatabaseKind.Remote, RemoteRepository);
+        services.AddKeyedSingleton<IListRepository>(ServerSync.ServerKey, RemoteRepository);
         services.AddSingleton<ILoggerProvider>(Log);
         services.AddSingleton<ISecretStore>(Secrets);
         services.AddSingleton<IRemoteConnectionTester>(Tester);

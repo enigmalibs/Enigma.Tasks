@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Storage.Remote;
 
 namespace Enigma.Tasks.Core.Services;
@@ -11,26 +12,31 @@ namespace Enigma.Tasks.Core.Services;
 /// one in use.
 /// </summary>
 /// <remarks>
-/// What was typed so far belongs to the database that is about to be replaced: it is saved there first. It lives
-/// on the user interface's thread, hence the explicit <c>ConfigureAwait(true)</c>.
+/// What was typed so far belongs to the database that is about to be replaced: it is saved there first, or kept for
+/// it. Nothing is sent while the connection changes. It lives on the user interface's thread, hence the explicit
+/// <c>ConfigureAwait(true)</c>.
 /// </remarks>
 public sealed class ConnectionEditor
 {
     private readonly IRemoteDatabaseService _remote;
     private readonly IDatabaseSwitcher _switcher;
+    private readonly ServerSync _sync;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="remote">Keeps the connection.</param>
     /// <param name="switcher">Says which database is in use, and reads it again.</param>
-    public ConnectionEditor(IRemoteDatabaseService remote, IDatabaseSwitcher switcher)
+    /// <param name="sync">Talks to the server, except while the connection changes.</param>
+    public ConnectionEditor(IRemoteDatabaseService remote, IDatabaseSwitcher switcher, ServerSync sync)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(switcher);
+        ArgumentNullException.ThrowIfNull(sync);
 
         _remote = remote;
         _switcher = switcher;
+        _sync = sync;
     }
 
     /// <summary>
@@ -72,7 +78,12 @@ public sealed class ConnectionEditor
             await _switcher.FlushAsync(cancellationToken).ConfigureAwait(true);
         }
 
-        RemoteSaveResult result = await _remote.SaveAsync(settings, password, cancellationToken).ConfigureAwait(true);
+        RemoteSaveResult result;
+
+        using (await _sync.SuspendAsync(cancellationToken).ConfigureAwait(true))
+        {
+            result = await _remote.SaveAsync(settings, password, cancellationToken).ConfigureAwait(true);
+        }
 
         return result.Saved && IsInUse
             ? result with { Unread = await _switcher.ReloadAsync(cancellationToken).ConfigureAwait(true) }
@@ -80,7 +91,8 @@ public sealed class ConnectionEditor
     }
 
     /// <summary>
-    /// Forgets the connection and its password. When it is the one in use, no list is left on screen.
+    /// Forgets the connection, its password and the copy of its lists, but for what was never sent. When it is the one
+    /// in use, no list is left on screen.
     /// </summary>
     /// <param name="cancellationToken">Cancels the removal.</param>
     /// <returns>A task that completes once both are gone.</returns>
@@ -96,7 +108,11 @@ public sealed class ConnectionEditor
             await _switcher.FlushAsync(cancellationToken).ConfigureAwait(true);
         }
 
-        await _remote.RemoveAsync(cancellationToken).ConfigureAwait(true);
+        using (await _sync.SuspendAsync(cancellationToken).ConfigureAwait(true))
+        {
+            await _remote.RemoveAsync(cancellationToken).ConfigureAwait(true);
+            await _sync.ForgetAsync().ConfigureAwait(true);
+        }
 
         if (IsInUse)
         {

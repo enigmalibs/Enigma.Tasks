@@ -390,7 +390,7 @@ public partial class App : Application
 
             if (services.GetService<Library>() is { } library)
             {
-                await library.FlushAsync();
+                await library.FinishAsync();
             }
         }
     }

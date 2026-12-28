@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Core.Services;
@@ -16,6 +17,7 @@ namespace Enigma.Tasks.Core.Services;
 public sealed class Library
 {
     private readonly IWorkspaceInitializer _initializer;
+    private readonly OfflineListRepository _remote;
 
     /// <summary>
     /// Initialises a new instance.
@@ -23,13 +25,20 @@ public sealed class Library
     /// <param name="initializer">Brings an earlier version's files into the database.</param>
     /// <param name="lists">What the application knows about the lists.</param>
     /// <param name="catalogs">What the application knows about the catalogs.</param>
-    public Library(IWorkspaceInitializer initializer, IActiveListService lists, IActiveCatalogService catalogs)
+    /// <param name="remote">Knows what is still on its way to the server.</param>
+    public Library(
+        IWorkspaceInitializer initializer,
+        IActiveListService lists,
+        IActiveCatalogService catalogs,
+        OfflineListRepository remote)
     {
         ArgumentNullException.ThrowIfNull(initializer);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(catalogs);
+        ArgumentNullException.ThrowIfNull(remote);
 
         _initializer = initializer;
+        _remote = remote;
         Lists = lists;
         Catalogs = catalogs;
     }
@@ -102,6 +111,24 @@ public sealed class Library
         finally
         {
             await Catalogs.FlushAsync(cancellationToken).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Does what <see cref="FlushAsync"/> does, and waits for the server to have it, for an application that is about to
+    /// be closed. What a server that does not answer has yet to be sent is sent another time.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>A task that completes once nothing is waiting nor on its way.</returns>
+    public async Task FinishAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await FlushAsync(cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            await _remote.FinishAsync(cancellationToken).ConfigureAwait(true);
         }
     }
 

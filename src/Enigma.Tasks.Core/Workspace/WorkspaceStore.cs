@@ -119,6 +119,12 @@ public class WorkspaceStore : IWorkspaceStore
                     entry.Version++;
                     break;
 
+                case UpdateResult.Merged:
+                    // Not the next version: what is in the entry was not read from what is stored now.
+                    throw new ListChangedElsewhereException(
+                        CoreText.MergedElsewhere(list.Name),
+                        isGone: false);
+
                 case UpdateResult.Changed:
                     throw new ListChangedElsewhereException(
                         CoreText.ChangedElsewhere(list.Name),

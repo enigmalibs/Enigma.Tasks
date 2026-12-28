@@ -136,8 +136,10 @@ Then turn *Use a remote database* on, and fill in three things:
 
 *Test connection* tries them out and saves nothing; *Save* keeps them and reads the lists.
 
-- **When the server cannot be reached**, the lists are empty and a message says why. The file on this computer is not
-  touched: turn the switch off to work with it.
+- **When the server cannot be reached**, you go on working: a copy of these lists and catalogs is kept on this device.
+  Read them, tick, change, create and delete as usual. All of it is sent once the server answers again, together with
+  what others did in the meantime: see *Working offline*. Only the very first time, before the lists were ever read, is
+  there nothing to show, and a message says why.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
   pasted string only says `sslmode=require`. For a server without a trusted certificate, add `;SSL Mode=Require`
   yourself to the rewritten string. The password is then only given to a server that uses SCRAM,
@@ -149,6 +151,23 @@ Then turn *Use a remote database* on, and fill in three things:
   until you close the application and asked for again next time.
 - A saved password is only used for the host, port and user name it was entered for. Change one of them, or
   set a weaker `SSL Mode`, and it is asked for again.
+
+### Working offline
+
+What you change in the remote database is written to the copy on this device first, then sent. So nothing is lost when the
+network goes away, nor when the application is closed before it is back. When the server answers again:
+
+- **What only one side changed is taken as it is.** You ticked in the shop, somebody added milk at home: both are there.
+- **A change wins over a deletion.** An item you ticked stays although somebody deleted it.
+- **Where both changed the same thing**, such as the name of an item, the change that arrives last wins.
+- **A list that was deleted meanwhile stays deleted**, and so does one that is no longer shared with you. The application
+  says so if you had changed it.
+
+Sharing a list, or taking it back, needs the server.
+
+The copy is `remote.db`, beside `tasks.db`, and like it in clear. It has the lists of the connection in use only: *Remove*,
+under the connection, deletes them, and so does reading those of another one. What was never sent is kept for the
+connection it was made for, and never goes to another.
 
 ### Backing up, and moving between databases
 
@@ -186,8 +205,8 @@ computer is the same person.
 - **To share**, choose *Share…* in the menu of the list or the catalog and type the other person's name. Capitals do not
   matter. They must have opened the application on that database once, with that name. Repeat it for a third person.
 - **Each card says who has it**: *Shared with Bob* on yours, *Shared by Anna* on one that somebody shared with you.
-- **Everybody can change it**: tick, add, rename. When two changes cross, the later one is refused, what the others did
-  is read again, and the application says so. *Refresh* (`F5`) shows what the others did.
+- **Everybody can change it**: tick, add, rename. When two changes cross, both are kept, as described in *Working
+  offline*, and the application says so. *Refresh* (`F5`) shows what the others did.
 - ***Stop sharing*** takes it back from everybody. On what somebody shared with you, *Leave* replaces *Delete*: you no
   longer see it, and it stays with its owner. An owner who deletes a list or a catalog deletes it for everybody.
 - **A list made from a shared catalog is a copy.** It belongs to whoever made it, is shared with nobody to begin with,
@@ -265,7 +284,8 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
   three things as the desktop; everything said in *Remote database* above holds here too. The password is
   encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
-  backups, so a phone restored from one asks for it again.
+  backups, so a phone restored from one asks for it again. So is the copy for *Working offline*, which comes back
+  from the server.
 - **Back up** in the same section: *Export everything* writes every list and catalog to one file, *Import a
   backup* adds one or more such files. It is the desktop's file: see *Backing up, and moving between databases*.
 - **Share a list or a catalog** of the remote database with *Share…* in its menu, as on the desktop: see *Sharing a list
@@ -369,7 +389,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 1123 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1147 tests
 ```
 
 ```

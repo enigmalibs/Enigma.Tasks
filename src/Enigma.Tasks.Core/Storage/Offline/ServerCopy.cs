@@ -45,23 +45,29 @@ public sealed class ServerCopy
         """
         -- The lists and the catalogs of the remote database. The contents are JSON, always read and written whole.
         CREATE TABLE lists (
-            scope            TEXT    NOT NULL,
-            id               TEXT    NOT NULL,
-            kind             TEXT    NOT NULL,
-            version          INTEGER NOT NULL,
-            content          TEXT    NOT NULL,
-            sharing          TEXT    NOT NULL,
+            scope          TEXT    NOT NULL,
+            id             TEXT    NOT NULL,
+            kind           TEXT    NOT NULL,
+            version        INTEGER NOT NULL,
+            content        TEXT    NOT NULL,
+            sharing        TEXT    NOT NULL,
 
             -- What the server had; nothing when it is not known to have the list.
-            server_version   INTEGER NOT NULL DEFAULT 0,
-            server_content   TEXT,
+            server_version INTEGER NOT NULL DEFAULT 0,
+            server_content TEXT,
 
-            -- What was here before the last change, for whoever still works from it.
-            previous_version INTEGER NOT NULL DEFAULT 0,
-            previous_content TEXT,
-
-            deleted          INTEGER NOT NULL DEFAULT 0,
+            deleted        INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (scope, id)
+        );
+
+        -- What the last versions of a list held, for whoever still works from one of them.
+        CREATE TABLE history (
+            scope   TEXT    NOT NULL,
+            id      TEXT    NOT NULL,
+            version INTEGER NOT NULL,
+            content TEXT    NOT NULL,
+            PRIMARY KEY (scope, id, version),
+            FOREIGN KEY (scope, id) REFERENCES lists (scope, id) ON DELETE CASCADE
         );
 
         -- The kinds that were read whole: of any other, what is here is not all there is.
@@ -77,10 +83,12 @@ public sealed class ServerCopy
     /// </summary>
     private const string Pending = "(deleted = 1 OR server_content IS NULL OR content <> server_content)";
 
-    private const string Columns =
-        """
-        id, kind, version, content, sharing, server_version, server_content, previous_version, previous_content, deleted
-        """;
+    private const string Columns = "id, kind, version, content, sharing, server_version, server_content, deleted";
+
+    /// <summary>
+    /// How many versions of a list are remembered. Whoever changes a list is seldom more than one behind.
+    /// </summary>
+    private const int Remembered = 20;
 
     private readonly SqliteDatabase _database;
 
@@ -216,7 +224,7 @@ public sealed class ServerCopy
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>
     /// Whether it was saved. <see cref="UpdateResult.Merged"/> when something else had changed since: both changes are
-    /// there, so the list is not the one given any more.
+    /// there, so the list is not the one given.
     /// </returns>
     internal Task<UpdateResult> SaveAsync(
         string scope,
@@ -235,37 +243,27 @@ public sealed class ServerCopy
                     return UpdateResult.Gone;
                 }
 
-                UpdateResult result;
-
                 if (version == row.Version)
                 {
-                    row = row with
-                    {
-                        Version = version + 1,
-                        Content = content,
-                        PreviousVersion = version,
-                        PreviousContent = row.Content,
-                    };
-                    result = UpdateResult.Saved;
+                    await ReplaceAsync(
+                        transaction,
+                        scope,
+                        row,
+                        row with { Version = version + 1, Content = content },
+                        token).ConfigureAwait(false);
+
+                    return UpdateResult.Saved;
                 }
-                else if (version == row.PreviousVersion && row.PreviousContent is { } previous)
-                {
-                    // What it was made from stays the previous one: the next change may still be made to it.
-                    row = row with
-                    {
-                        Version = row.Version + 1,
-                        Content = Merge(previous, content, row.Content),
-                    };
-                    result = UpdateResult.Merged;
-                }
-                else
+
+                if (await RecallAsync(transaction, scope, id, version, token).ConfigureAwait(false) is not { } origin)
                 {
                     return UpdateResult.Changed;
                 }
 
-                await WriteAsync(transaction, scope, row, token).ConfigureAwait(false);
+                Row merged = row.With(Merge(origin, content, row.Content));
+                await ReplaceAsync(transaction, scope, row, merged, token).ConfigureAwait(false);
 
-                return result;
+                return UpdateResult.Merged;
             },
             cancellationToken);
     }
@@ -320,7 +318,7 @@ public sealed class ServerCopy
                 string accepted = KeptList.Write(sent);
                 string merged = Merge(KeptList.Write(basis), row.Content, accepted);
                 Row settled = row.With(merged) with { ServerVersion = serverVersion, ServerContent = accepted };
-                await WriteAsync(transaction, scope, settled, token).ConfigureAwait(false);
+                await ReplaceAsync(transaction, scope, row, settled, token).ConfigureAwait(false);
 
                 return settled.Version != row.Version;
             },
@@ -370,7 +368,7 @@ public sealed class ServerCopy
 
                     if (received != row)
                     {
-                        await WriteAsync(transaction, scope, received, token).ConfigureAwait(false);
+                        await ReplaceAsync(transaction, scope, row, received, token).ConfigureAwait(false);
                     }
                 }
 
@@ -527,10 +525,67 @@ public sealed class ServerCopy
         Sharing = reader.GetString(4),
         ServerVersion = reader.GetInt32(5),
         ServerContent = reader.IsDBNull(6) ? null : reader.GetString(6),
-        PreviousVersion = reader.GetInt32(7),
-        PreviousContent = reader.IsDBNull(8) ? null : reader.GetString(8),
-        IsDeleted = reader.GetInt32(9) != 0,
+        IsDeleted = reader.GetInt32(7) != 0,
     };
+
+    /// <summary>
+    /// Finds what a version of a list held.
+    /// </summary>
+    private static async Task<string?> RecallAsync(
+        DbTransaction transaction,
+        string scope,
+        string id,
+        int version,
+        CancellationToken cancellationToken)
+    {
+        string? content = null;
+
+        await SqlListRepository.QueryAsync(
+            transaction.Connection!,
+            transaction,
+            "SELECT content FROM history WHERE scope = @scope AND id = @id AND version = @version;",
+            reader => content = reader.GetString(0),
+            cancellationToken,
+            ("@scope", scope),
+            ("@id", id),
+            ("@version", version)).ConfigureAwait(false);
+
+        return content;
+    }
+
+    /// <summary>
+    /// Writes a row in the place of another one, and remembers what the list held if that changed.
+    /// </summary>
+    private static async Task ReplaceAsync(
+        DbTransaction transaction,
+        string scope,
+        Row? before,
+        Row row,
+        CancellationToken cancellationToken)
+    {
+        await WriteAsync(transaction, scope, row, cancellationToken).ConfigureAwait(false);
+
+        if (before is null || before.Version == row.Version)
+        {
+            return;
+        }
+
+        await ExecuteAsync(
+            transaction,
+            "INSERT INTO history (scope, id, version, content) VALUES (@scope, @id, @version, @content);",
+            cancellationToken,
+            ("@scope", scope),
+            ("@id", row.Id),
+            ("@version", before.Version),
+            ("@content", before.Content)).ConfigureAwait(false);
+        await ExecuteAsync(
+            transaction,
+            "DELETE FROM history WHERE scope = @scope AND id = @id AND version < @oldest;",
+            cancellationToken,
+            ("@scope", scope),
+            ("@id", row.Id),
+            ("@oldest", row.Version - Remembered)).ConfigureAwait(false);
+    }
 
     private static Task<int> WriteAsync(
         DbTransaction transaction,
@@ -540,9 +595,15 @@ public sealed class ServerCopy
         => ExecuteAsync(
             transaction,
             $"""
-            INSERT OR REPLACE INTO lists (scope, {Columns})
-            VALUES (@scope, @id, @kind, @version, @content, @sharing, @server_version, @server_content,
-                    @previous_version, @previous_content, @deleted);
+            INSERT INTO lists (scope, {Columns})
+            VALUES (@scope, @id, @kind, @version, @content, @sharing, @server_version, @server_content, @deleted)
+            ON CONFLICT (scope, id) DO UPDATE SET
+                version = excluded.version,
+                content = excluded.content,
+                sharing = excluded.sharing,
+                server_version = excluded.server_version,
+                server_content = excluded.server_content,
+                deleted = excluded.deleted;
             """,
             cancellationToken,
             ("@scope", scope),
@@ -553,8 +614,6 @@ public sealed class ServerCopy
             ("@sharing", row.Sharing),
             ("@server_version", row.ServerVersion),
             ("@server_content", row.ServerContent ?? (object)DBNull.Value),
-            ("@previous_version", row.PreviousVersion),
-            ("@previous_content", row.PreviousContent ?? (object)DBNull.Value),
             ("@deleted", row.IsDeleted ? 1 : 0));
 
     private static Task<int> RemoveAsync(
@@ -613,10 +672,6 @@ public sealed class ServerCopy
 
         public string? ServerContent { get; init; }
 
-        public int PreviousVersion { get; init; }
-
-        public string? PreviousContent { get; init; }
-
         public bool IsDeleted { get; init; }
 
         public bool IsPending => IsDeleted || Content != ServerContent;
@@ -625,21 +680,14 @@ public sealed class ServerCopy
         /// Gives the list another content, at the next version, unless it is the one it has.
         /// </summary>
         public Row With(string content)
-            => content == Content
-                ? this
-                : this with
-                {
-                    Version = Version + 1,
-                    Content = content,
-                    PreviousVersion = Version,
-                    PreviousContent = Content,
-                };
+            => content == Content ? this : this with { Version = Version + 1, Content = content };
 
         public CopiedList ToList() => new(
             Id,
             Kind,
             KeptList.Read(Content),
             Version,
+            KeptSharing.Read(Sharing),
             ServerContent is null ? null : KeptList.Read(ServerContent),
             ServerVersion,
             IsDeleted);

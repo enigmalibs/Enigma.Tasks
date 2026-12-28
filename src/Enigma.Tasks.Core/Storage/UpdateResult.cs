@@ -11,8 +11,8 @@ public enum UpdateResult
     Saved,
 
     /// <summary>
-    /// The list is stored with what somebody else changed in it since it was read. It has to be read again: what is
-    /// stored is neither what was read nor what was given.
+    /// The list is stored together with what somebody else changed in it since it was read: what is stored is not what
+    /// was given. It has to be read again; until then, its changes go on being made to the version it was read at.
     /// </summary>
     Merged,
 

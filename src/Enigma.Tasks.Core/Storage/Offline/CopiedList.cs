@@ -9,6 +9,7 @@ namespace Enigma.Tasks.Core.Storage.Offline;
 /// <param name="Kind">Which kind it is.</param>
 /// <param name="List">What is in it here.</param>
 /// <param name="Version">Its version here, which is not the server's.</param>
+/// <param name="Sharing">Who has it, as the server last said.</param>
 /// <param name="ServerList">
 /// What the server had, or <see langword="null"/> when it is not known to have the list.
 /// </param>
@@ -19,6 +20,7 @@ internal sealed record CopiedList(
     ListKind Kind,
     TaskList List,
     int Version,
+    ListSharing Sharing,
     TaskList? ServerList,
     int ServerVersion,
     bool IsDeleted)

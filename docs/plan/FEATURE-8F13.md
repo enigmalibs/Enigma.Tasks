@@ -103,7 +103,7 @@ touches a pending one; one connection's lists are never seen by another.
 ## PHASE03 — Work from the copy when offline
 
 **Branch:** `feature/feature-8f13-phase03-offline-repository`
-**Status:** TODO
+**Status:** DONE
 
 1. `ServerUnavailableException`, for the failures that can end by themselves; `ListRefusedException`, for a content the
    server will never take.
