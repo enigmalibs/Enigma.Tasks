@@ -323,6 +323,12 @@ public static class Strings
     /// <summary>Title of the notification shown when the lists could not be read at all.</summary>
     public static string LoadFailedTitle => Text("Your lists could not be read", "Vos listes n’ont pas pu être lues");
 
+    /// <summary>Title of the notification shown when the remote database still gives no answer.</summary>
+    public static string StillOfflineTitle => Text("Still offline", "Toujours hors ligne");
+
+    /// <summary>Label of the button that asks the remote database again.</summary>
+    public static string TryAgain => Text("Try again", "Réessayer");
+
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public static string SaveFailedTitle => Text("Save failed", "Enregistrement impossible");
 

@@ -10,6 +10,7 @@ using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Offline;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Resources;
 using Microsoft.Extensions.Logging;
@@ -32,6 +33,7 @@ public class ListActions : IListActions
     private readonly IActiveListService _lists;
     private readonly IFilePicker _picker;
     private readonly IInfoBarService _infoBar;
+    private readonly ServerStatus _status;
     private readonly ILogger<ListActions> _logger;
 
     /// <summary>
@@ -41,18 +43,21 @@ public class ListActions : IListActions
     /// <param name="lists">What the application knows about.</param>
     /// <param name="picker">Asks the user for a path.</param>
     /// <param name="infoBar">Where the outcome is reported.</param>
+    /// <param name="status">Says whether the lists came from the server.</param>
     /// <param name="logger">Keeps what a message does not say.</param>
     public ListActions(
         IWorkspaceStore store,
         IActiveListService lists,
         IFilePicker picker,
         IInfoBarService infoBar,
+        ServerStatus status,
         ILogger<ListActions> logger)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(lists);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(logger);
 
         _store = store;
@@ -60,6 +65,7 @@ public class ListActions : IListActions
         _lists = lists;
         _picker = picker;
         _infoBar = infoBar;
+        _status = status;
     }
 
     /// <inheritdoc />
@@ -343,14 +349,19 @@ public class ListActions : IListActions
         {
             await _lists.RefreshAsync(cancellationToken);
 
-            return true;
+            if (_status.Reason is not { } reason)
+            {
+                return true;
+            }
+
+            Report(Strings.StillOfflineTitle, reason, InfoBarSeverity.Warning);
         }
         catch (Exception exception) when (exception.IsExpected)
         {
             Fail("Reading the lists again", Strings.LoadFailedTitle, exception);
-
-            return false;
         }
+
+        return false;
     }
 
     /// <summary>

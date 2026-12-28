@@ -1,6 +1,6 @@
 # FEATURE-8F13 — Offline mode for the remote database
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-28-offline-mode
@@ -148,7 +148,7 @@ builds in Release with zero warnings.
 ## PHASE06 — Desktop: show the offline mode
 
 **Branch:** `feature/feature-8f13-phase06-desktop-offline`
-**Status:** TODO
+**Status:** DONE
 
 1. The same strip above the page, with the reason: there is room for it.
 2. *Try again* and `F5` say why when the server still does not answer.
