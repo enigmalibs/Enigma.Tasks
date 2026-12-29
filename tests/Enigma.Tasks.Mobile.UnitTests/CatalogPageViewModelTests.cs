@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -27,7 +28,7 @@ public sealed class CatalogPageViewModelTests
         Assert.True(page.IsEditing);
         Assert.True(page.HasCategories);
         Assert.Equal(["Papers", "Clothes"], page.Categories.Select(card => card.Name));
-        Assert.Equal([1, 2], page.Categories.Select(card => card.ItemCount));
+        Assert.Equal(["1", "2"], page.Categories.Select(card => card.DetailText));
         Assert.Equal(["Socks", "Shirts"], page.Categories[1].Items.Select(row => row.Text));
     }
 
@@ -77,7 +78,7 @@ public sealed class CatalogPageViewModelTests
 
         Assert.Equal(["Socks", "Shirts", "Jumper"], clothes.Items.Select(row => row.Text));
         Assert.False(clothes.Items[^1].Item.Done);
-        Assert.Equal(3, clothes.ItemCount);
+        Assert.Equal("3", clothes.DetailText);
     }
 
     [Fact]
@@ -145,12 +146,12 @@ public sealed class CatalogPageViewModelTests
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
         DialogService dialog = app.Get<DialogService>();
 
-        Task cancelled = page.RenameCatalogCommand.ExecuteAsync(null);
+        Task cancelled = page.RenameCommand.ExecuteAsync(null);
         dialog.CancelCommand.Execute(null);
         await cancelled;
         Assert.Equal("Holidays", page.Title);
 
-        Task running = page.RenameCatalogCommand.ExecuteAsync(null);
+        Task running = page.RenameCommand.ExecuteAsync(null);
         Assert.Equal("Rename the catalog", dialog.Title);
         Assert.Equal("Holidays", dialog.InputText);
         dialog.InputText = "Summer";
@@ -184,7 +185,7 @@ public sealed class CatalogPageViewModelTests
         CatalogPageViewModel page = await OpenHolidaysAsync(app);
         CategoryCardViewModel clothes = page.Categories[1];
 
-        await clothes.ToggleCollapsedCommand.ExecuteAsync(null);
+        clothes.ToggleCollapsedCommand.Execute(null);
 
         AppSettings settings = app.Get<ISettingsService>().Current;
         Assert.True(clothes.IsCollapsed);

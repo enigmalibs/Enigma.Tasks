@@ -45,6 +45,16 @@ public static class Messages
             $"{count} listes ont été ajoutées à vos listes.");
 
     /// <summary>
+    /// Says that the lists are those of the copy, for as long as the remote database gives no answer.
+    /// </summary>
+    /// <param name="reason">Why it gives none, in a sentence.</param>
+    /// <returns>The sentences.</returns>
+    public static string Offline(string reason)
+        => Text(
+            $"Offline. {reason} Your changes are kept on this computer and will be sent later.",
+            $"Hors ligne. {reason} Vos modifications sont conservées sur cet ordinateur et seront envoyées plus tard.");
+
+    /// <summary>
     /// Says a list was written somewhere.
     /// </summary>
     /// <param name="path">Where it went.</param>
@@ -205,14 +215,6 @@ public static class Messages
     /// </remarks>
     public static string FileProblem(string fileName, string message)
         => Text($"\"{fileName}\": {message}", $"« {fileName} » : {message}");
-
-    /// <summary>
-    /// Says that the lists were read again after a save was refused.
-    /// </summary>
-    /// <param name="message">Why it was refused, as a sentence.</param>
-    /// <returns>The sentences.</returns>
-    public static string Reloaded(string message)
-        => Text($"{message} The lists were read again.", $"{message} Les listes ont été relues.");
 
     /// <summary>
     /// Adds "and N more" to a problem reported for the first of several files.

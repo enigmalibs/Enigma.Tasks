@@ -5,24 +5,11 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.Resources;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
-
-/// <summary>
-/// One theme the application can be painted in, with the word the user reads for it.
-/// </summary>
-/// <param name="Label">What it is called.</param>
-/// <param name="Value">What it means.</param>
-public sealed record ThemeOption(string Label, ThemePreference Value);
-
-/// <summary>
-/// A language and what to call it.
-/// </summary>
-/// <param name="Label">What the user reads.</param>
-/// <param name="Value">The setting it stands for.</param>
-public sealed record LanguageOption(string Label, AppLanguage Value);
 
 /// <summary>
 /// The preferences: how the application looks, where the lists are kept, and what the files are.
@@ -31,6 +18,7 @@ public sealed class SettingsPageViewModel : PageViewModelBase
 {
     private readonly ISettingsService _settings;
     private readonly DataLocation _location;
+    private readonly BackgroundTasks _background;
 
     /// <summary>
     /// Initialises a new instance.
@@ -39,18 +27,22 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// <param name="location">Where the local database is.</param>
     /// <param name="database">The database card.</param>
     /// <param name="backup">The same card's backup commands.</param>
+    /// <param name="background">Watches what is not waited for.</param>
     public SettingsPageViewModel(
         ISettingsService settings,
         DataLocation location,
         DatabaseViewModel database,
-        BackupViewModel backup)
+        BackupViewModel backup,
+        BackgroundTasks background)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(backup);
+        ArgumentNullException.ThrowIfNull(background);
 
         _settings = settings;
+        _background = background;
         _location = location;
         Database = database;
         Backup = backup;
@@ -81,7 +73,7 @@ public sealed class SettingsPageViewModel : PageViewModelBase
         {
             if (value is not null && value.Value != _settings.Current.Theme)
             {
-                _ = _settings.UpdateAsync(settings => settings with { Theme = value.Value });
+                _background.Watch(_settings.UpdateAsync(settings => settings with { Theme = value.Value }));
             }
         }
     }
@@ -106,7 +98,7 @@ public sealed class SettingsPageViewModel : PageViewModelBase
         {
             if (value is not null && value.Value != _settings.Current.Language)
             {
-                _ = _settings.UpdateAsync(settings => settings with { Language = value.Value });
+                _background.Watch(_settings.UpdateAsync(settings => settings with { Language = value.Value }));
             }
         }
     }
@@ -141,6 +133,7 @@ public sealed class SettingsPageViewModel : PageViewModelBase
     /// <inheritdoc />
     public override Task<bool> OnDisappearingAsync()
     {
+        Database.TestCommand.Cancel();
         Database.ForgetTypedSecrets();
 
         return base.OnDisappearingAsync();

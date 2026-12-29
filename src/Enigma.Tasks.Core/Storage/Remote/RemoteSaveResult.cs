@@ -9,4 +9,11 @@ namespace Enigma.Tasks.Core.Storage.Remote;
 /// Ready to show: the problem when nothing was saved, or why the password is not remembered;
 /// otherwise <see langword="null"/>.
 /// </param>
-public sealed record RemoteSaveResult(bool Saved, bool PasswordRemembered, string? Message);
+public sealed record RemoteSaveResult(bool Saved, bool PasswordRemembered, string? Message)
+{
+    /// <summary>
+    /// Gets why the lists could not be read again through the saved connection, ready to show; otherwise
+    /// <see langword="null"/>, also when this connection is not the one in use.
+    /// </summary>
+    public string? Unread { get; init; }
+}

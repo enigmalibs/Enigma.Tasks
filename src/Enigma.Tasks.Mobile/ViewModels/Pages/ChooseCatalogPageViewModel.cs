@@ -3,9 +3,10 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
-using Enigma.Tasks.Core.Workspace;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -15,7 +16,7 @@ namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 /// </summary>
 public sealed class ChooseCatalogPageViewModel : ObservableObject
 {
-    private readonly IActiveCatalogService _catalogs;
+    private readonly IKnownCatalogs _catalogs;
     private readonly IPickSession _session;
 
     /// <summary>
@@ -24,7 +25,7 @@ public sealed class ChooseCatalogPageViewModel : ObservableObject
     /// <param name="catalogs">The catalogs to choose from.</param>
     /// <param name="session">The pick session a choice moves on.</param>
     /// <param name="navigation">Opens the Catalogs page from the empty state.</param>
-    public ChooseCatalogPageViewModel(IActiveCatalogService catalogs, IPickSession session, INavigationService navigation)
+    public ChooseCatalogPageViewModel(IKnownCatalogs catalogs, IPickSession session, INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
         ArgumentNullException.ThrowIfNull(session);
@@ -33,7 +34,7 @@ public sealed class ChooseCatalogPageViewModel : ObservableObject
         _catalogs = catalogs;
         _session = session;
 
-        OpenCatalogsCommand = new AsyncRelayCommand(() => navigation.PushAsync(ShellPage.Catalogs));
+        OpenCatalogsCommand = new AsyncRelayCommand(token => navigation.PushAsync(ShellPage.Catalogs, token));
 
         _catalogs.EntriesChanged += (_, _) => Rebuild();
         _catalogs.Touched += (_, entry) => Cards.FirstOrDefault(card => ReferenceEquals(card.Entry, entry))?.Refresh();

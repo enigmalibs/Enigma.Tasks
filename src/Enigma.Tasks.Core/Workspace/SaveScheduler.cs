@@ -24,8 +24,14 @@ namespace Enigma.Tasks.Core.Workspace;
 /// </remarks>
 public sealed class SaveScheduler : IAsyncDisposable, IDisposable
 {
-    private readonly IWorkspaceStore _store;
+    /// <summary>
+    /// How long a list waits for its changes to stop, unless told otherwise.
+    /// </summary>
+    public static readonly TimeSpan DefaultDelay = TimeSpan.FromMilliseconds(400);
+
+    private readonly IListWriter _writer;
     private readonly TimeSpan _delay;
+    private readonly TimeProvider _time;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
     private Task _writes = Task.CompletedTask;
@@ -33,17 +39,19 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
-    /// <param name="store">Where the lists are written.</param>
+    /// <param name="writer">Where the lists are written.</param>
     /// <param name="delay">
     /// How long to wait for the changes to stop. The default coalesces a burst of typing without
     /// being long enough to lose anything that matters.
     /// </param>
-    public SaveScheduler(IWorkspaceStore store, TimeSpan? delay = null)
+    /// <param name="time">The clock the wait goes by, the system's unless told otherwise.</param>
+    public SaveScheduler(IListWriter writer, TimeSpan? delay = null, TimeProvider? time = null)
     {
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(writer);
 
-        _store = store;
-        _delay = delay ?? TimeSpan.FromMilliseconds(400);
+        _writer = writer;
+        _delay = delay ?? DefaultDelay;
+        _time = time ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -67,6 +75,19 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             {
                 return _pending.Count > 0;
             }
+        }
+    }
+
+    /// <summary>
+    /// Finds what would cut short the wait of a list, for the tests to see that it is released.
+    /// </summary>
+    /// <param name="id">The list.</param>
+    /// <returns>Its source, or <see langword="null"/> when nothing waits.</returns>
+    internal CancellationTokenSource? DelayOf(string id)
+    {
+        lock (_gate)
+        {
+            return _pending.GetValueOrDefault(id)?.Cancellation;
         }
     }
 
@@ -97,7 +118,9 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// <summary>
     /// Writes everything that is still waiting, right now.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <param name="cancellationToken">
+    /// Stops waiting for the writes, which go on: what was changed is saved whatever becomes of who asked.
+    /// </param>
     /// <returns>A task that completes once every pending list is on disk.</returns>
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
@@ -108,7 +131,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             foreach (Pending pending in _pending.Values)
             {
                 pending.Cancellation.Cancel();
-                Enqueue(pending.Entry, cancellationToken);
+                Enqueue(pending.Entry);
             }
 
             _pending.Clear();
@@ -118,7 +141,7 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             writes = _writes;
         }
 
-        await writes.ConfigureAwait(false);
+        await writes.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -147,36 +170,45 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
             foreach (Pending pending in _pending.Values)
             {
                 pending.Cancellation.Cancel();
-                pending.Cancellation.Dispose();
             }
 
             _pending.Clear();
         }
     }
 
+    /// <summary>
+    /// Waits for the changes to stop, then writes the list unless something else took care of it. Owns the source of
+    /// the wait, which the others only cancel.
+    /// </summary>
     private async Task WaitThenWriteAsync(Pending pending)
     {
         try
         {
             // Back on the thread that scheduled it, when it has a context: the one that changes the
             // list, and so the one that can copy it.
-            await Task.Delay(_delay, pending.Cancellation.Token).ConfigureAwait(true);
+            await Task.Delay(_delay, _time, pending.Cancellation.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
             // Replaced by a later change, or flushed already.
-            return;
         }
 
         lock (_gate)
         {
-            if (!_pending.TryGetValue(pending.Entry.Id, out Pending? current) || current != pending)
+            try
             {
-                return;
+                if (_pending.TryGetValue(pending.Entry.Id, out Pending? current) && current == pending)
+                {
+                    _pending.Remove(pending.Entry.Id);
+                    Enqueue(pending.Entry);
+                }
             }
-
-            _pending.Remove(pending.Entry.Id);
-            Enqueue(pending.Entry, CancellationToken.None);
+            finally
+            {
+                // Here and nowhere else, whatever ended the wait. The others cancel it while they hold the gate, and
+                // forget it before they let go: none can be left with a source that is gone.
+                pending.Cancellation.Dispose();
+            }
         }
     }
 
@@ -184,21 +216,21 @@ public sealed class SaveScheduler : IAsyncDisposable, IDisposable
     /// Copies a list and writes the copy once the writes before it are done. The caller holds the gate.
     /// </summary>
     /// <param name="entry">The list.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    private void Enqueue(WorkspaceEntry entry, CancellationToken cancellationToken)
-        => _writes = WriteAsync(_writes, entry.Snapshot(), cancellationToken);
+    private void Enqueue(WorkspaceEntry entry) => _writes = WriteAsync(_writes, entry.Snapshot());
 
-    private async Task WriteAsync(Task previous, WorkspaceEntry entry, CancellationToken cancellationToken)
+    private async Task WriteAsync(Task previous, WorkspaceEntry entry)
     {
-        // A cancelled flush says nothing about this write.
+        // Whoever was told that an earlier one failed may have failed in turn, which says nothing about this one.
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
         try
         {
-            await _store.SaveAsync(entry, cancellationToken).ConfigureAwait(false);
+            await _writer.SaveAsync(entry, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
+            // Not only what is expected: whatever stopped the write, the list is not saved, and the writes that
+            // come after this one must still run.
             SaveFailed?.Invoke(this, new WorkspaceSaveFailedEventArgs(entry, exception));
         }
     }

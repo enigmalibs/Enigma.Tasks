@@ -323,8 +323,17 @@ public static class Strings
     /// <summary>Title of the notification shown when the lists could not be read at all.</summary>
     public static string LoadFailedTitle => Text("Your lists could not be read", "Vos listes n’ont pas pu être lues");
 
+    /// <summary>Title of the notification shown when the remote database still gives no answer.</summary>
+    public static string StillOfflineTitle => Text("Still offline", "Toujours hors ligne");
+
+    /// <summary>Label of the button that asks the remote database again.</summary>
+    public static string TryAgain => Text("Try again", "Réessayer");
+
     /// <summary>Title of the notification shown when a list could not be written.</summary>
     public static string SaveFailedTitle => Text("Save failed", "Enregistrement impossible");
+
+    /// <summary>Title of the notification shown when something failed that nobody was waiting for.</summary>
+    public static string FailureTitle => Text("Something went wrong", "Un problème est survenu");
 
     /// <summary>Title of the notification shown when a list was changed by somebody else.</summary>
     public static string ChangedElsewhereTitle => Text("Changed elsewhere", "Modifié ailleurs");
@@ -373,7 +382,7 @@ public static class Strings
     public static string NewListHere => Text("New list…", "Nouvelle liste…");
 
     /// <summary>The pick page's heading when it makes a list.</summary>
-    public static string NewListFromCatalogTitle => Text("New list from a catalog", "Liste depuis un catalogue");
+    public static string NewListFromCatalogTitle => Text("New list from a catalog", "Nouvelle liste");
 
     /// <summary>The menu entry that copies a list into a catalog.</summary>
     public static string SaveAsCatalog => Text("Save as catalog", "Enregistrer comme catalogue");

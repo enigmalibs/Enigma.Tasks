@@ -11,6 +11,8 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- The font the Android head loads: the texts are measured in it. -->
+    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Avalonia.Skia" />
   </ItemGroup>
@@ -24,14 +26,20 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <!-- What looks at texts in both languages, shared by every suite that has texts. -->
+  <!-- What starts the platform and what looks at texts in both languages, shared by the suites that
+       have a use for it. -->
   <ItemGroup>
     <Compile Include="../Shared/BilingualTexts.cs" Link="Infrastructure/BilingualTexts.cs" />
+    <Compile Include="../Shared/Eventually.cs" Link="Infrastructure/Eventually.cs" />
+    <Compile Include="../Shared/HeadlessAvaloniaFixture.cs" Link="Infrastructure/HeadlessAvaloniaFixture.Shared.cs" />
     <Compile Include="../Shared/ShownTexts.cs" Link="Infrastructure/ShownTexts.cs" />
+    <Compile Include="../Shared/UiPump.cs" Link="Infrastructure/UiPump.cs" />
   </ItemGroup>
   <!-- The two doubles of the remote connection, shared with the model layer's suite. -->
   <ItemGroup>
     <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/BreakableListRepository.cs" Link="Infrastructure/BreakableListRepository.cs" />
+    <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/ManualTime.cs" Link="Infrastructure/ManualTime.cs" />
+    <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/RecordingLog.cs" Link="Infrastructure/RecordingLog.cs" />
     <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/RecordingSecretStore.cs" Link="Infrastructure/RecordingSecretStore.cs" />
     <Compile Include="../Enigma.Tasks.Core.UnitTests/Infrastructure/ScriptedConnectionTester.cs" Link="Infrastructure/ScriptedConnectionTester.cs" />
   </ItemGroup>

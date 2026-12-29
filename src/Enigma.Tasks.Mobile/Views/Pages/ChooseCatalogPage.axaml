@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:res="using:Enigma.Tasks.Mobile.Resources"
+             xmlns:views="using:Enigma.Tasks.Mobile.Views"
              xmlns:vm="using:Enigma.Tasks.Mobile.ViewModels.Pages"
              x:Class="Enigma.Tasks.Mobile.Views.Pages.ChooseCatalogPage"
              x:DataType="vm:ChooseCatalogPageViewModel"
@@ -10,8 +11,10 @@
              Foreground="{DynamicResource EnigmaForegroundBrush}">
 
   <!-- The Catalogs page's cards with nothing but a tap: it picks from that catalog. -->
-  <Grid>
-    <ScrollViewer IsVisible="{Binding !IsEmpty}">
+  <Grid RowDefinitions="Auto,*">
+    <views:OfflineStrip />
+
+    <ScrollViewer Grid.Row="1" IsVisible="{Binding !IsEmpty}">
       <ItemsControl ItemsSource="{Binding Cards}" Margin="16,12,16,96">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:CatalogChoiceViewModel">
@@ -38,7 +41,7 @@
       </ItemsControl>
     </ScrollViewer>
 
-    <StackPanel Classes="emptystate" IsVisible="{Binding IsEmpty}">
+    <StackPanel Grid.Row="1" Classes="emptystate" IsVisible="{Binding IsEmpty}">
       <ei:Icon Kind="Books"
                Size="{StaticResource IconSizeEmptyState}"
                Foreground="{DynamicResource EnigmaForegroundTertiaryBrush}"

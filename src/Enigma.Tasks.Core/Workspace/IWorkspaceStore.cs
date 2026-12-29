@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,15 +14,8 @@ namespace Enigma.Tasks.Core.Workspace;
 /// They are kept in a database, behind <see cref="IListRepository"/>; what goes in and out as a
 /// file is in the exact format the Listes web app reads and writes.
 /// </remarks>
-public interface IWorkspaceStore
+public interface IWorkspaceStore : IListReader, IListWriter
 {
-    /// <summary>
-    /// Reads every list.
-    /// </summary>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The lists, ordered by name.</returns>
-    Task<IReadOnlyList<WorkspaceEntry>> LoadAsync(CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Creates an empty list and stores it.
     /// </summary>
@@ -39,18 +31,6 @@ public interface IWorkspaceStore
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>The new entry.</returns>
     Task<WorkspaceEntry> AddAsync(TaskList list, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Stores what an entry's list holds now. A list deleted from here in the meantime stays deleted.
-    /// </summary>
-    /// <param name="entry">The entry to write.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    /// <returns>A task that completes once the list is stored.</returns>
-    /// <exception cref="ListChangedElsewhereException">
-    /// Somebody else changed or removed the list since it was read. Nothing was written, and nothing will be
-    /// until the lists are read again.
-    /// </exception>
-    Task SaveAsync(WorkspaceEntry entry, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads a list from anywhere on disk and adds a copy of it to the workspace.

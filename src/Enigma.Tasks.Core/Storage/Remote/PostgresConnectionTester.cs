@@ -4,7 +4,9 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Enigma.Tasks.Core.Storage.Remote;
@@ -14,6 +16,19 @@ namespace Enigma.Tasks.Core.Storage.Remote;
 /// </summary>
 public sealed class PostgresConnectionTester : IRemoteConnectionTester
 {
+    private readonly ILogger<PostgresConnectionTester> _logger;
+
+    /// <summary>
+    /// Initialises a new instance.
+    /// </summary>
+    /// <param name="logger">Keeps what a message does not say.</param>
+    public PostgresConnectionTester(ILogger<PostgresConnectionTester> logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<RemoteConnectionResult> TestAsync(
         string connectionString,
@@ -41,6 +56,7 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
         {
             // A connection attempt torn down by the caller's cancellation can surface as any of these.
             cancellationToken.ThrowIfCancellationRequested();
+            _logger.LogFailure(exception, "Testing a connection");
 
             return Describe(exception);
         }
@@ -63,7 +79,7 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
                 case AuthenticationException:
                     return new RemoteConnectionResult(
                         RemoteConnectionFailure.NotSecure,
-                        CoreText.NotSecure(current.Message));
+                        CoreText.NotSecure);
 
                 case TimeoutException:
                     return new RemoteConnectionResult(
@@ -79,7 +95,7 @@ public sealed class PostgresConnectionTester : IRemoteConnectionTester
 
         return new RemoteConnectionResult(
             RemoteConnectionFailure.Other,
-            CoreText.ConnectionFailed(exception.Message));
+            CoreText.ConnectionFailed);
     }
 
     /// <summary>

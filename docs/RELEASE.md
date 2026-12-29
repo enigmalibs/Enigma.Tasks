@@ -124,9 +124,10 @@ packaging\windows\buildmsi.ps1          # or buildmsi.bat, from a cmd prompt
 ```
 
 It runs `git clean -dxf` first, which deletes every file git does not track, keystores excepted: commit or move
-anything new before. Then it publishes (step 4) and packages the result with Enigma.Msi into
-`artifacts\Enigma.Tasks.X.Y.Z.msi`, beside the `.msipkg.json` profile it was built from. It needs git, the .NET 10 SDK
-and the WiX CLI (`dotnet tool install --global wix`).
+anything new before. That goes for `artifacts\` too: on a machine that builds both, build the MSI before the `.apk`.
+Then it publishes (step 4) and packages the result with Enigma.Msi into `artifacts\Enigma.Tasks.X.Y.Z.msi`, beside the
+`.msipkg.json` profile it was built from. It needs git, the .NET 10 SDK and the WiX CLI
+(`dotnet tool install --global wix`).
 
 | What | Where |
 |---|---|

@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and earlier. Everything is backed up but the encrypted password: its key never leaves the
-     phone's Keystore, so the copy would be of no use. Say the same in data_extraction_rules.xml. The folder
-     is DataLocation.SecretsPath, below the application's files. -->
+     phone's Keystore, so the copy would be of no use. Nor is the copy of the remote database: the server has
+     those lists, and an old copy would send old changes again. Say the same in data_extraction_rules.xml. The
+     folder is DataLocation.SecretsPath and the files are those of DataLocation.ServerCopyPath, below the
+     application's files. -->
 <full-backup-content>
   <exclude domain="file" path="Enigma.MobileTasks/secrets" />
+  <exclude domain="file" path="Enigma.MobileTasks/remote.db" />
+  <exclude domain="file" path="Enigma.MobileTasks/remote.db-journal" />
 </full-backup-content>

@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage.Remote;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Xunit;
 
@@ -25,7 +26,7 @@ public sealed class PostgresConnectionTesterTests
     {
         string connectionString = ToAFreedPort();
 
-        RemoteConnectionResult result = await new PostgresConnectionTester()
+        RemoteConnectionResult result = await new PostgresConnectionTester(NullLogger<PostgresConnectionTester>.Instance)
             .TestAsync(connectionString, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
@@ -41,7 +42,7 @@ public sealed class PostgresConnectionTesterTests
         await cancelled.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new PostgresConnectionTester().TestAsync(ToAFreedPort(), cancelled.Token));
+            () => new PostgresConnectionTester(NullLogger<PostgresConnectionTester>.Instance).TestAsync(ToAFreedPort(), cancelled.Token));
     }
 
     [Theory]
@@ -65,7 +66,7 @@ public sealed class PostgresConnectionTesterTests
     public void Describe_LooksThroughTheInnerExceptions()
     {
         Assert.Equal(
-            new RemoteConnectionResult(RemoteConnectionFailure.NotSecure, "The connection could not be secured: bad certificate"),
+            new RemoteConnectionResult(RemoteConnectionFailure.NotSecure, "The connection could not be secured: the server's certificate was refused, or it has none."),
             PostgresConnectionTester.Describe(new NpgsqlException("outer", new AuthenticationException("bad certificate"))));
         Assert.Equal(
             new RemoteConnectionResult(RemoteConnectionFailure.TimedOut, "The server did not answer in time."),
@@ -74,7 +75,7 @@ public sealed class PostgresConnectionTesterTests
             RemoteConnectionFailure.Unreachable,
             PostgresConnectionTester.Describe(new NpgsqlException("outer", new IOException("io", new SocketException()))).Failure);
         Assert.Equal(
-            new RemoteConnectionResult(RemoteConnectionFailure.Other, "The connection failed: outer"),
+            new RemoteConnectionResult(RemoteConnectionFailure.Other, "The connection failed. Check that the server accepts secure connections; the application's log says more."),
             PostgresConnectionTester.Describe(new NpgsqlException("outer", new IOException("inner"))));
     }
 
@@ -99,7 +100,7 @@ public sealed class PostgresConnectionTesterTests
             Parameters = "Timeout=5;" + parameters,
         };
 
-        RemoteConnectionResult result = await new PostgresConnectionTester()
+        RemoteConnectionResult result = await new PostgresConnectionTester(NullLogger<PostgresConnectionTester>.Instance)
             .TestAsync(PostgresConnectionString.Build(settings, "hunter2"), cancellationToken);
 
         Assert.False(result.Succeeded);

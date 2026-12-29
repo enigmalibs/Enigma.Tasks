@@ -1,7 +1,7 @@
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -38,10 +38,10 @@ public sealed class ListsPageViewModelTests
 
         await app.Get<IActiveListService>().ReloadAsync(TestContext.Current.CancellationToken);
 
-        ListCardViewModel card = Assert.Single(page.Cards);
+        CardViewModel card = Assert.Single(page.Cards);
         Assert.False(page.IsEmpty);
         Assert.Equal("Liste Judith", card.Name);
-        Assert.Equal("80 / 94", card.ProgressText);
+        Assert.Equal("80 / 94", card.DetailText);
         Assert.Equal(80d / 94d * 100d, card.Percent, 6);
         Assert.False(card.IsComplete);
         Assert.Equal("Actions for Liste Judith", card.ActionsLabel);
@@ -59,7 +59,7 @@ public sealed class ListsPageViewModelTests
         lists.Touch(entry);
         await lists.FlushAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal("94 / 94", page.Cards[0].ProgressText);
+        Assert.Equal("94 / 94", page.Cards[0].DetailText);
         Assert.True(page.Cards[0].IsComplete);
     }
 
@@ -70,7 +70,7 @@ public sealed class ListsPageViewModelTests
         ListsPageViewModel page = app.Get<ListsPageViewModel>();
         DialogService dialog = app.Get<DialogService>();
 
-        Task running = page.NewListCommand.ExecuteAsync(null);
+        Task running = page.NewCommand.ExecuteAsync(null);
         Assert.True(dialog.IsPrompt);
         dialog.InputText = "Vacances d'été";
         dialog.ConfirmCommand.Execute(null);
@@ -88,7 +88,7 @@ public sealed class ListsPageViewModelTests
         using TempApp app = new(RecordingNavigation.Register);
         ListsPageViewModel page = app.Get<ListsPageViewModel>();
 
-        Task running = page.NewListCommand.ExecuteAsync(null);
+        Task running = page.NewCommand.ExecuteAsync(null);
         app.Get<DialogService>().CancelCommand.Execute(null);
         await running;
 
@@ -183,7 +183,7 @@ public sealed class ListsPageViewModelTests
         (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
         using TempApp annaScope = anna;
         using TempApp bobScope = bob;
-        ListCardViewModel card = Assert.Single(anna.Get<ListsPageViewModel>().Cards);
+        CardViewModel card = Assert.Single(anna.Get<ListsPageViewModel>().Cards);
         DialogService dialog = anna.Get<DialogService>();
         Assert.Equal((true, false, "", false, "Delete"), Sharing(card));
 
@@ -210,7 +210,7 @@ public sealed class ListsPageViewModelTests
         (TempApp anna, TempApp bob) = await TempApp.StartSharedAsync(RecordingNavigation.Register);
         using TempApp annaScope = anna;
         using TempApp bobScope = bob;
-        ListCardViewModel card = Assert.Single(anna.Get<ListsPageViewModel>().Cards);
+        CardViewModel card = Assert.Single(anna.Get<ListsPageViewModel>().Cards);
         DialogService dialog = anna.Get<DialogService>();
         await ShareAsync(anna, card, "Bob");
 
@@ -258,7 +258,7 @@ public sealed class ListsPageViewModelTests
         Assert.False(Assert.Single(anna.Get<ListsPageViewModel>().Cards).HasSharingText);
     }
 
-    private static Task ShareAsync(TempApp app, ListCardViewModel card, string name)
+    private static Task ShareAsync(TempApp app, CardViewModel card, string name)
     {
         DialogService dialog = app.Get<DialogService>();
         Task running = card.ShareCommand.ExecuteAsync(null);
@@ -268,7 +268,7 @@ public sealed class ListsPageViewModelTests
         return running;
     }
 
-    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(ListCardViewModel card)
+    private static (bool IsOwner, bool CanStopSharing, string Text, bool HasText, string DeleteLabel) Sharing(CardViewModel card)
         => (card.IsOwner, card.CanStopSharing, card.SharingText, card.HasSharingText, card.DeleteLabel);
 
     private static async Task<ListsPageViewModel> LoadJudithAsync(TempApp app)

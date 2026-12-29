@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Identity;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Resources;
@@ -139,7 +140,7 @@ public sealed class ListJsonSerializer
             throw new ListValidationException(new ListValidationError(
                 "bad-json",
                 string.Empty,
-                CoreText.UnreadableJson(exception.Message)));
+                CoreText.UnreadableJson(exception.Explanation)));
         }
 
         using (document)
@@ -173,7 +174,7 @@ public sealed class ListJsonSerializer
         {
             TaskCategory target = new(
                 UniqueId(seen, ReadString(category, "id"), "c"),
-                ReadString(category, "name")!.Trim());
+                ReadValidated(category, "name").Trim());
 
             if (category.TryGetProperty("items", out JsonElement items) &&
                 items.ValueKind == JsonValueKind.Array)
@@ -182,7 +183,7 @@ public sealed class ListJsonSerializer
                 {
                     target.Items.Add(new TaskItem(
                         UniqueId(seen, ReadString(item, "id"), "i"),
-                        ReadString(item, "text")!.Trim(),
+                        ReadValidated(item, "text").Trim(),
                         item.TryGetProperty("done", out JsonElement done) && done.ValueKind == JsonValueKind.True));
                 }
             }
@@ -197,6 +198,12 @@ public sealed class ListJsonSerializer
         => owner.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    /// <summary>
+    /// Reads a text that <see cref="ListValidator"/> has made sure is there.
+    /// </summary>
+    private static string ReadValidated(JsonElement owner, string property)
+        => ReadString(owner, property) ?? throw new InvalidOperationException($"\"{property}\" passed the validation without being a text.");
 
     /// <summary>
     /// Keeps the identifier the file carries when it is usable, and mints one when it is

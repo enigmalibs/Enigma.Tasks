@@ -6,16 +6,17 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Serialization;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Workspace;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -150,12 +151,9 @@ public sealed class PickItemsPageViewModelTests
             await context.AddCatalogAsync(Holidays);
             WorkspaceEntry list = await context.OpenListAsync(
                 """{"name":"Rome","categories":[{"name":"clothes","items":[{"text":"SOCKS","done":true}]}]}""");
-            ChecklistPageViewModel checklist = new(
-                context.App.Lists,
-                context.App.Settings,
-                context.Editor,
+            ChecklistPageViewModel checklist = context.App.Create<ChecklistPageViewModel>(
+                context.Tools,
                 new ScriptedContentDialogService(),
-                context.App.BuildActions(new ScriptedFilePicker(), context.InfoBar),
                 context.Session);
 
             checklist.AddFromCatalogCommand!.Execute(null);
@@ -334,15 +332,9 @@ public sealed class PickItemsPageViewModelTests
         public PageContext(TempApp? app = null)
         {
             App = app ?? new TempApp();
-            Session = new PickSession(Shell);
-            Editor = App.BuildEditor(InfoBar);
-            Page = new PickItemsPageViewModel(
-                Session,
-                App.Catalogs,
-                App.CatalogRules,
-                App.BuildActions(new ScriptedFilePicker(), InfoBar),
-                App.Lists,
-                Editor);
+            Tools = App.BuildTools(new ScriptedFilePicker(), InfoBar);
+            Session = new PickSession(Shell, Tools, App.CatalogRules);
+            Page = new PickItemsPageViewModel(Session, App.Catalogs);
         }
 
         public TempApp App { get; }
@@ -353,7 +345,7 @@ public sealed class PickItemsPageViewModelTests
 
         public PickSession Session { get; }
 
-        public IListEditor Editor { get; }
+        public ListTools Tools { get; }
 
         public PickItemsPageViewModel Page { get; }
 
@@ -369,7 +361,7 @@ public sealed class PickItemsPageViewModelTests
         {
             WorkspaceEntry entry = await App.Store.ImportTextAsync(json);
             App.Lists.Track(entry);
-            await App.Lists.OpenAsync(entry);
+            App.Lists.Open(entry);
 
             return entry;
         }

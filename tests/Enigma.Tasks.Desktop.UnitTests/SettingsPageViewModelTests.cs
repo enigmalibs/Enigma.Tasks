@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Xunit;
@@ -44,9 +44,11 @@ public sealed class SettingsPageViewModelTests
     {
         Run(async context =>
         {
+            Task written = context.App.NextSettingsChangeAsync();
             context.Page.SelectedTheme = context.Page.Themes.Single(option => option.Value == ThemePreference.Light);
 
-            await WaitUntil(() => context.App.Settings.Current.Theme == ThemePreference.Light);
+            await written;
+            Assert.Equal(ThemePreference.Light, context.App.Settings.Current.Theme);
             Assert.Equal(ThemePreference.Light, context.Page.SelectedTheme.Value);
         });
     }
@@ -59,10 +61,62 @@ public sealed class SettingsPageViewModelTests
             Assert.Equal(["English", "Français"], context.Page.Languages.Select(option => option.Label));
             Assert.Equal(AppLanguage.English, context.Page.SelectedLanguage.Value);
 
+            Task written = context.App.NextSettingsChangeAsync();
             context.Page.SelectedLanguage = context.Page.Languages[1];
 
-            await WaitUntil(() => context.App.Settings.Current.Language == AppLanguage.French);
+            await written;
+            Assert.Equal(AppLanguage.French, context.App.Settings.Current.Language);
             Assert.Equal(AppLanguage.French, context.Page.SelectedLanguage.Value);
+        });
+    }
+
+    [Fact]
+    public void AChoiceThatCannotBeSaved_AppliesAllTheSame_AndSaysSo()
+    {
+        Run(async context =>
+        {
+            context.App.BreakSettings();
+            int told = 0;
+            context.Page.PropertyChanged += (_, e) => told += e.PropertyName == nameof(SettingsPageViewModel.SelectedTheme) ? 1 : 0;
+
+            context.Page.SelectedTheme = context.Page.Themes.Single(option => option.Value == ThemePreference.Light);
+
+            InfoBar bar = await context.App.InfoBar.WaitForAsync(1);
+            Assert.Equal((InfoBarSeverity.Error, "Something went wrong"), (bar.Severity, bar.Title));
+            Assert.StartsWith("The preferences could not be saved (", bar.Message, StringComparison.Ordinal);
+            Assert.Equal(ThemePreference.Light, context.Page.SelectedTheme.Value);
+            Assert.Equal(1, told);
+            Assert.IsType<SettingsNotSavedException>(Assert.Single(context.App.Log.Entries).Exception);
+
+            // Going back is a choice like another, and so is a language.
+            context.Page.SelectedTheme = context.Page.Themes.Single(option => option.Value == ThemePreference.Dark);
+            await context.App.InfoBar.WaitForAsync(2);
+            Assert.Equal(ThemePreference.Dark, context.App.Settings.Current.Theme);
+            Assert.Equal(2, told);
+
+            context.Page.SelectedLanguage = context.Page.Languages[1];
+            await context.App.InfoBar.WaitForAsync(3);
+            Assert.Equal(AppLanguage.French, context.Page.SelectedLanguage.Value);
+        });
+    }
+
+    [Fact]
+    public void LeavingThePage_StopsAConnectionTest()
+    {
+        Run(async context =>
+        {
+            DatabaseViewModel form = context.Page.Database;
+            (form.ProfileName, form.ConnectionText, form.Password) = ("Jo", "Host=db.example;Database=tasks;Username=jo", "secret");
+            context.App.Tester.Gate = new TaskCompletionSource().Task;
+
+            Task test = form.TestCommand.ExecuteAsync(null);
+            Assert.True(form.IsBusy);
+            Assert.True(await context.Page.OnDisappearingAsync());
+            await test;
+
+            Assert.Single(context.App.Tester.Tried);
+            Assert.False(form.IsBusy);
+            Assert.Empty(context.DatabaseInfoBar.Shown);
         });
     }
 
@@ -73,30 +127,19 @@ public sealed class SettingsPageViewModelTests
             await body(context);
         });
 
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The settings were not written in time.");
-            await Task.Delay(5);
-        }
-    }
-
     private sealed class SettingsContext : IDisposable
     {
         public SettingsContext()
         {
             App = new TempApp();
-            Page = new SettingsPageViewModel(
-                App.Settings,
-                App.Location,
-                App.BuildDatabaseCard(new RecordingInfoBarService(), new ScriptedContentDialogService()),
+            Page = App.Create<SettingsPageViewModel>(
+                App.BuildDatabaseCard(DatabaseInfoBar, new ScriptedContentDialogService()),
                 App.BuildBackup(new ScriptedFilePicker(), new RecordingInfoBarService()));
         }
 
         public TempApp App { get; }
+
+        public RecordingInfoBarService DatabaseInfoBar { get; } = new();
 
         public SettingsPageViewModel Page { get; }
 

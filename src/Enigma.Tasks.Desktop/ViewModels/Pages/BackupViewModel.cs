@@ -6,10 +6,12 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Backup;
-using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Diagnostics;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -27,6 +29,7 @@ public sealed class BackupViewModel : ViewModelBase
     private readonly IFilePicker _picker;
     private readonly IDatabaseSwitcher _switcher;
     private readonly IInfoBarService _infoBar;
+    private readonly ILogger<BackupViewModel> _logger;
 
     /// <summary>
     /// Initialises a new instance.
@@ -35,18 +38,22 @@ public sealed class BackupViewModel : ViewModelBase
     /// <param name="picker">Asks which file.</param>
     /// <param name="switcher">Saves what is pending, and reads the lists again.</param>
     /// <param name="infoBar">Where an outcome is reported.</param>
+    /// <param name="logger">Keeps what a message does not say.</param>
     public BackupViewModel(
         IBackupService backup,
         IFilePicker picker,
         IDatabaseSwitcher switcher,
-        IInfoBarService infoBar)
+        IInfoBarService infoBar,
+        ILogger<BackupViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(backup);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(infoBar);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _backup = backup;
+        _logger = logger;
         _picker = picker;
         _switcher = switcher;
         _infoBar = infoBar;
@@ -126,9 +133,10 @@ public sealed class BackupViewModel : ViewModelBase
         {
             await work();
         }
-        catch (Exception exception) when (exception is ListValidationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception.IsExpected)
         {
-            Report(exception.Message, InfoBarSeverity.Error);
+            _logger.LogFailure(exception, "Writing or reading a backup");
+            Report(exception.Explanation, InfoBarSeverity.Error);
         }
         finally
         {
@@ -141,10 +149,5 @@ public sealed class BackupViewModel : ViewModelBase
     /// busy until then.
     /// </summary>
     private void Report(string message, InfoBarSeverity severity)
-        => _ = _infoBar.ShowAsync(bar =>
-        {
-            bar.Title = Strings.BackupTitle;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
+        => _infoBar.Announce(Strings.BackupTitle, message, severity);
 }

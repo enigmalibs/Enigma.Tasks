@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -16,8 +14,8 @@ using Enigma.Tasks.Desktop.ViewModels;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -60,6 +58,9 @@ public sealed class ShellRenderTests
                     "EnigmaAccentHoverBrush",
                     "EnigmaHoverBrush",
                     "EnigmaPressedBrush",
+                    "EnigmaWarningBackgroundBrush",
+                    "EnigmaWarningBorderBrush",
+                    "EnigmaWarningBrush",
                 ])
             {
                 Assert.True(
@@ -102,7 +103,7 @@ public sealed class ShellRenderTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
 
             MainWindow window = provider.GetRequiredService<MainWindow>();
             window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
@@ -123,7 +124,7 @@ public sealed class ShellRenderTests
             {
                 // Selecting a rail item starts an asynchronous navigation; the page is on screen
                 // once the dispatcher has run it, not when the setter returns.
-                WaitFor(() => navigation.CurrentPage is not null);
+                UiPump.Until(() => navigation.CurrentPage is not null);
                 Assert.True(failure is null, failure);
 
                 using Bitmap frame = Render(window);
@@ -134,28 +135,13 @@ public sealed class ShellRenderTests
                 Assert.NotNull(window.HostInfoBar);
 
                 // The page the rail selected was actually built and put on screen.
-                Assert.IsType<ListsPageView>(navigation.CurrentPage);
+                Assert.IsType<OverviewPageView>(navigation.CurrentPage);
             }
             finally
             {
                 window.Close();
             }
         });
-    }
-
-    /// <summary>
-    /// Pumps the dispatcher until something the application does asynchronously has happened.
-    /// </summary>
-    /// <param name="condition">What to wait for.</param>
-    private static void WaitFor(Func<bool> condition)
-    {
-        for (int attempt = 0; attempt < 200 && !condition(); attempt++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(5);
-        }
-
-        Assert.True(condition(), "The application did not get there in time.");
     }
 
     /// <summary>
@@ -166,7 +152,7 @@ public sealed class ShellRenderTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
             INavigationService navigation = provider.GetRequiredService<INavigationService>();
             IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
             IPickSession picking = provider.GetRequiredService<IPickSession>();
@@ -174,17 +160,17 @@ public sealed class ShellRenderTests
             navigation.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
 
             shell.Start(ShellPage.Lists);
-            WaitFor(() => navigation.CurrentPage is ListsPageView);
+            UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
 
             for (int visit = 0; visit < 2; visit++)
             {
                 picking.StartNewList(ShellPage.Lists);
-                WaitFor(() => navigation.CurrentPage is PickItemsPageView);
+                UiPump.Until(() => navigation.CurrentPage is PickItemsPageView);
                 Assert.IsType<PickItemsPageView>(navigation.CurrentPage);
 
                 picking.Cancel();
-                WaitFor(() => navigation.CurrentPage is ListsPageView);
-                Assert.IsType<ListsPageView>(navigation.CurrentPage);
+                UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
+                Assert.IsType<OverviewPageView>(navigation.CurrentPage);
             }
 
             Assert.True(failure is null, failure);
@@ -199,22 +185,22 @@ public sealed class ShellRenderTests
     {
         _avalonia.Run(() =>
         {
-            using ServiceProvider provider = BuildProvider();
+            using ServiceProvider provider = AppContainer.Build();
             INavigationService navigation = provider.GetRequiredService<INavigationService>();
             IShellNavigation shell = provider.GetRequiredService<IShellNavigation>();
             DatabaseViewModel form = provider.GetRequiredService<SettingsPageViewModel>().Database;
 
             shell.Start(ShellPage.Settings);
-            WaitFor(() => navigation.CurrentPage is SettingsPageView);
+            UiPump.Until(() => navigation.CurrentPage is SettingsPageView);
             form.ConnectionText = "postgres://u:hunter2@h/d";
             Assert.Equal("hunter2", form.Password);
 
             shell.GoTo(ShellPage.Lists);
-            WaitFor(() => navigation.CurrentPage is ListsPageView);
+            UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
 
             shell.GoTo(ShellPage.Settings);
-            WaitFor(() => navigation.CurrentPage is SettingsPageView);
+            UiPump.Until(() => navigation.CurrentPage is SettingsPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
         });
     }
@@ -250,14 +236,5 @@ public sealed class ShellRenderTests
         }
 
         throw new InvalidOperationException("The window produced no rendered frame.");
-    }
-
-    private static ServiceProvider BuildProvider()
-    {
-        ServiceCollection services = [];
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
-        global::Enigma.Tasks.Desktop.App.ConfigureServices(services);
-
-        return services.BuildServiceProvider();
     }
 }

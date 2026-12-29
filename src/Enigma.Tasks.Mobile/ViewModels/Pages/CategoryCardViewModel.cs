@@ -1,11 +1,13 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Mobile.Resources;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -29,7 +31,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         Page = page;
         IsCollapsed = collapsed;
 
-        ToggleCollapsedCommand = new AsyncRelayCommand(() => page.ToggleCollapsedAsync(this));
+        ToggleCollapsedCommand = new RelayCommand(() => page.ToggleCollapsed(this));
         AddItemCommand = new AsyncRelayCommand(OnAddItemAsync);
         RenameCommand = new AsyncRelayCommand(OnRenameAsync);
         DeleteCommand = new AsyncRelayCommand(OnDeleteAsync);
@@ -72,14 +74,9 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     public ObservableCollection<ItemRowViewModel> Items { get; } = [];
 
     /// <summary>
-    /// Gets the category's progress as text — "3 / 18".
+    /// Gets what the category holds: "3 / 18" when its items are ticked, "18" in a catalog.
     /// </summary>
-    public string ProgressText { get; private set => SetProperty(ref field, value); } = string.Empty;
-
-    /// <summary>
-    /// Gets how many items the category holds, which is what a catalog's card shows.
-    /// </summary>
-    public int ItemCount { get; private set => SetProperty(ref field, value); }
+    public string DetailText { get; private set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>
     /// Gets a value indicating whether every item of the category is ticked.
@@ -131,7 +128,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     /// <summary>
     /// Gets the accessible name of the card's menu button.
     /// </summary>
-    public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.CategoryActionsFor, Name);
+    public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.ActionsFor, Name);
 
     /// <summary>
     /// Gets the accessible name of the button that adds an item, and the title of the dialog it opens.
@@ -141,7 +138,7 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     /// <summary>
     /// Gets the command that folds or unfolds the card.
     /// </summary>
-    public AsyncRelayCommand ToggleCollapsedCommand { get; }
+    public RelayCommand ToggleCollapsedCommand { get; }
 
     /// <summary>
     /// Gets the command that asks for a name and adds the item at the end of the category.
@@ -198,14 +195,15 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
     {
         ListProgress progress = ListProgress.Of(Category);
 
-        ProgressText = string.Create(CultureInfo.CurrentCulture, $"{progress.Done} / {progress.Total}");
-        ItemCount = progress.Total;
-        IsComplete = progress.IsComplete;
+        DetailText = Page.CanTick
+            ? string.Create(CultureInfo.CurrentCulture, $"{progress.Done} / {progress.Total}")
+            : progress.Total.ToString(CultureInfo.CurrentCulture);
+        IsComplete = Page.CanTick && progress.IsComplete;
     }
 
-    private async Task OnAddItemAsync()
+    private async Task OnAddItemAsync(CancellationToken cancellationToken)
     {
-        string? text = await Page.Dialogs.PromptAsync(AddItemLabel, null, Strings.Add, Strings.ItemPlaceholder);
+        string? text = await Page.Dialogs.PromptAsync(AddItemLabel, null, Strings.Add, Strings.ItemPlaceholder, cancellationToken);
 
         if (text is not null)
         {
@@ -213,9 +211,14 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         }
     }
 
-    private async Task OnRenameAsync()
+    private async Task OnRenameAsync(CancellationToken cancellationToken)
     {
-        string? name = await Page.Dialogs.PromptAsync(Strings.RenameCategoryTitle, Name, Strings.Rename, Strings.CategoryNamePlaceholder);
+        string? name = await Page.Dialogs.PromptAsync(
+            Strings.RenameCategoryTitle,
+            Name,
+            Strings.Rename,
+            Strings.CategoryNamePlaceholder,
+            cancellationToken);
 
         if (name is not null)
         {
@@ -223,16 +226,17 @@ public sealed class CategoryCardViewModel : ObservableObject, IReorderTarget
         }
     }
 
-    private async Task OnDeleteAsync()
+    private async Task OnDeleteAsync(CancellationToken cancellationToken)
     {
         // An empty category goes at once; one with items asks, because "undo" is easy to miss.
         if (Category.Items.Count > 0)
         {
             bool confirmed = await Page.Dialogs.ConfirmAsync(
-                string.Format(CultureInfo.CurrentCulture, Strings.DeleteCategoryTitle, Name),
+                string.Format(CultureInfo.CurrentCulture, Strings.DeleteTitle, Name),
                 Strings.DeleteCategoryMessage(Category.Items.Count),
                 Strings.Delete,
-                destructive: true);
+                destructive: true,
+                cancellationToken);
 
             if (!confirmed)
             {

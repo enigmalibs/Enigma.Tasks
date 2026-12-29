@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -9,6 +10,7 @@ using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -35,7 +37,7 @@ public sealed class ListChangedElsewhereTests(HeadlessAvaloniaFixture fixture)
             await ChangeElsewhereAsync(app, stale.Id, "Theirs");
 
             await ChangeAsync(app, stale);
-            await WaitUntil(() => app.Get<NotificationService>().IsVisible);
+            UiPump.Until(() => app.Get<NotificationService>().IsVisible);
 
             IActiveListService lists = app.Get<IActiveListService>();
             Assert.NotSame(stale, lists.Current);
@@ -59,7 +61,7 @@ public sealed class ListChangedElsewhereTests(HeadlessAvaloniaFixture fixture)
             await app.OpenElsewhere().DeleteAsync(stale.Id);
 
             await ChangeAsync(app, stale);
-            await WaitUntil(() => Navigation(app).Resets.Count > 0);
+            UiPump.Until(() => Navigation(app).Resets.Count > 0);
 
             Assert.Equal([ShellPage.Lists], Navigation(app).Resets);
             Assert.Empty(app.Get<IActiveListService>().Entries);
@@ -113,17 +115,6 @@ public sealed class ListChangedElsewhereTests(HeadlessAvaloniaFixture fixture)
         stored.List.Name = name;
 
         Assert.Equal(UpdateResult.Saved, await elsewhere.UpdateAsync(id, stored.List, stored.Version));
-    }
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
-            await Task.Delay(5);
-        }
     }
 
     private static RecordingNavigation Navigation(TempApp app) => (RecordingNavigation)app.Get<INavigationService>();

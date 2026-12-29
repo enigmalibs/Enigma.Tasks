@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -43,4 +44,44 @@ public sealed class TaskList
             category.Id,
             category.Name,
             category.Items.Select(item => new TaskItem(item.Id, item.Text, item.Done)))));
+
+    /// <summary>
+    /// Says whether another list holds the same: the same name, and the same categories and items, identifiers
+    /// included, in the same order.
+    /// </summary>
+    /// <param name="other">The list to compare with.</param>
+    /// <returns><see langword="false"/> at the first difference.</returns>
+    public bool HasSameContentAs(TaskList other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        if (Name != other.Name || Categories.Count != other.Categories.Count)
+        {
+            return false;
+        }
+
+        for (int c = 0; c < Categories.Count; c++)
+        {
+            TaskCategory mine = Categories[c];
+            TaskCategory theirs = other.Categories[c];
+
+            if (mine.Id != theirs.Id || mine.Name != theirs.Name || mine.Items.Count != theirs.Items.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < mine.Items.Count; i++)
+            {
+                TaskItem item = mine.Items[i];
+                TaskItem same = theirs.Items[i];
+
+                if (item.Done != same.Done || item.Id != same.Id || item.Text != same.Text)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
 }

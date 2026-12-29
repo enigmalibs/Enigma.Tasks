@@ -59,9 +59,9 @@ internal static partial class ShownTexts
         {
             foreach (PropertyInfo property in texts.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(property => property.PropertyType == typeof(string)))
             {
-                Localizer.Current = AppLanguage.English;
+                new LanguageSwitcher().Use(AppLanguage.English);
                 string text = (string)property.GetValue(null)!;
-                Localizer.Current = AppLanguage.French;
+                new LanguageSwitcher().Use(AppLanguage.French);
 
                 if (text != (string)property.GetValue(null)!)
                 {
@@ -71,7 +71,7 @@ internal static partial class ShownTexts
         }
         finally
         {
-            Localizer.Current = before;
+            new LanguageSwitcher().Use(before);
         }
 
         return [.. shown.Where(text => english.Any(pattern => Regex.IsMatch(text, pattern, RegexOptions.Singleline)))];

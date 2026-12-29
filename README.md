@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.3** — on the phone, hold a list, a catalog, a category or an item, then drag it where you want it.
-> Lists and catalogs keep the order you give them. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.4** — the lists of the remote database are there without a network too, such as in a shop. What you
+> change is sent later, and put together with what others did meanwhile. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -136,8 +136,10 @@ Then turn *Use a remote database* on, and fill in three things:
 
 *Test connection* tries them out and saves nothing; *Save* keeps them and reads the lists.
 
-- **When the server cannot be reached**, the lists are empty and a message says why. The file on this computer is not
-  touched: turn the switch off to work with it.
+- **When the server cannot be reached**, you go on working: a copy of these lists and catalogs is kept on this device.
+  Read them, tick, change, create and delete as usual. All of it is sent once the server answers again, together with
+  what others did in the meantime: see *Working offline*. Only the very first time, before the lists were ever read, is
+  there nothing to show, and a message says why.
 - **The connection is encrypted, and the server's certificate checked** (`VerifyFull`), even when the
   pasted string only says `sslmode=require`. For a server without a trusted certificate, add `;SSL Mode=Require`
   yourself to the rewritten string. The password is then only given to a server that uses SCRAM,
@@ -149,6 +151,27 @@ Then turn *Use a remote database* on, and fill in three things:
   until you close the application and asked for again next time.
 - A saved password is only used for the host, port and user name it was entered for. Change one of them, or
   set a weaker `SSL Mode`, and it is asked for again.
+
+### Working offline
+
+The application opens on the copy on this device, and asks the server meanwhile: you never wait for it to see your lists.
+Without an answer it asks again every 30 seconds while it is open, and catches up by itself. A refused password is not
+tried again: that takes you.
+
+What you change is written to the copy first, then sent. So nothing is lost when the network goes away, nor when the
+application is closed before it is back. When the server answers again:
+
+- **What only one side changed is taken as it is.** You ticked in the shop, somebody added milk at home: both are there.
+- **A change wins over a deletion.** An item you ticked stays although somebody deleted it.
+- **Where both changed the same thing**, such as the name of an item, the change that arrives last wins.
+- **A list that was deleted meanwhile stays deleted**, and so does one that is no longer shared with you. The application
+  says so if you had changed it.
+
+Sharing a list, or taking it back, needs the server.
+
+The copy is `remote.db`, beside `tasks.db`, and like it in clear. It has the lists of the connection in use only: *Remove*,
+under the connection, deletes them, and so does reading those of another one. What was never sent is kept for the
+connection it was made for, and never goes to another.
 
 ### Backing up, and moving between databases
 
@@ -163,6 +186,20 @@ same file twice gives every list twice.
 The file is clear text. It holds your lists and catalogs, and those shared with you, and neither names nor passwords:
 what you import is yours, shared with nobody.
 
+### When something fails
+
+The application says what failed, and writes the technical details to a log:
+
+| System  | Log |
+|---------|-----|
+| Linux   | `~/.config/Enigma.Tasks/logs/enigma-tasks.log` |
+| Windows | `%APPDATA%\Enigma.Tasks\logs\enigma-tasks.log` |
+| Android | the phone's own log: `adb logcat -s Enigma.Tasks` |
+
+The file starts again at 1 MB, and the previous one stays beside it as `enigma-tasks.old.log`. An entry can name a file,
+a server or a user of the database. It never holds a password, a connection string, nor what your lists say. Nothing is
+sent anywhere.
+
 ## Sharing a list or a catalog
 
 Two people, or more, can keep the same list, or the same catalog. Everybody uses the same remote database, that is the
@@ -172,8 +209,8 @@ computer is the same person.
 - **To share**, choose *Share…* in the menu of the list or the catalog and type the other person's name. Capitals do not
   matter. They must have opened the application on that database once, with that name. Repeat it for a third person.
 - **Each card says who has it**: *Shared with Bob* on yours, *Shared by Anna* on one that somebody shared with you.
-- **Everybody can change it**: tick, add, rename. When two changes cross, the later one is refused, what the others did
-  is read again, and the application says so. *Refresh* (`F5`) shows what the others did.
+- **Everybody can change it**: tick, add, rename. When two changes cross, both are kept, as described in *Working
+  offline*, and the application says so. *Refresh* (`F5`) shows what the others did.
 - ***Stop sharing*** takes it back from everybody. On what somebody shared with you, *Leave* replaces *Delete*: you no
   longer see it, and it stays with its owner. An owner who deletes a list or a catalog deletes it for everybody.
 - **A list made from a shared catalog is a copy.** It belongs to whoever made it, is shared with nobody to begin with,
@@ -205,6 +242,8 @@ Nothing is shared from the file on this computer: there is nobody else in it.
   already holds is shown, and cannot be picked twice.
 - **Drop a `.json` or `.md` file on the window** to add it to your lists.
 - **Refresh** (`F5`, or the arrows on the Lists page) reads the lists again from the database.
+- **Offline**, while the remote database gives no answer, a strip above the page says so, and why. Go on working: see
+  *Working offline*. *Try again*, in the strip, does what `F5` does.
 - **Language**, in *Settings*, is English until you choose *Français*, whatever language the computer is in.
 
 ### Keyboard
@@ -245,13 +284,17 @@ desktop does, laid out for a phone, and follows the phone's dark mode.
   holds is shown, and cannot be picked twice.
 - **Refresh** (the arrows on the Lists page and on the Catalogs page) reads the lists, or the catalogs, again. While
   the remote database is in use, the phone also reads both by itself when the application comes back to the foreground.
+- **Offline**, such as in a shop without a network, a strip above your lists and catalogs says so for as long as it lasts.
+  Go on ticking, adding and deleting: it is all sent later, see *Working offline*. *Try again*, in the strip, asks the
+  remote database at once, and says why when it still does not answer.
 
 - **Language**, in *Settings*, is English until you choose *Français*, whatever language the phone is in.
 - **Database**, in *Settings*, says where your lists are: on the phone, or in the remote PostgreSQL
   database you also use on your computer. Turn *Use a remote database* on, then *Set up* asks for the same
   three things as the desktop; everything said in *Remote database* above holds here too. The password is
   encrypted with a key that never leaves the phone's Android Keystore, and is left out of Android's
-  backups, so a phone restored from one asks for it again.
+  backups, so a phone restored from one asks for it again. So is the copy for *Working offline*, which comes back
+  from the server.
 - **Back up** in the same section: *Export everything* writes every list and catalog to one file, *Import a
   backup* adds one or more such files. It is the desktop's file: see *Backing up, and moving between databases*.
 - **Share a list or a catalog** of the remote database with *Share…* in its menu, as on the desktop: see *Sharing a list
@@ -280,10 +323,17 @@ adb install -r src/Enigma.Tasks.Android/bin/Release/net10.0-android/io.github.en
 ```
 
 That Release `.apk` is signed with this machine's debug key, which is fine for your own phone. Android
-only updates an application with a package signed by the same key, so a release is signed with yours:
-`scripts/publish-android.sh`, or `scripts\publish-android.bat` on Windows, builds it, and
-[docs/RELEASE-ANDROID.md](docs/RELEASE-ANDROID.md) has the rest. A Debug `.apk` installed by hand does
-not start: use `-t:Run`.
+only updates an application with a package signed by the same key, so a release is signed with yours. One command
+builds it, `artifacts/Enigma.Tasks-X.Y.Z.apk`:
+
+```bash
+packaging/android/android-signed-apk.sh          # --help lists the options
+```
+
+On Windows it is `packaging\android\android-signed-apk.bat`. Like the one that builds the MSI, it starts with
+`git clean -dxf`, but it stops when that would delete a new file of yours, and it keeps `artifacts/`. Without a key of
+your own, `--debug-key` signs with this machine's debug key. [docs/RELEASE-ANDROID.md](docs/RELEASE-ANDROID.md) has the
+rest. A Debug `.apk` installed by hand does not start: use `-t:Run`.
 
 ## The file format
 
@@ -355,7 +405,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 955 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1176 tests
 ```
 
 ```
@@ -365,8 +415,7 @@ src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that n
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
 database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
-packaging/                the icon, the publish scripts, the Linux installer, and the script that builds the MSI
-scripts/                  the signed release build of the .apk
+packaging/                the icon, and a folder per platform: the Linux installer, the MSI, the signed .apk
 docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```
 

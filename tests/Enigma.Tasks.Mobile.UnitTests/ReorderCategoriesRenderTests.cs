@@ -6,9 +6,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
-using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
@@ -53,7 +53,7 @@ public sealed class ReorderCategoriesRenderTests(HeadlessAvaloniaFixture fixture
             Finger finger = Finger.Hold(window, Grip(window, last));
 
             // Down to the headings, with the one that is held still under the finger, and at its place.
-            Assert.All(page.Categories, card => Assert.False(card.ShowsItems));
+            Assert.All(page.Categories, card => Assert.False(card.ShowsItems), throwIfEmpty: true);
             Assert.Equal(finger.At.Y, Finger.CentreOf(window, Grip(window, last)).Y, 1);
             Assert.False(window.DropLine.IsVisible);
 
@@ -67,7 +67,7 @@ public sealed class ReorderCategoriesRenderTests(HeadlessAvaloniaFixture fixture
 
             Assert.Equal([before[^1], .. before[..^1]], page.Categories.Select(card => card.Name));
             Assert.Equal(page.Categories.Select(card => card.Name), app.Get<IActiveListService>().Current!.List.Categories.Select(category => category.Name));
-            Assert.All(page.Categories, card => Assert.True(card.ShowsItems));
+            Assert.All(page.Categories, card => Assert.True(card.ShowsItems), throwIfEmpty: true);
             Assert.Empty(app.Get<ISettingsService>().Current.CollapsedCategories);
             Assert.False(window.IsDragging);
 
@@ -132,7 +132,7 @@ public sealed class ReorderCategoriesRenderTests(HeadlessAvaloniaFixture fixture
             Assert.Equal(before, page.Categories.Select(card => card.Name));
             Assert.Equal(scrolled, window.Scroller.Offset.Y, 1);
             Assert.Equal(new Thickness(16, 12, 16, 96), Assert.IsType<StackPanel>(window.Scroller.Content).Margin);
-            Assert.All(page.Categories, card => Assert.True(card.ShowsItems));
+            Assert.All(page.Categories, card => Assert.True(card.ShowsItems), throwIfEmpty: true);
 
             window.Close();
         });
@@ -154,7 +154,7 @@ public sealed class ReorderCategoriesRenderTests(HeadlessAvaloniaFixture fixture
         fixture.RunAsync(async () =>
         {
             (Window window, ChecklistPageViewModel page) = await OpenListAsync(app);
-            await page.ToggleCollapsedAsync(page.Categories[3]);
+            page.ToggleCollapsed(page.Categories[3]);
             Finger.Settle(window);
 
             Finger finger = Finger.Hold(window, Grip(window, dragged));

@@ -1,16 +1,14 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
-using Enigma.Avalonia.Desktop.Controls.InfoBar;
-using Enigma.Tasks.Desktop.Services;
-using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
-using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Serialization;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Services;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -102,7 +100,7 @@ public sealed class ChecklistPageViewModelTests
             context.Page.UncheckAllCommand.Execute(null);
 
             Assert.Equal("0 / 94", context.Page.ProgressText);
-            Assert.All(context.Page.Categories, card => Assert.All(card.Items, row => Assert.False(row.IsDone)));
+            Assert.All(context.Page.Categories, card => Assert.All(card.Items, row => Assert.False(row.IsDone), throwIfEmpty: true), throwIfEmpty: true);
 
             TaskList written = await context.ReadStoredAsync();
             Assert.Equal(0, ListProgress.Of(written).Done);
@@ -118,7 +116,7 @@ public sealed class ChecklistPageViewModelTests
 
             Assert.Equal("94 / 94", context.Page.ProgressText);
             Assert.True(context.Page.IsComplete);
-            Assert.All(context.Page.Categories, card => Assert.True(card.IsComplete));
+            Assert.All(context.Page.Categories, card => Assert.True(card.IsComplete), throwIfEmpty: true);
 
             return Task.CompletedTask;
         });
@@ -153,18 +151,26 @@ public sealed class ChecklistPageViewModelTests
             string id = context.App.Lists.Current!.Id;
             CategoryCardViewModel pharmacie = context.Card("Pharmacie");
 
+            Task written = context.App.NextSettingsChangeAsync();
             pharmacie.ToggleCollapsedCommand.Execute(null);
 
             Assert.True(pharmacie.IsCollapsed);
             Assert.False(pharmacie.IsExpanded);
-            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(id).Contains(pharmacie.Category.Id));
+            await written;
+            Assert.Equal([pharmacie.Category.Id], context.App.Settings.Current.CollapsedIn(id));
 
-            context.Page.Rebuild();
+            // The list is opened again, with cards of its own.
+            WorkspaceEntry list = context.App.Lists.Current!;
+            context.App.Lists.Open(null);
+            context.App.Lists.Open(list);
+            Assert.NotSame(pharmacie, context.Card("Pharmacie"));
             Assert.True(context.Card("Pharmacie").IsCollapsed);
             Assert.False(context.Card("Habits").IsCollapsed);
 
+            written = context.App.NextSettingsChangeAsync();
             context.Card("Pharmacie").ToggleCollapsedCommand.Execute(null);
-            await WaitUntil(() => context.App.Settings.Current.CollapsedIn(id).Count == 0);
+            await written;
+            Assert.Empty(context.App.Settings.Current.CollapsedIn(id));
         });
     }
 
@@ -175,7 +181,7 @@ public sealed class ChecklistPageViewModelTests
         {
             WorkspaceEntry other = await context.App.Store.CreateAsync("Vide");
             context.App.Lists.Track(other);
-            await context.App.Lists.OpenAsync(other);
+            context.App.Lists.Open(other);
 
             Assert.Equal("Vide", context.Page.Title);
             Assert.Empty(context.Page.Categories);
@@ -212,6 +218,7 @@ public sealed class ChecklistPageViewModelTests
             Assert.False(context.Page.IsEditing);
             Assert.Equal("Edit the list", context.Page.EditLabel);
 
+            Task written = context.App.NextSettingsChangeAsync();
             context.Page.ToggleEditCommand.Execute(null);
 
             Assert.True(context.Page.IsEditing);
@@ -219,7 +226,8 @@ public sealed class ChecklistPageViewModelTests
             Assert.True(context.Card("Habits").IsEditing);
             Assert.True(context.Card("Habits").Items[0].IsEditing);
 
-            await WaitUntil(() => context.App.Settings.Current.EditMode);
+            await written;
+            Assert.True(context.App.Settings.Current.EditMode);
         });
     }
 
@@ -481,9 +489,67 @@ public sealed class ChecklistPageViewModelTests
 
             WorkspaceEntry other = await context.App.Store.CreateAsync("Autre");
             context.App.Lists.Track(other);
-            await context.App.Lists.OpenAsync(other);
+            context.App.Lists.Open(other);
 
             Assert.False(context.Page.UndoCommand.CanExecute(null));
+        });
+    }
+
+    /* ------------------------------------------------------- what stays in place */
+
+    [Fact]
+    public void AMoveADropAndAnUndo_KeepTheOtherCardsAndRows()
+    {
+        Run(context =>
+        {
+            CategoryCardViewModel[] cards = [.. context.Page.Categories];
+            CategoryCardViewModel habits = cards[0];
+            ItemRowViewModel[] rows = [.. habits.Items];
+
+            rows[1].MoveUpCommand.Execute(null);
+            Assert.Equal([rows[1], rows[0], .. rows[2..]], habits.Items);
+            Assert.Equal((false, true), (rows[1].CanMoveUp, rows[0].CanMoveUp));
+
+            cards[1].MoveUpCommand.Execute(null);
+            Assert.Equal([cards[1], cards[0], .. cards[2..]], context.Page.Categories);
+
+            // Into another category: a row of its own there, and all the others as they were.
+            ItemRowViewModel[] others = [.. cards[1].Items];
+            context.Page.Drag.Begin(rows[2]);
+            context.Page.Drag.Over(others[0], below: false);
+            Assert.True(context.Page.Drag.Drop());
+            Assert.Equal([rows[1], rows[0], .. rows[3..]], habits.Items);
+            Assert.Equal(others, cards[1].Items.Skip(1));
+            Assert.Same(rows[2].Item, cards[1].Items[0].Item);
+            Assert.False(others[0].DropAbove);
+
+            rows[^1].DeleteCommand.Execute(null);
+            context.Page.UndoCommand.Execute(null);
+            Assert.Equal([rows[1], rows[0], .. rows[3..^1]], habits.Items.SkipLast(1));
+            Assert.Same(rows[^1].Item, habits.Items[^1].Item);
+            Assert.Equal([cards[1], cards[0], .. cards[2..]], context.Page.Categories);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public void ARenameThatIsNotFinished_SurvivesARefreshAndAMove()
+    {
+        Run(async context =>
+        {
+            CategoryCardViewModel habits = context.Card("Habits");
+            ItemRowViewModel row = habits.Items[3];
+            row.BeginRenameCommand.Execute(null);
+            row.RenameText = "half a na";
+            habits.NewItemText = "half an it";
+
+            await context.App.Lists.RefreshAsync(TestContext.Current.CancellationToken);
+            habits.Items[1].MoveUpCommand.Execute(null);
+
+            Assert.Same(habits, context.Card("Habits"));
+            Assert.Same(row, habits.Items[3]);
+            Assert.Equal((true, "half a na", "half an it"), (row.IsRenaming, row.RenameText, habits.NewItemText));
         });
     }
 
@@ -570,16 +636,16 @@ public sealed class ChecklistPageViewModelTests
             string second = habits.Items[1].Text;
             string third = habits.Items[2].Text;
 
-            context.Page.BeginDrag(first);
-            Assert.True(context.Page.IsDragging);
+            context.Page.Drag.Begin(first);
+            Assert.True(context.Page.Drag.IsActive);
             Assert.True(first.IsDragged);
 
-            context.Page.DragOver(habits.Items[2], below: false);
+            context.Page.Drag.Over(habits.Items[2], below: false);
             Assert.True(habits.Items[2].DropAbove);
             Assert.False(habits.Items[2].DropBelow);
 
-            Assert.True(context.Page.Drop());
-            Assert.False(context.Page.IsDragging);
+            Assert.True(context.Page.Drag.Drop());
+            Assert.False(context.Page.Drag.IsActive);
 
             // Dropped into the gap above the third row: second, first, third.
             Assert.Equal(
@@ -598,10 +664,10 @@ public sealed class ChecklistPageViewModelTests
             CategoryCardViewModel habits = context.Card("Habits");
             ItemRowViewModel first = habits.Items[0];
 
-            context.Page.BeginDrag(first);
-            context.Page.DragOver(first, below: false);
+            context.Page.Drag.Begin(first);
+            context.Page.Drag.Over(first, below: false);
 
-            Assert.False(context.Page.Drop());
+            Assert.False(context.Page.Drag.Drop());
             Assert.Equal(first.Text, context.Card("Habits").Items[0].Text);
 
             return Task.CompletedTask;
@@ -617,10 +683,10 @@ public sealed class ChecklistPageViewModelTests
             string text = bodys.Text;
             CategoryCardViewModel dormir = context.Card("Dormir");
 
-            context.Page.BeginDrag(bodys);
-            context.Page.DragOver(dormir.Items[0], below: true);
+            context.Page.Drag.Begin(bodys);
+            context.Page.Drag.Over(dormir.Items[0], below: true);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             Assert.Equal(17, context.Card("Habits").Items.Count);
             Assert.Equal(text, context.Card("Dormir").Items[1].Text);
@@ -638,11 +704,11 @@ public sealed class ChecklistPageViewModelTests
             string text = bodys.Text;
             CategoryCardViewModel jouets = context.Card("Jouets");
 
-            context.Page.BeginDrag(bodys);
-            context.Page.DragOver(jouets, below: false);
+            context.Page.Drag.Begin(bodys);
+            context.Page.Drag.Over(jouets, below: false);
             Assert.True(jouets.DropInto);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             Assert.Equal(5, context.Card("Jouets").Items.Count);
             Assert.Equal(text, context.Card("Jouets").Items[^1].Text);
@@ -663,10 +729,10 @@ public sealed class ChecklistPageViewModelTests
             ItemRowViewModel bodys = context.Card("Habits").Items[0];
             string text = bodys.Text;
 
-            context.Page.BeginDrag(bodys);
-            context.Page.DragOver(empty, below: false);
+            context.Page.Drag.Begin(bodys);
+            context.Page.Drag.Over(empty, below: false);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             CategoryCardViewModel after = context.Page.Categories[^1];
             Assert.Equal(text, Assert.Single(after.Items).Text);
@@ -682,11 +748,11 @@ public sealed class ChecklistPageViewModelTests
         {
             CategoryCardViewModel habits = context.Page.Categories[0];
 
-            context.Page.BeginDrag(habits);
-            context.Page.DragOver(context.Page.Categories[2], below: true);
+            context.Page.Drag.Begin(habits);
+            context.Page.Drag.Over(context.Page.Categories[2], below: true);
             Assert.True(context.Page.Categories[2].DropBelow);
 
-            Assert.True(context.Page.Drop());
+            Assert.True(context.Page.Drag.Drop());
 
             Assert.Equal(
                 ["Dormir", "Change / bain", "Habits", "Pharmacie"],
@@ -702,14 +768,14 @@ public sealed class ChecklistPageViewModelTests
         Run(context =>
         {
             CategoryCardViewModel habits = context.Page.Categories[0];
-            context.Page.BeginDrag(habits);
+            context.Page.Drag.Begin(habits);
 
             // A card being dragged over a row is not a drop target: the view walks up to the
             // card, and the page refuses the row outright.
-            context.Page.DragOver(context.Card("Dormir").Items[0], below: true);
+            context.Page.Drag.Over(context.Card("Dormir").Items[0], below: true);
 
             Assert.False(context.Card("Dormir").Items[0].DropBelow);
-            Assert.False(context.Page.Drop());
+            Assert.False(context.Page.Drag.Drop());
             Assert.Equal("Habits", context.Page.Categories[0].Name);
 
             return Task.CompletedTask;
@@ -725,14 +791,14 @@ public sealed class ChecklistPageViewModelTests
             ItemRowViewModel first = habits.Items[0];
             string before = ListJsonSerializer.Serialize(context.App.Lists.Current!.List);
 
-            context.Page.BeginDrag(first);
-            context.Page.DragOver(habits.Items[3], below: true);
-            context.Page.CancelDrag();
+            context.Page.Drag.Begin(first);
+            context.Page.Drag.Over(habits.Items[3], below: true);
+            context.Page.Drag.Cancel();
 
-            Assert.False(context.Page.IsDragging);
+            Assert.False(context.Page.Drag.IsActive);
             Assert.False(first.IsDragged);
             Assert.False(habits.Items[3].DropBelow);
-            Assert.False(context.Page.Drop());
+            Assert.False(context.Page.Drag.Drop());
             Assert.Equal(before, ListJsonSerializer.Serialize(context.App.Lists.Current.List));
 
             return Task.CompletedTask;
@@ -748,9 +814,9 @@ public sealed class ChecklistPageViewModelTests
             ItemRowViewModel first = habits.Items[0];
             string text = first.Text;
 
-            context.Page.BeginDrag(first);
-            context.Page.DragOver(habits.Items[4], below: true);
-            context.Page.Drop();
+            context.Page.Drag.Begin(first);
+            context.Page.Drag.Over(habits.Items[4], below: true);
+            context.Page.Drag.Drop();
 
             TaskList written = await context.ReadStoredAsync();
             Assert.Equal(text, written.Categories[0].Items[4].Text);
@@ -784,17 +850,6 @@ public sealed class ChecklistPageViewModelTests
             await body(context);
         });
 
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "The application did not get there in time.");
-            await Task.Delay(5);
-        }
-    }
-
     /// <summary>
     /// The checklist page over a temporary installation, with the reference list open.
     /// </summary>
@@ -823,7 +878,7 @@ public sealed class ChecklistPageViewModelTests
         {
             WorkspaceEntry entry = await App.Store.ImportAsync(TestLists.JudithJsonPath);
             App.Lists.Track(entry);
-            await App.Lists.OpenAsync(entry);
+            App.Lists.Open(entry);
 
             Page = BuildPage();
         }
@@ -832,13 +887,7 @@ public sealed class ChecklistPageViewModelTests
         {
             using TempApp other = new();
 
-            return new ChecklistPageViewModel(
-                other.Lists,
-                other.Settings,
-                other.BuildEditor(InfoBar),
-                Dialogs,
-                other.BuildActions(new ScriptedFilePicker(), InfoBar),
-                new PickSession(new RecordingShellNavigation()));
+            return other.Create<ChecklistPageViewModel>(other.BuildTools(new ScriptedFilePicker(), InfoBar), Dialogs);
         }
 
         public CategoryCardViewModel Card(string name)
@@ -854,6 +903,6 @@ public sealed class ChecklistPageViewModelTests
         public void Dispose() => App.Dispose();
 
         private ChecklistPageViewModel BuildPage()
-            => new(App.Lists, App.Settings, App.BuildEditor(InfoBar), Dialogs, Actions, new PickSession(new RecordingShellNavigation()));
+            => App.Create<ChecklistPageViewModel>(new ListTools(App.Lists, Actions, App.BuildEditor(InfoBar)), Dialogs);
     }
 }

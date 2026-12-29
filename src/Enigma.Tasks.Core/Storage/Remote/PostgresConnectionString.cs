@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
@@ -130,6 +131,22 @@ public static class PostgresConnectionString
         => WithDefaults(settings.Parameters).SslMode;
 
     /// <summary>
+    /// Says which tables a connection leads to, whoever connects and however.
+    /// </summary>
+    /// <param name="settings">The connection; <see cref="Check"/> finds nothing wrong with it.</param>
+    /// <returns>The server, the database and, when the parameters name one, the schema.</returns>
+    internal static string Describe(RemoteDatabaseSettings settings)
+    {
+        NpgsqlConnectionStringBuilder builder = WithDefaults(settings.Parameters);
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{settings.Host.ToLowerInvariant()}:{settings.Port}/{settings.Database}")
+            + (string.IsNullOrEmpty(builder.SearchPath) ? "" : "?" + builder.SearchPath)
+            + (string.IsNullOrEmpty(builder.Options) ? "" : "?" + builder.Options);
+    }
+
+    /// <summary>
     /// Reads a pasted connection string: a <c>postgresql://</c> URI or Npgsql's <c>Key=Value;</c> syntax.
     /// </summary>
     /// <param name="text">The pasted text.</param>
@@ -167,13 +184,14 @@ public static class PostgresConnectionString
         [NotNullWhen(true)] out PostgresConnectionImport? import)
     {
         import = null;
+        string pasted = after ?? "";
 
-        if (CountInserted(before ?? "", after ?? "") < 2 || !TryParse(after, out PostgresConnectionImport? read, out _))
+        if (CountInserted(before ?? "", pasted) < 2 || !TryParse(pasted, out PostgresConnectionImport? read, out _))
         {
             return false;
         }
 
-        if (read.Password is not null || read.Ignored.Count > 0 || IsUri(after!.Trim()))
+        if (read.Password is not null || read.Ignored.Count > 0 || IsUri(pasted.Trim()))
         {
             import = read;
         }
@@ -224,6 +242,37 @@ public static class PostgresConnectionString
         return new NpgsqlConnectionStringBuilder(defaults.ConnectionString + ";" + parameters);
     }
 
+    /// <summary>
+    /// Finds which of the parameters is refused, by trying them one at a time.
+    /// </summary>
+    private static string DescribeRefused(string? parameters)
+    {
+        DbConnectionStringBuilder pairs = [];
+
+        try
+        {
+            pairs.ConnectionString = parameters;
+        }
+        catch (ArgumentException)
+        {
+            return CoreText.ParametersNotUnderstood;
+        }
+
+        foreach (string name in pairs.Keys)
+        {
+            try
+            {
+                _ = new NpgsqlConnectionStringBuilder { [name] = pairs[name] };
+            }
+            catch (Exception exception) when (exception is ArgumentException or FormatException)
+            {
+                return CoreText.ParameterRefused(name);
+            }
+        }
+
+        return CoreText.ParametersNotUnderstood;
+    }
+
     private static string? CheckParameters(string? parameters)
     {
         NpgsqlConnectionStringBuilder parsed;
@@ -234,7 +283,7 @@ public static class PostgresConnectionString
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException)
         {
-            return CoreText.ConnectionProblem(exception.Message);
+            return DescribeRefused(parameters);
         }
 
         bool setsAField = parsed.Host is not null ||

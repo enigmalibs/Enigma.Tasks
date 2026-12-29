@@ -12,6 +12,7 @@ using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Desktop.Views.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -41,7 +42,7 @@ public sealed class SettingsPageViewTests
 
             Assert.Equal(["Your name", "Connection string", "Password"], boxes.Select(AutomationProperties.GetName));
             Assert.Equal([false, false, true], boxes.Select(box => box.PasswordChar != default));
-            Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60));
+            Assert.All(boxes, box => Assert.True(box.Bounds.Width > 60), throwIfEmpty: true);
             Assert.Equal(
                 ["Test connection", "Save", "Remove", "Export everything…", "Import a backup…"],
                 card.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null).Select(AutomationProperties.GetName));
@@ -124,7 +125,7 @@ public sealed class SettingsPageViewTests
             await window.Clipboard!.SetTextAsync("postgresql://u:hunter2@h/d");
             connection.Focus();
             connection.Paste();
-            await SettleAsync();
+            UiPump.Until(() => connection.Text == Template);
 
             Assert.Equal((Template, "hunter2"), (form.ConnectionText, form.Password));
             Assert.Equal(Template, connection.Text);
@@ -132,7 +133,7 @@ public sealed class SettingsPageViewTests
 
             // Undoing the paste must not bring the password back either.
             connection.Undo();
-            await SettleAsync();
+            Dispatcher.UIThread.RunJobs();
             Assert.DoesNotContain("hunter2", connection.Text ?? "", StringComparison.Ordinal);
             Assert.Equal(form.ConnectionText, connection.Text ?? "");
         });
@@ -146,7 +147,7 @@ public sealed class SettingsPageViewTests
             TextBox connection = Box(card, Strings.RemoteConnection);
 
             connection.Text = "postgresql://u:hunter2@h/d";
-            await SettleAsync();
+            Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(Template, connection.Text);
         });
@@ -154,13 +155,6 @@ public sealed class SettingsPageViewTests
 
     private static TextBox Box(SettingsCardExpander card, string name)
         => card.GetVisualDescendants().OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == name);
-
-    private static async Task SettleAsync()
-    {
-        Dispatcher.UIThread.RunJobs();
-        await Task.Delay(1);
-        Dispatcher.UIThread.RunJobs();
-    }
 
     private void Run(Func<Window, SettingsCardExpander, DatabaseViewModel, Task> body)
         => Run((_, _, card, form) => body((Window)TopLevel.GetTopLevel(card)!, card, form));
@@ -179,9 +173,7 @@ public sealed class SettingsPageViewTests
                 Height = 900,
                 Content = new SettingsPageView
                 {
-                    DataContext = new SettingsPageViewModel(
-                        app.Settings,
-                        app.Location,
+                    DataContext = app.Create<SettingsPageViewModel>(
                         form,
                         app.BuildBackup(picker, new RecordingInfoBarService())),
                 },

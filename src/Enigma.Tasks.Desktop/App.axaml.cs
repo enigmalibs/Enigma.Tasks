@@ -6,7 +6,9 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
+using Enigma.Tasks.Core.DependencyInjection;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Desktop.DependencyInjection;
 using Enigma.Tasks.Desktop.Resources;
@@ -52,17 +54,22 @@ public partial class App : Application
 
             IServiceProvider services = host.Services;
 
+            LastResort lastResort = services.GetRequiredService<LastResort>();
+            lastResort.Subscribe();
+            Dispatcher.UIThread.UnhandledException += CatchWith(lastResort);
+
             // Before the window: the theme and the language are preferences, and a window that paints
             // dark and then flips to light is a worse first impression than one that starts right.
             ISettingsService settings = services.GetRequiredService<ISettingsService>();
-            settings.LoadAsync().GetAwaiter().GetResult();
-            ApplyLanguage(settings.Current.Language);
+            settings.Load();
+            LanguageSwitcher switcher = services.GetRequiredService<LanguageSwitcher>();
+            ApplyLanguage(switcher, settings.Current.Language);
             ObserveTheme(settings);
 
             MainWindow window = services.GetRequiredService<MainWindow>();
             MainWindowViewModel viewModel = services.GetRequiredService<MainWindowViewModel>();
             window.DataContext = viewModel;
-            ObserveLanguage(settings, viewModel);
+            ObserveLanguage(settings, switcher, viewModel);
 
             RegisterHosts(services, window);
 
@@ -75,6 +82,26 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Says what to do with an exception that nothing caught on the UI thread: log it, say so, and go on.
+    /// </summary>
+    /// <param name="lastResort">Logs it and tells the user.</param>
+    /// <returns>The handler, for the dispatcher.</returns>
+    /// <remarks>
+    /// Going on is the lesser evil. What is on screen is still there, and what was changed is saved from memory a
+    /// moment later: an application that closed instead would lose it.
+    /// </remarks>
+    internal static DispatcherUnhandledExceptionEventHandler CatchWith(LastResort lastResort)
+    {
+        ArgumentNullException.ThrowIfNull(lastResort);
+
+        return (_, e) =>
+        {
+            lastResort.Handle(e.Exception);
+            e.Handled = true;
+        };
     }
 
     /// <summary>
@@ -135,18 +162,19 @@ public partial class App : Application
     /// Changes the language of everything on screen whenever the preference changes.
     /// </summary>
     /// <param name="settings">What the application remembers.</param>
+    /// <param name="switcher">Changes the language.</param>
     /// <param name="viewModel">What is on screen.</param>
     /// <remarks>Marshals to the UI thread for the reasons given at <see cref="ObserveTheme"/>.</remarks>
-    internal static void ObserveLanguage(ISettingsService settings, MainWindowViewModel viewModel)
+    internal static void ObserveLanguage(ISettingsService settings, LanguageSwitcher switcher, MainWindowViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(viewModel);
 
         settings.Changed += (_, e) => Dispatcher.UIThread.Post(() =>
         {
-            if (e.Settings.Language != Localizer.Current)
+            if (ApplyLanguage(switcher, e.Settings.Language))
             {
-                ApplyLanguage(e.Settings.Language);
                 viewModel.ShowLanguage();
             }
         });
@@ -155,14 +183,18 @@ public partial class App : Application
     /// <summary>
     /// Puts the chosen language on everything built from now on. The caller is on the UI thread.
     /// </summary>
+    /// <param name="switcher">Changes the language.</param>
     /// <param name="language">What the user chose.</param>
-    internal static void ApplyLanguage(AppLanguage language)
+    /// <returns><see langword="true"/> when it was another one until now.</returns>
+    internal static bool ApplyLanguage(LanguageSwitcher switcher, AppLanguage language)
     {
-        Localizer.Current = language;
+        ArgumentNullException.ThrowIfNull(switcher);
+
+        bool changed = switcher.Use(language);
 
         if (Current is not { } application)
         {
-            return;
+            return changed;
         }
 
         foreach ((string key, string french) in ThemeTexts.French)
@@ -176,6 +208,8 @@ public partial class App : Application
                 application.Resources.Remove(key);
             }
         }
+
+        return changed;
     }
 
     /// <summary>
@@ -209,7 +243,7 @@ public partial class App : Application
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddEnigmaDesktopServices();
-        services.AddTasksCore();
+        services.AddTasksCore(AppPaths.Defaults());
         services.AddTasksApp();
     }
 
@@ -249,25 +283,34 @@ public partial class App : Application
         }
 
         _host = null;
-
-        // The process is tearing down and no message pump remains, so blocking here is correct —
-        // and a pending list that is never written is exactly what must not happen on the way
-        // out.
-        Flush(host).GetAwaiter().GetResult();
-        host.StopAsync().GetAwaiter().GetResult();
-        host.Dispose();
+        Shutdown(host);
     }
 
-    private static async Task Flush(IHost host)
+    /// <summary>
+    /// Writes what is still waiting, then ends the host. Returns once both are done.
+    /// </summary>
+    /// <param name="host">The host the application ran on.</param>
+    /// <remarks>
+    /// Blocking is right here, and only here: the process is tearing down, and a change that is never written
+    /// is exactly what must not happen on the way out. It is also safe only because the work runs on the
+    /// thread pool: this is the user interface's thread, and anything that had to come back to it would wait
+    /// for ever.
+    /// </remarks>
+    internal static void Shutdown(IHost host)
     {
-        if (host.Services.GetService<IActiveListService>() is { } lists)
-        {
-            await lists.FlushAsync();
-        }
+        ArgumentNullException.ThrowIfNull(host);
 
-        if (host.Services.GetService<IActiveCatalogService>() is { } catalogs)
+        using (host)
         {
-            await catalogs.FlushAsync();
+            Task.Run(async () =>
+            {
+                if (host.Services.GetService<Library>() is { } library)
+                {
+                    await library.FinishAsync();
+                }
+
+                await host.StopAsync();
+            }).GetAwaiter().GetResult();
         }
     }
 }

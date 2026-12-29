@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls;
+using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Settings;
@@ -59,7 +59,7 @@ public sealed class FrenchRenderTests : IDisposable
     /// </summary>
     public void Dispose()
     {
-        _avalonia.Run(() => App.ApplyLanguage(AppLanguage.English));
+        _avalonia.Run(() => App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.English));
         Directory.Delete(_installation, recursive: true);
     }
 
@@ -100,8 +100,7 @@ public sealed class FrenchRenderTests : IDisposable
             Assert.Contains("Aucune liste ouverte", Check(window));
             Go(services, ShellPage.Catalogs);
             Assert.Contains("Aucun catalogue", Check(window));
-            services.GetRequiredService<IPickSession>().StartNewList(ShellPage.Lists);
-            Settle();
+            Arrive(services, () => services.GetRequiredService<IPickSession>().StartNewList(ShellPage.Lists));
             Assert.Contains("Créez-en un dans «\u00A0Catalogues\u00A0», ou importez-y un fichier de liste.", Check(window));
         });
 
@@ -114,23 +113,26 @@ public sealed class FrenchRenderTests : IDisposable
 
                 Go(services, ShellPage.Lists);
                 Assert.Superset(new HashSet<string> { "Mes listes", "1 catégorie · 2 éléments", "Actions de la liste" }, Check(window));
-                services.GetRequiredService<ListsPageViewModel>().Cards[0].OpenCommand.Execute(null);
-                Settle();
+                Arrive(services, () => services.GetRequiredService<ListsPageViewModel>().Cards[0].OpenCommand.Execute(null));
                 Assert.Equal("Rome — Listes", window.Title);
                 Assert.Contains("Tout décocher", Check(window));
                 checklist.ToggleEditCommand.Execute(null);
-                Settle();
+                Dispatcher.UIThread.RunJobs();
                 Assert.Superset(new HashSet<string> { "Terminer les modifications", "Ajouter un élément…", "Supprimer l’élément" }, Check(window));
 
                 Go(services, ShellPage.Catalogs);
                 Assert.Superset(new HashSet<string> { "Mes catalogues", "Nouvelle liste…" }, Check(window));
                 services.GetRequiredService<CatalogsPageViewModel>().Cards[0].OpenCommand.Execute(null);
-                Settle();
+                Dispatcher.UIThread.RunJobs();
                 Assert.Contains("Retour aux catalogues", Check(window));
 
-                services.GetRequiredService<IPickSession>().StartNewList(ShellPage.Lists);
-                Settle();
-                Assert.Superset(new HashSet<string> { "Liste depuis un catalogue", "0 élément choisi", "Créer" }, Check(window));
+                Arrive(services, () => services.GetRequiredService<IPickSession>().StartNewList(ShellPage.Lists));
+                Assert.Superset(new HashSet<string> { "Nouvelle liste", "0 élément choisi", "Créer" }, Check(window));
+
+                // The count takes its room from the title.
+                services.GetRequiredService<PickItemsPageViewModel>().Categories[0].ToggleAllCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Superset(new HashSet<string> { "Nouvelle liste", "2 éléments choisis" }, Check(window));
             },
             Rome);
 
@@ -148,7 +150,7 @@ public sealed class FrenchRenderTests : IDisposable
             Assert.Superset(new HashSet<string> { "Thème", "Sombre", "Langue", "Français", "Sur cet ordinateur", "À propos", "Format des fichiers" }, Check(window));
 
             services.GetRequiredService<SettingsPageViewModel>().Database.UseRemote = true;
-            Settle();
+            Dispatcher.UIThread.RunJobs();
             Assert.Superset(new HashSet<string> { "Votre nom", "Tester la connexion", "Tout exporter…" }, Check(window));
         });
 
@@ -161,7 +163,7 @@ public sealed class FrenchRenderTests : IDisposable
             (services, window) =>
             {
                 ListsPageViewModel lists = services.GetRequiredService<ListsPageViewModel>();
-                CatalogCardViewModel catalog = services.GetRequiredService<CatalogsPageViewModel>().Cards[0];
+                CardViewModel catalog = services.GetRequiredService<CatalogsPageViewModel>().Cards[0];
                 (Func<Task> Ask, string Text)[] questions =
                 [
                     (() => lists.PasteListCommand.ExecuteAsync(null), "Coller une liste"),
@@ -174,10 +176,10 @@ public sealed class FrenchRenderTests : IDisposable
                 foreach ((Func<Task> ask, string text) in questions)
                 {
                     Task asked = ask();
-                    Settle();
+                    UiPump.Until(() => ShownTexts.In(window).Contains(text));
                     Assert.Superset(new HashSet<string> { text, "Annuler" }, Check(window));
                     _ = window.HostDialog.HideAsync();
-                    WaitFor(() => asked.IsCompleted);
+                    UiPump.Until(() => asked.IsCompleted);
                 }
             },
             Rome);
@@ -216,9 +218,10 @@ public sealed class FrenchRenderTests : IDisposable
                 void Choose(AppLanguage language)
                 {
                     ComboBox languages = Languages();
+                    Control? page = shell.Service.CurrentPage;
                     languages.SelectedItem = languages.Items.Cast<LanguageOption>().Single(option => option.Value == language);
-                    WaitFor(() => Localizer.Current == language);
-                    Settle();
+                    UiPump.Until(() => Localizer.Current == language && !ReferenceEquals(shell.Service.CurrentPage, page));
+                    Dispatcher.UIThread.RunJobs();
                     window.UpdateLayout();
                     Assert.NotSame(languages, Languages());
                     Assert.Equal(language, Assert.IsType<LanguageOption>(Languages().SelectedItem).Value);
@@ -239,7 +242,7 @@ public sealed class FrenchRenderTests : IDisposable
             Application application = Application.Current!;
             Dictionary<string, string> english = Read();
 
-            App.ApplyLanguage(AppLanguage.French);
+            App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.French);
             Assert.Equal(ThemeTexts.French, Read());
             Assert.Equal(["OK", "Type"], ThemeTexts.French.Where(text => english[text.Key] == text.Value).Select(text => text.Value));
 
@@ -253,7 +256,7 @@ public sealed class FrenchRenderTests : IDisposable
             menu.Hide();
             window.Close();
 
-            App.ApplyLanguage(AppLanguage.English);
+            App.ApplyLanguage(new LanguageSwitcher(), AppLanguage.English);
             Assert.Equal(english, Read());
 
             Dictionary<string, string> Read() => ThemeTexts.French.Keys.ToDictionary(
@@ -280,20 +283,22 @@ public sealed class FrenchRenderTests : IDisposable
             using ServiceProvider provider = services.BuildServiceProvider();
             ISettingsService settings = provider.GetRequiredService<ISettingsService>();
             Task saved = settings.UpdateAsync(current => current with { Language = language });
-            WaitFor(() => saved.IsCompleted);
-            App.ApplyLanguage(language);
+            UiPump.Until(() => saved.IsCompleted);
+            App.ApplyLanguage(new LanguageSwitcher(), language);
             MainWindowViewModel viewModel = provider.GetRequiredService<MainWindowViewModel>();
             MainWindow window = provider.GetRequiredService<MainWindow>();
             window.DataContext = viewModel;
-            App.ObserveLanguage(settings, viewModel);
+            App.ObserveLanguage(settings, new LanguageSwitcher(), viewModel);
             App.RegisterHosts(provider, window);
             (window.Width, window.Height) = (window.MinWidth, window.MinHeight);
             window.Show();
 
             Task ready = StartAsync();
-            WaitFor(() => ready.IsCompleted);
+            UiPump.Until(() => ready.IsCompleted);
             ready.GetAwaiter().GetResult();
-            Settle();
+            INavigationService navigation = provider.GetRequiredService<IShellNavigation>().Service;
+            UiPump.Until(() => navigation.CurrentPage is not null);
+            Dispatcher.UIThread.RunJobs();
             look(provider, window);
 
             window.Close();
@@ -316,31 +321,24 @@ public sealed class FrenchRenderTests : IDisposable
 
     private static void Go(IServiceProvider services, ShellPage page)
     {
-        services.GetRequiredService<IShellNavigation>().GoTo(page);
-        Settle();
+        IShellNavigation shell = services.GetRequiredService<IShellNavigation>();
+        shell.GoTo(page);
+        UiPump.Until(() => shell.Service.CurrentPage?.GetType() == shell.Service.SelectedItem?.PageType);
+        Dispatcher.UIThread.RunJobs();
     }
 
     /// <summary>
-    /// Lets a page that is on its way arrive: a navigation is not awaited by whoever starts it.
+    /// Does what leads to another page, and lets that page arrive: whoever starts a navigation does not await it.
     /// </summary>
-    private static void Settle()
+    /// <param name="services">The application.</param>
+    /// <param name="leave">What leads there.</param>
+    private static void Arrive(IServiceProvider services, Action leave)
     {
-        for (int turn = 0; turn < 20; turn++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(2);
-        }
-    }
-
-    private static void WaitFor(Func<bool> condition)
-    {
-        for (int attempt = 0; attempt < 1000 && !condition(); attempt++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(5);
-        }
-
-        Assert.True(condition(), "The application did not get there in time.");
+        INavigationService navigation = services.GetRequiredService<IShellNavigation>().Service;
+        Control? left = navigation.CurrentPage;
+        leave();
+        UiPump.Until(() => !ReferenceEquals(navigation.CurrentPage, left));
+        Dispatcher.UIThread.RunJobs();
     }
 
     /// <summary>

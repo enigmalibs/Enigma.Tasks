@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.Services;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
@@ -19,42 +20,20 @@ namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 public sealed class PickItemsPageViewModel : PageViewModelBase
 {
     private readonly IPickSession _session;
-    private readonly IActiveCatalogService _catalogs;
-    private readonly CatalogOperations _operations;
-    private readonly IListActions _actions;
-    private readonly IActiveListService _lists;
-    private readonly IListEditor _editor;
+    private readonly IKnownCatalogs _catalogs;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="session">What the visit starts from, and where it goes next.</param>
     /// <param name="catalogs">The catalogs to pick from.</param>
-    /// <param name="operations">The rules a list is built by.</param>
-    /// <param name="actions">Stores and opens the new list.</param>
-    /// <param name="lists">Opens the list the items go to.</param>
-    /// <param name="editor">Adds the items to it.</param>
-    public PickItemsPageViewModel(
-        IPickSession session,
-        IActiveCatalogService catalogs,
-        CatalogOperations operations,
-        IListActions actions,
-        IActiveListService lists,
-        IListEditor editor)
+    public PickItemsPageViewModel(IPickSession session, IKnownCatalogs catalogs)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(catalogs);
-        ArgumentNullException.ThrowIfNull(operations);
-        ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(lists);
-        ArgumentNullException.ThrowIfNull(editor);
 
         _session = session;
         _catalogs = catalogs;
-        _operations = operations;
-        _actions = actions;
-        _lists = lists;
-        _editor = editor;
 
         ConfirmCommand = new AsyncRelayCommand(ConfirmAsync, () => PickedCount > 0);
         CancelCommand = new RelayCommand(_session.Cancel);
@@ -113,8 +92,11 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
     /// <summary>Gets or sets the new list's name; blank falls back to the catalog's.</summary>
     public string Name { get; set => SetProperty(ref field, value); } = string.Empty;
 
-    /// <summary>Gets one card per category that holds items.</summary>
-    public ObservableCollection<PickCategoryViewModel> Categories { get; } = [];
+    /// <summary>
+    /// Gets one card per category that holds items. They are replaced as a whole: another catalog, or another
+    /// visit, starts with nothing picked, so there is no card to keep.
+    /// </summary>
+    public IReadOnlyList<PickCategoryViewModel> Categories { get; private set => SetProperty(ref field, value); } = [];
 
     /// <summary>Gets how many items are picked.</summary>
     public int PickedCount => Categories.Sum(card => card.PickedCount);
@@ -157,7 +139,7 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
 
     private void ShowItems()
     {
-        Categories.Clear();
+        List<PickCategoryViewModel> cards = [];
 
         if (HasCatalog && Catalog is { } catalog)
         {
@@ -167,14 +149,15 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
 
             foreach (TaskCategory category in catalog.List.Categories.Where(category => category.Items.Count > 0))
             {
-                Categories.Add(new PickCategoryViewModel(category, this, present));
+                cards.Add(new PickCategoryViewModel(category, this, present));
             }
         }
 
+        Categories = cards;
         OnPickChanged();
     }
 
-    private async Task ConfirmAsync()
+    private async Task ConfirmAsync(CancellationToken cancellationToken)
     {
         if (Catalog is not { } catalog)
         {
@@ -184,20 +167,6 @@ public sealed class PickItemsPageViewModel : PageViewModelBase
         HashSet<string> picked =
             [.. Categories.SelectMany(card => card.Items).Where(row => row.IsPicked).Select(row => row.Item.Id)];
 
-        if (_session.Target is { } target)
-        {
-            // The editor works on the open list, and a file dropped on the window may have opened another.
-            if (!ReferenceEquals(_lists.Current, target))
-            {
-                await _lists.OpenAsync(target);
-            }
-
-            _editor.AddFromCatalog(catalog.List, picked);
-            _session.Finish();
-        }
-        else if (await _actions.AddAsync(_operations.CreateFromCatalog(catalog.List, picked, Name)) is not null)
-        {
-            _session.Finish();
-        }
+        await _session.ConfirmAsync(catalog, picked, Name, cancellationToken);
     }
 }

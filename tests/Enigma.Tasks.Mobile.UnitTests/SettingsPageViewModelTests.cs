@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Enigma.Tasks.Core.Localization;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
@@ -135,17 +136,76 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void AChoiceThatCannotBeSaved_AppliesAllTheSame_AndSaysSo()
+    {
+        using TempApp app = new(services =>
+        {
+            RecordingNavigation.Register(services);
+            services.AddSingleton<INotificationService, RecordingNotifications>();
+        });
+
+        fixture.RunAsync(async () =>
+        {
+            app.BreakSettings();
+            RecordingNotifications notifications = (RecordingNotifications)app.Get<INotificationService>();
+            SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+            List<string?> changed = [];
+            page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            page.IsDarkTheme = true;
+            Assert.StartsWith("The preferences could not be saved (", await notifications.WaitForAsync(1), StringComparison.Ordinal);
+            Assert.True(page.IsDarkTheme);
+            Assert.Contains(nameof(page.IsDarkTheme), changed);
+
+            page.IsSystemTheme = true;
+            await notifications.WaitForAsync(2);
+            Assert.True(page.IsSystemTheme);
+
+            page.IsFrench = true;
+            await notifications.WaitForAsync(3);
+            Assert.True(page.IsFrench);
+            Assert.Contains(nameof(page.IsFrench), changed);
+            Assert.Equal(3, app.Log.Entries.Count(entry => entry.Exception is SettingsNotSavedException));
+        });
+    }
+
+    [Fact]
+    public void ASwitchThatFailsUnexpectedly_IsReportedAndLogged()
+    {
+        using TempApp app = new(services =>
+        {
+            RecordingNavigation.Register(services);
+            services.AddSingleton<INotificationService, RecordingNotifications>();
+        });
+
+        fixture.RunAsync(async () =>
+        {
+            InvalidOperationException bug = new("Object _x is null.");
+            app.RemoteRepository.Bug = bug;
+            SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
+
+            page.Database.UseRemote = true;
+
+            Assert.Equal(
+                "Something went wrong. The last thing you did may not be complete.",
+                await ((RecordingNotifications)app.Get<INotificationService>()).WaitForAsync(1));
+            Assert.Same(bug, Assert.Single(app.Log.Entries).Exception);
+            Assert.False(page.Database.IsSwitching);
+        });
+    }
+
+    [Fact]
     public async Task ChoosingTheRemoteDatabase_WithoutAConnection_EmptiesTheListsAndSaysNothing()
     {
         using TempApp app = await StartAsync();
         app.RemoteRepository.Failure = "The remote database is not set up.";
         SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
-        Assert.False(page.UseRemote);
+        Assert.False(page.Database.UseRemote);
 
-        page.UseRemote = true;
-        await page.LastSwitch;
+        page.Database.UseRemote = true;
+        await page.Database.LastSwitch;
 
-        Assert.False(page.IsSwitching);
+        Assert.False(page.Database.IsSwitching);
         Assert.Equal(DatabaseKind.Remote, app.Get<ISettingsService>().Current.Database);
         Assert.Empty(app.Get<IActiveListService>().Entries);
         Assert.Empty(Shown(app));
@@ -159,13 +219,13 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
         app.RemoteRepository.Failure = "The server could not be reached.";
         SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
 
-        page.UseRemote = true;
-        await page.LastSwitch;
-        Assert.True(page.UseRemote);
+        page.Database.UseRemote = true;
+        await page.Database.LastSwitch;
+        Assert.True(page.Database.UseRemote);
         Assert.Equal(["The server could not be reached."], Shown(app));
 
-        page.UseRemote = false;
-        await page.LastSwitch;
+        page.Database.UseRemote = false;
+        await page.Database.LastSwitch;
         Assert.Equal(["Here"], app.Get<IActiveListService>().Entries.Select(entry => entry.List.Name));
         Assert.Single(Shown(app));
     }
@@ -178,12 +238,12 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
         app.RemoteRepository.ReadGate = answer.Task;
         SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
 
-        page.UseRemote = true;
-        Assert.True(page.IsSwitching);
+        page.Database.UseRemote = true;
+        Assert.True(page.Database.IsSwitching);
         answer.SetResult();
-        await page.LastSwitch;
+        await page.Database.LastSwitch;
 
-        Assert.False(page.IsSwitching);
+        Assert.False(page.Database.IsSwitching);
         Assert.Equal(["There"], app.Get<IActiveListService>().Entries.Select(entry => entry.List.Name));
     }
 
@@ -195,8 +255,8 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
 
         SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
 
-        Assert.True(page.UseRemote);
-        Assert.True(page.LastSwitch.IsCompletedSuccessfully);
+        Assert.True(page.Database.UseRemote);
+        Assert.True(page.Database.LastSwitch.IsCompletedSuccessfully);
     }
 
     /// <summary>
@@ -218,7 +278,7 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
     {
         using TempApp app = new(RecordingNavigation.Register);
 
-        await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
+        await app.Get<SettingsPageViewModel>().Database.RemoteDatabaseCommand.ExecuteAsync(null);
 
         Assert.Equal([ShellPage.RemoteDatabase], ((RecordingNavigation)app.Get<INavigationService>()).Pushed);
     }
@@ -232,16 +292,16 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
         {
             SettingsPageViewModel page = app.Get<SettingsPageViewModel>();
             List<string?> changed = [];
-            page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-            Assert.Equal("Not set up yet.", page.RemoteSummary);
+            page.Database.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            Assert.Equal("Not set up yet.", page.Database.RemoteSummary);
 
             await app.Get<IRemoteDatabaseService>().SaveAsync(
                 new RemoteDatabaseSettings { Host = "h", Database = "d", Username = "u" },
                 "secret");
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal("u@h/d", page.RemoteSummary);
-            Assert.Contains(nameof(SettingsPageViewModel.RemoteSummary), changed);
+            Assert.Equal("u@h/d", page.Database.RemoteSummary);
+            Assert.Contains(nameof(DatabaseViewModel.RemoteSummary), changed);
         });
     }
 
@@ -250,7 +310,7 @@ public sealed class SettingsPageViewModelTests(HeadlessAvaloniaFixture fixture)
     {
         using TempApp app = new(RecordingNavigation.Register);
 
-        await app.Get<INavigationService>().PushAsync(ShellPage.Settings);
+        await app.Get<INavigationService>().PushAsync(ShellPage.Settings, TestContext.Current.CancellationToken);
 
         Assert.Equal([ShellPage.Settings], ((RecordingNavigation)app.Get<INavigationService>()).Pushed);
     }

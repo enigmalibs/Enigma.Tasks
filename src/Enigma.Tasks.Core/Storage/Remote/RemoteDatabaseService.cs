@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Core.Storage.Remote;
 
@@ -20,6 +22,7 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
     private readonly ISettingsService _settings;
     private readonly ISecretStore _secrets;
     private readonly IRemoteConnectionTester _tester;
+    private readonly ILogger<RemoteDatabaseService> _logger;
     private readonly Lock _gate = new();
     private ServerPassword? _session;
 
@@ -29,13 +32,20 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
     /// <param name="settings">Where the connection is kept.</param>
     /// <param name="secrets">Where its password is kept.</param>
     /// <param name="tester">What tries a connection out.</param>
-    public RemoteDatabaseService(ISettingsService settings, ISecretStore secrets, IRemoteConnectionTester tester)
+    /// <param name="logger">Keeps what a message does not say.</param>
+    public RemoteDatabaseService(
+        ISettingsService settings,
+        ISecretStore secrets,
+        IRemoteConnectionTester tester,
+        ILogger<RemoteDatabaseService> logger)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(secrets);
         ArgumentNullException.ThrowIfNull(tester);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _settings = settings;
+        _logger = logger;
         _secrets = secrets;
         _tester = tester;
     }
@@ -121,8 +131,10 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
         {
             await _secrets.DeleteAsync(PasswordSecretName, cancellationToken).ConfigureAwait(false);
         }
-        catch (SecretStoreException) when (Current is not { PasswordSaved: true })
+        catch (SecretStoreException exception) when (Current is not { PasswordSaved: true })
         {
+            _logger.LogInformation(exception, "There was no password to delete, and nowhere to delete it from");
+
             // No password was kept, often because of the very same problem, such as a keyring that is not
             // installed: that must not make the connection impossible to remove.
         }
@@ -194,8 +206,10 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
             return ServerPassword.Parse(
                 await _secrets.ReadAsync(PasswordSecretName, cancellationToken).ConfigureAwait(false));
         }
-        catch (SecretStoreException)
+        catch (SecretStoreException exception)
         {
+            _logger.LogFailure(exception, "Reading the kept password");
+
             // Same outcome as a secret that is gone: the user has to enter it.
             return null;
         }
@@ -220,6 +234,8 @@ public sealed class RemoteDatabaseService : IRemoteDatabaseService
         }
         catch (SecretStoreException exception)
         {
+            _logger.LogFailure(exception, "Keeping the password");
+
             return CoreText.PasswordNotSaved(exception.Message);
         }
     }

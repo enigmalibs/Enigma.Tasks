@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Mobile.Navigation;
@@ -108,9 +109,9 @@ public sealed class NewListFromCatalogTests
         Assert.Equal("Trip", picker.Name);
         Assert.Equal("Create", picker.ConfirmText);
         Assert.Equal(["Papers", "Clothes"], picker.Categories.Select(card => card.Name));
-        Assert.All(picker.Categories.SelectMany(card => card.Items), row => Assert.False(row.IsSelected));
+        Assert.All(picker.Categories.SelectMany(card => card.Items), row => Assert.False(row.IsSelected), throwIfEmpty: true);
         Assert.Equal(["0 / 2", "0 / 3"], picker.Categories.Select(card => card.CountText));
-        Assert.All(picker.Categories, card => Assert.False(card.AllSelected));
+        Assert.All(picker.Categories, card => Assert.False(card.AllSelected), throwIfEmpty: true);
         Assert.Equal(0, picker.SelectedCount);
         Assert.False(picker.ConfirmCommand.CanExecute(null));
     }
@@ -157,7 +158,7 @@ public sealed class NewListFromCatalogTests
         clothes.Items[0].IsSelected = true;
         clothes.ToggleAllCommand.Execute(null);
         Assert.True(clothes.AllSelected);
-        Assert.All(clothes.Items, row => Assert.True(row.IsSelected));
+        Assert.All(clothes.Items, row => Assert.True(row.IsSelected), throwIfEmpty: true);
         Assert.Equal("0 / 2", picker.Categories[0].CountText);
     }
 

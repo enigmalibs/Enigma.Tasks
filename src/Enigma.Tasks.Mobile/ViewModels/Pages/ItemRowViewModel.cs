@@ -1,10 +1,11 @@
 using System;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Mobile.Resources;
 
 namespace Enigma.Tasks.Mobile.ViewModels.Pages;
 
@@ -88,7 +89,7 @@ public sealed class ItemRowViewModel : ObservableObject
     /// <summary>
     /// Gets the accessible name of the row's menu button.
     /// </summary>
-    public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.ItemActionsFor, Text);
+    public string ActionsLabel => string.Format(CultureInfo.CurrentCulture, Strings.ActionsFor, Text);
 
     /// <summary>
     /// Gets the accessible name of the row's trash button.
@@ -134,9 +135,14 @@ public sealed class ItemRowViewModel : ObservableObject
         }
     }
 
-    private async Task OnRenameAsync()
+    private async Task OnRenameAsync(CancellationToken cancellationToken)
     {
-        string? text = await Card.Page.Dialogs.PromptAsync(Strings.RenameItemTitle, Text, Strings.Rename, Strings.ItemPlaceholder);
+        string? text = await Card.Page.Dialogs.PromptAsync(
+            Strings.RenameItemTitle,
+            Text,
+            Strings.Rename,
+            Strings.ItemPlaceholder,
+            cancellationToken);
 
         if (text is not null)
         {

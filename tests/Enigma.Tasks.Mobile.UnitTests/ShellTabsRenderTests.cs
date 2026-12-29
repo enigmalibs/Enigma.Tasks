@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -9,7 +8,10 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -17,6 +19,7 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -54,7 +57,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
                 Assert.Equal(height, bounds.Bottom);
                 TextBlock name = tab.GetVisualDescendants().OfType<TextBlock>().Single(text => Equals(text.Text, tab.Header));
                 Assert.True(name.Bounds.Width >= name.DesiredSize.Width, $"{tab.Header} is cut off.");
-            });
+            }, throwIfEmpty: true);
 
             window.Close();
         });
@@ -98,7 +101,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
         {
             App.ApplyTheme(theme);
             (Window window, ShellView shell) = await ShowAsync(app);
-            Border bar = shell.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_TabStrip");
+            Border bar = Assert.IsType<Border>(shell.Tabs.TabStrip);
             TabItem[] tabs = Tabs(window);
 
             Assert.Equal(ColourOf("EnigmaSurfaceBrush"), ColourOf(bar.Background));
@@ -120,6 +123,24 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     }
 
     /// <summary>
+    /// The names are those of Avalonia's templates: with another one, the pages would make no room for the bar.
+    /// </summary>
+    [Fact]
+    public void TheBar_IsFoundInTheTemplates()
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            (Window window, ShellView shell) = await ShowAsync(app);
+
+            Assert.InRange(Assert.IsType<Border>(shell.Tabs.TabStrip).Bounds.Height, 64, 80);
+
+            window.Close();
+        });
+    }
+
+    /// <summary>
     /// A look at the settings in the middle of a list does not cost the way back to it.
     /// </summary>
     [Fact]
@@ -137,10 +158,10 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.IsType<SettingsPage>(Shown(shell));
 
             Tap(window, ShellTab.Catalogs);
-            Assert.IsType<CatalogsPage>(Shown(shell));
+            Assert.IsType<CatalogsPageViewModel>(Assert.IsType<OverviewPage>(Shown(shell)).DataContext);
 
             Tap(window, ShellTab.Lists);
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(Shown(shell));
+            ListPage checklist = Assert.IsType<ListPage>(Shown(shell));
             Assert.Equal("Liste Judith", checklist.Header);
             Assert.True(checklist.IsEffectivelyVisible);
 
@@ -160,9 +181,9 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
 
             Tap(window, ShellTab.Lists);
-            await SettleAsync(window, shell);
+            Settle(window, shell);
 
-            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ListsPageViewModel>(shell);
 
             window.Close();
         });
@@ -189,11 +210,11 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             // The first tap only shows the tab, where it was left.
             Tap(window, tab);
-            await SettleAsync(window, shell);
+            Settle(window, shell);
             Assert.Equal((tab, 2), (shell.Tabs.SelectedTab, shell.Stack.StackDepth));
 
             Tap(window, tab);
-            await SettleAsync(window, shell);
+            Settle(window, shell);
             Assert.Equal((tab, 1), (shell.Tabs.SelectedTab, shell.Stack.StackDepth));
             Assert.True(Shown(shell).IsEffectivelyVisible);
             Assert.Equal(2, shell.Tabs.StackOf(other).StackDepth);
@@ -213,18 +234,18 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<INavigationService>().PushAsync(ShellPage.RemoteDatabase);
             Task<string?> prompt = app.Get<IDialogService>().PromptAsync("New list", null, "Create");
 
-            Assert.True(await BackAsync(window, shell));
+            Assert.True(Back(window, shell));
             Assert.Null(await prompt);
             Assert.IsType<RemoteDatabasePage>(Shown(shell));
 
-            Assert.True(await BackAsync(window, shell));
+            Assert.True(Back(window, shell));
             Assert.IsType<SettingsPage>(Shown(shell));
 
-            Assert.True(await BackAsync(window, shell));
-            Assert.IsType<ListsPage>(Shown(shell));
+            Assert.True(Back(window, shell));
+            Assert.IsType<ListsPageViewModel>(Assert.IsType<OverviewPage>(Shown(shell)).DataContext);
 
             // Not handled: Android closes the application.
-            Assert.False(await BackAsync(window, shell));
+            Assert.False(Back(window, shell));
 
             window.Close();
         });
@@ -255,9 +276,9 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             Assert.IsType<SettingsPage>(Shown(shell));
             Tap(window, ShellTab.Lists);
-            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ListsPageViewModel>(shell);
             Tap(window, ShellTab.Catalogs);
-            Assert.True(Assert.IsType<CatalogsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<CatalogsPageViewModel>(shell);
 
             window.Close();
         });
@@ -282,7 +303,7 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             await navigation.GoBackAsync(ShellTab.Settings);
 
-            Assert.IsType<ChecklistPage>(Shown(shell));
+            Assert.IsType<ChecklistPageViewModel>(Assert.IsType<ListPage>(Shown(shell)).DataContext);
             Tap(window, ShellTab.Settings);
             Assert.True(Assert.IsType<SettingsPage>(Shown(shell)).IsEffectivelyVisible);
 
@@ -312,9 +333,40 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
             Assert.False(lists.IsNavigating);
             Tap(window, ShellTab.Lists);
-            Assert.True(Assert.IsType<ChecklistPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ChecklistPageViewModel>(shell);
             await app.Get<INavigationService>().GoBackAsync(ShellTab.Lists);
-            Assert.True(Assert.IsType<ListsPage>(Shown(shell)).IsEffectivelyVisible);
+            AssertShown<ListsPageViewModel>(shell);
+
+            window.Close();
+        });
+    }
+
+    /// <summary>
+    /// The server is still answering when another page, or another tab, is shown.
+    /// </summary>
+    [Theory]
+    [InlineData(ShellPage.Checklist)]
+    [InlineData(ShellPage.Settings)]
+    public void LeavingThePage_StopsARefresh_ThatChangesNothingAndSaysNothing(ShellPage next)
+    {
+        using TempApp app = new();
+
+        fixture.RunAsync(async () =>
+        {
+            await app.Server.InsertAsync("there", ListKind.List, new TaskList("There"));
+            await app.Get<IDatabaseSwitcher>().UseAsync(DatabaseKind.Remote);
+            (Window window, ShellView _) = await ShowAsync(app);
+            await app.Server.InsertAsync("later", ListKind.List, new TaskList("Later"));
+            app.RemoteRepository.ReadGate = new TaskCompletionSource().Task;
+
+            Task refresh = app.Get<ListsPageViewModel>().RefreshCommand.ExecuteAsync(null);
+            Assert.False(refresh.IsCompleted);
+            await app.Get<INavigationService>().PushAsync(next);
+            await refresh;
+
+            Assert.Equal("There", Assert.Single(app.Get<ListsPageViewModel>().Cards).Name);
+            Assert.Empty(app.Get<NotificationService>().Message);
+            Assert.Empty(app.Log.Entries);
 
             window.Close();
         });
@@ -352,6 +404,14 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
 
     private static TabItem[] Tabs(Window window) => [.. window.GetVisualDescendants().OfType<TabItem>()];
 
+    private static void AssertShown<TViewModel>(ShellView shell)
+    {
+        Page page = Shown(shell);
+
+        Assert.IsType<TViewModel>(page.DataContext);
+        Assert.True(page.IsEffectivelyVisible);
+    }
+
     private static Page Shown(ShellView shell) => shell.Stack.NavigationStack[^1];
 
     private static void Tap(Window window, ShellTab tab)
@@ -368,11 +428,11 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     /// Presses Android's back button, and waits for the page it closes to have slid out.
     /// </summary>
     /// <returns>Whether the application did something with it.</returns>
-    private static async Task<bool> BackAsync(Window window, ShellView shell)
+    private static bool Back(Window window, ShellView shell)
     {
         RoutedEventArgs pressed = new(TopLevel.BackRequestedEvent);
         window.RaiseEvent(pressed);
-        await SettleAsync(window, shell);
+        Settle(window, shell);
 
         return pressed.Handled;
     }
@@ -380,13 +440,9 @@ public sealed class ShellTabsRenderTests(HeadlessAvaloniaFixture fixture)
     /// <summary>
     /// Waits for the page sliding in or out to have arrived.
     /// </summary>
-    private static async Task SettleAsync(Window window, ShellView shell)
+    private static void Settle(Window window, ShellView shell)
     {
-        while (shell.Stack.IsNavigating)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(5));
-        }
-
+        UiPump.Until(() => !shell.Stack.IsNavigating);
         window.UpdateLayout();
     }
 

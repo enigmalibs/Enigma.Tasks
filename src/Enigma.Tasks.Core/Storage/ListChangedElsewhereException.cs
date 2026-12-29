@@ -1,10 +1,10 @@
 namespace Enigma.Tasks.Core.Storage;
 
 /// <summary>
-/// A save was refused because the list is not the one that was read any more.
+/// The list that was saved is not the one that was read any more: the save was refused, or merged with what is there.
 /// </summary>
 /// <remarks>
-/// Trying again would be refused again: the list has to be read again first.
+/// Trying again would end the same way: the list has to be read again first.
 /// </remarks>
 public sealed class ListChangedElsewhereException : ListStorageException
 {

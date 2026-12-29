@@ -147,7 +147,7 @@ public sealed class BackupServiceTests : IDisposable
             _workspace.Json);
         repository.Failure = "The server went away.";
 
-        ListStorageException failure = await Assert.ThrowsAsync<ListStorageException>(() => service.ImportAsync(file, Token));
+        ListStorageException failure = await Assert.ThrowsAnyAsync<ListStorageException>(() => service.ImportAsync(file, Token));
 
         Assert.Equal("The server went away.", failure.Message);
         Assert.Equal(2, (await database.Repository.GetAllAsync(ListKind.List, Token)).Count);

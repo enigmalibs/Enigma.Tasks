@@ -1,6 +1,7 @@
 using System.Linq;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -42,7 +43,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             window.UpdateLayout();
             SettingsPage settings = Assert.IsType<SettingsPage>(Top(shell));
             Button open = settings.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Set up"));
-            Assert.Same(app.Get<SettingsPageViewModel>().RemoteDatabaseCommand, open.Command);
+            Assert.Same(app.Get<SettingsPageViewModel>().Database.RemoteDatabaseCommand, open.Command);
             ToggleSwitch toggle = Assert.Single(settings.GetVisualDescendants().OfType<ToggleSwitch>());
             TextBlock hint = settings.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Strings.DatabaseLocalHint);
             Assert.Equal("Use a remote database", AutomationProperties.GetName(toggle));
@@ -51,12 +52,12 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal((false, true, false), (toggle.IsChecked, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
 
             toggle.IsChecked = true;
-            await app.Get<SettingsPageViewModel>().LastSwitch;
+            await app.Get<SettingsPageViewModel>().Database.LastSwitch;
             window.UpdateLayout();
-            Assert.Equal((true, false, true), (app.Get<SettingsPageViewModel>().UseRemote, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
+            Assert.Equal((true, false, true), (app.Get<SettingsPageViewModel>().Database.UseRemote, hint.IsEffectivelyVisible, open.IsEffectivelyVisible));
             Assert.True(toggle.IsEffectivelyEnabled);
 
-            await app.Get<SettingsPageViewModel>().RemoteDatabaseCommand.ExecuteAsync(null);
+            await app.Get<SettingsPageViewModel>().Database.RemoteDatabaseCommand.ExecuteAsync(null);
             window.UpdateLayout();
             RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
 
@@ -65,11 +66,11 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             TextBox[] boxes = [.. page.GetVisualDescendants().OfType<TextBox>()];
             Assert.Equal(["Your name", "Connection string", "Password"], boxes.Select(AutomationProperties.GetName));
             Assert.Equal([false, false, true], boxes.Select(box => box.PasswordChar != default));
-            Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48));
+            Assert.All(boxes, box => Assert.True(box.Bounds.Height >= 48), throwIfEmpty: true);
 
             Button[] buttons = [.. page.GetVisualDescendants().OfType<Button>().Where(button => button.Command is not null)];
             Assert.Equal(["Test connection", "Save", "Remove"], buttons.Select(AutomationProperties.GetName));
-            Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48));
+            Assert.All(buttons, button => Assert.True(button.Bounds.Height >= 48), throwIfEmpty: true);
             Assert.False(buttons[2].IsEffectivelyEnabled);
 
             // The box shows what the paste became, long enough to need several lines on a phone.
@@ -81,7 +82,9 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(
                 ["", "Host=a-long-host-name.example.org;Port=6543;Database=d;Username=u;Password=%password%", "hunter2"],
                 boxes.Select(box => box.Text ?? ""));
-            Assert.True(boxes[1].Bounds.Height > 48);
+            TextPresenter shown = Assert.Single(boxes[1].GetVisualDescendants().OfType<TextPresenter>());
+            Assert.True(shown.TextLayout.TextLines.Count > 1);
+            Assert.True(shown.Bounds.Height >= shown.TextLayout.Height);
             Assert.True(boxes[1].Bounds.Right <= 400);
 
             window.Close();
@@ -116,7 +119,7 @@ public sealed class RemoteDatabaseRenderTests(HeadlessAvaloniaFixture fixture)
             await navigation.PushAsync(ShellPage.RemoteDatabase);
             window.UpdateLayout();
             RemoteDatabasePage page = Assert.IsType<RemoteDatabasePage>(Top(shell));
-            Assert.All(page.GetVisualDescendants().OfType<TextBox>(), box => Assert.Equal("", box.Text ?? ""));
+            Assert.All(page.GetVisualDescendants().OfType<TextBox>(), box => Assert.Equal("", box.Text ?? ""), throwIfEmpty: true);
 
             window.Close();
         });

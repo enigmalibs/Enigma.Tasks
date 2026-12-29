@@ -17,12 +17,12 @@ public static partial class Localizer
     private static volatile AppLanguage _current = AppLanguage.English;
 
     /// <summary>
-    /// Gets or sets the language texts are read in.
+    /// Gets the language texts are read in, which <see cref="LanguageSwitcher"/> changes.
     /// </summary>
     public static AppLanguage Current
     {
         get => _current;
-        set => _current = value;
+        internal set => _current = value;
     }
 
     /// <summary>

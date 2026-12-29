@@ -83,14 +83,14 @@
   <!-- A card that follows the finger, over the others, and the line where it would land. -->
   <Style Selector="ContentPresenter.dragged > Border.card">
     <Setter Property="BorderBrush" Value="{DynamicResource EnigmaAccentBrush}" />
-    <Setter Property="BoxShadow" Value="0 4 16 0 #40000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource RaisedShadow}" />
   </Style>
 
   <!-- A row has no background of its own: over other rows, it needs one. -->
   <Style Selector="Border.card ContentPresenter.dragged">
     <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="BoxShadow" Value="0 2 12 0 #40000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource RaisedRowShadow}" />
   </Style>
 
   <!-- An ItemsControl cuts off what leaves it, and a card is dragged past the last one. -->
@@ -133,7 +133,7 @@
   <!-- The button that performs the dialog's or the page's whole purpose. -->
   <Style Selector="Button.accent">
     <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="20" />
     <Setter Property="Padding" Value="20,10" />
@@ -144,7 +144,7 @@
 
   <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     <Setter Property="CornerRadius" Value="20" />
   </Style>
 
@@ -343,7 +343,21 @@
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="16,4,4,4" />
     <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />
-    <Setter Property="BoxShadow" Value="0 4 16 0 #40000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource RaisedShadow}" />
+  </Style>
+
+  <!-- What a page says above its lists while the remote database gives no answer. -->
+  <Style Selector="Border.offline">
+    <Setter Property="Background" Value="{DynamicResource EnigmaWarningBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EnigmaWarningBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,0,4,0" />
+    <Setter Property="MinHeight" Value="{StaticResource TouchTargetSize}" />
+  </Style>
+
+  <!-- The accent is hard to read on that background, in the dark above all. -->
+  <Style Selector="Border.offline Button.flat">
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
   </Style>
 
   <!-- A modal dialog's card, over the overlay scrim. -->
@@ -353,7 +367,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="20" />
     <Setter Property="Padding" Value="24,20,16,12" />
-    <Setter Property="BoxShadow" Value="0 8 32 0 #60000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource DialogShadow}" />
   </Style>
 
   <!-- The empty state every page falls back to. -->

@@ -120,7 +120,7 @@ public sealed class SqlListRepositoryTests : IDisposable
         // Two items with one identifier: the second one is refused, half-way through the save.
         list.Categories[1].Items.Add(new TaskItem(list.Categories[0].Items[0].Id, "Again"));
 
-        await Assert.ThrowsAsync<ListStorageException>(() => _database.Repository.UpdateAsync("one", list, version: 1, Token));
+        await Assert.ThrowsAsync<ListRefusedException>(() => _database.Repository.UpdateAsync("one", list, version: 1, Token));
 
         StoredList stored = Assert.Single(await _database.Repository.GetAllAsync(ListKind.List, Token));
         Assert.Equal(before, ListJsonSerializer.Serialize(stored.List));
@@ -137,7 +137,7 @@ public sealed class SqlListRepositoryTests : IDisposable
 
         IReadOnlyList<StoredList> all = await _database.Repository.GetAllAsync(ListKind.List, Token);
         Assert.Equal(20, all.Count);
-        Assert.All(all, stored => Assert.Equal(2, stored.List.Categories.Count));
+        Assert.All(all, stored => Assert.Equal(2, stored.List.Categories.Count), throwIfEmpty: true);
     }
 
     [Fact]
@@ -381,6 +381,20 @@ public sealed class SqlListRepositoryTests : IDisposable
 
         Assert.Contains("newer version", refusal.Message, StringComparison.Ordinal);
         Assert.Equal(before, await File.ReadAllBytesAsync(_database.File, Token));
+    }
+
+    /// <summary>
+    /// SQLite's own words are English, and for a developer.
+    /// </summary>
+    [Fact]
+    public async Task ADatabaseThatCannotBeOpened_IsExplained()
+    {
+        Directory.CreateDirectory(_database.File);
+
+        ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
+            () => _database.Repository.GetAllAsync(ListKind.List, Token));
+
+        Assert.Equal($"The database \"{_database.File}\" could not be used: The file could not be read or written.", refusal.Message);
     }
 
     [Fact]

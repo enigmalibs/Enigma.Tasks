@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using System.Threading.Tasks;
+using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -8,7 +8,10 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Enigma.Tasks.Core.DependencyInjection;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Localization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.DependencyInjection;
 using Enigma.Tasks.Mobile.Navigation;
@@ -18,6 +21,7 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Tasks.Mobile;
 
@@ -42,17 +46,7 @@ public partial class App : Application
 {
     private IHost? _host;
     private string? _settingsWarning;
-
-    /// <summary>
-    /// Gets or sets what the platform's head adds to the container, after the application's own
-    /// registrations so that its win. Set before Avalonia starts.
-    /// </summary>
-    /// <remarks>
-    /// Static because Avalonia constructs this class itself: there is no constructor to hand anything to,
-    /// and a value set before the builder runs cannot arrive too late. It is only a hand-over;
-    /// <see cref="BuildHost"/> reads it once and passes it on as a parameter.
-    /// </remarks>
-    public static Action<IServiceCollection>? PlatformServices { get; set; }
+    private CancellationTokenSource? _reading;
 
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -84,15 +78,28 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Adds what only the platform has, after the application's own registrations so that its win.
+    /// </summary>
+    /// <param name="services">The collection to register into.</param>
+    /// <remarks>
+    /// Avalonia constructs this class itself, so there is no constructor to hand anything to: a platform's head
+    /// starts a class of its own, derived from this one.
+    /// </remarks>
+    protected virtual void AddPlatformServices(IServiceCollection services)
+    {
+    }
+
+    /// <summary>
     /// Builds the application host. Exposed so the tests can assert the container resolves
     /// everything the shell needs.
     /// </summary>
     /// <returns>The built, unstarted host.</returns>
-    internal static IHost BuildHost()
+    internal IHost BuildHost()
     {
         HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
 
-        ConfigureServices(builder.Services, PlatformServices);
+        ConfigureServices(builder.Services);
+        AddPlatformServices(builder.Services);
 
         return builder.Build();
     }
@@ -101,14 +108,13 @@ public partial class App : Application
     /// Registers everything the application needs.
     /// </summary>
     /// <param name="services">The collection to register into.</param>
-    /// <param name="platform">What the platform's head adds, last so that its registrations win.</param>
-    internal static void ConfigureServices(IServiceCollection services, Action<IServiceCollection>? platform = null)
+    internal static void ConfigureServices(IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddTasksCore();
+        // A phone follows its own light and dark setting until told otherwise.
+        services.AddTasksCore(AppPaths.Defaults(), new AppSettings { Theme = ThemePreference.System });
         services.AddTasksMobile();
-        platform?.Invoke(services);
     }
 
     /// <summary>
@@ -148,7 +154,7 @@ public partial class App : Application
 
         // Reading the database is I/O, so it starts once there is a shell to report a problem in. It is
         // a no-op for every shell after the first.
-        _ = viewModel.InitializeAsync(settingsWarning);
+        services.GetRequiredService<BackgroundTasks>().Watch(viewModel.InitializeAsync(settingsWarning));
 
         return shell;
 
@@ -158,7 +164,7 @@ public partial class App : Application
             if (e.Settings.Language != language)
             {
                 language = e.Settings.Language;
-                ApplyLanguage(language);
+                ApplyLanguage(services.GetRequiredService<LanguageSwitcher>(), language);
                 shell.NavigationHost.Page = CreatePagesAgain(shell, navigation);
             }
         });
@@ -167,10 +173,13 @@ public partial class App : Application
     /// <summary>
     /// Puts the chosen language on everything built from now on. The caller is on the UI thread.
     /// </summary>
+    /// <param name="switcher">Changes the language.</param>
     /// <param name="language">What the user chose.</param>
-    internal static void ApplyLanguage(AppLanguage language)
+    internal static void ApplyLanguage(LanguageSwitcher switcher, AppLanguage language)
     {
-        Localizer.Current = language;
+        ArgumentNullException.ThrowIfNull(switcher);
+
+        switcher.Use(language);
 
         if (Current is { } application)
         {
@@ -179,6 +188,26 @@ public partial class App : Application
             application.Resources["StringTextFlyoutCopyText"] = Strings.CopyText;
             application.Resources["StringTextFlyoutPasteText"] = Strings.PasteText;
         }
+    }
+
+    /// <summary>
+    /// Says what to do with an exception that nothing caught on the UI thread: log it, say so, and go on.
+    /// </summary>
+    /// <param name="lastResort">Logs it and tells the user.</param>
+    /// <returns>The handler, for the dispatcher.</returns>
+    /// <remarks>
+    /// Going on is the lesser evil. What is on screen is still there, and what was changed is saved from memory a
+    /// moment later: an application that closed instead would lose it.
+    /// </remarks>
+    internal static DispatcherUnhandledExceptionEventHandler CatchWith(LastResort lastResort)
+    {
+        ArgumentNullException.ThrowIfNull(lastResort);
+
+        return (_, e) =>
+        {
+            lastResort.Handle(e.Exception);
+            e.Handled = true;
+        };
     }
 
     /// <summary>
@@ -283,12 +312,15 @@ public partial class App : Application
 
         IServiceProvider services = host.Services;
 
+        LastResort lastResort = services.GetRequiredService<LastResort>();
+        lastResort.Subscribe();
+        Dispatcher.UIThread.UnhandledException += CatchWith(lastResort);
+
         // Before the first view: the theme and the language are preferences, and a screen that paints dark
-        // and then flips to light is a worse first impression than one that starts right. The file is a few
-        // hundred bytes, and the service never resumes on this thread, so blocking cannot deadlock.
+        // and then flips to light is a worse first impression than one that starts right.
         ISettingsService settings = services.GetRequiredService<ISettingsService>();
-        _settingsWarning = settings.LoadAsync().GetAwaiter().GetResult();
-        ApplyLanguage(settings.Current.Language);
+        _settingsWarning = settings.Load();
+        ApplyLanguage(services.GetRequiredService<LanguageSwitcher>(), settings.Current.Language);
         ObserveTheme(settings);
 
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
@@ -321,39 +353,49 @@ public partial class App : Application
 
         try
         {
+            ShellViewModel shell = services.GetRequiredService<ShellViewModel>();
+            shell.Resume();
+
             if (services.GetRequiredService<ISettingsService>().Current.Database == DatabaseKind.Remote)
             {
-                await services.GetRequiredService<ShellViewModel>().RefreshAsync();
+                using CancellationTokenSource reading = new();
+                _reading = reading;
+                await shell.RefreshAsync(reading.Token);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Back in the background before the server answered: the lists are read again on the way out of it.
         }
         catch (Exception exception)
         {
             // An exception that leaves an async void handler ends the application, and what is on
             // screen is still there to work with.
+            services.GetRequiredService<ILogger<App>>().LogFailure(exception, "Coming back from the background");
             services.GetRequiredService<INotificationService>().Show(
-                string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Message));
+                string.Format(CultureInfo.CurrentCulture, Strings.LoadFailed, exception.Explanation));
+        }
+        finally
+        {
+            _reading = null;
         }
     }
 
     /// <summary>
-    /// Writes whatever is pending as the application goes to the background, where Android may end
+    /// Stops reading, and writes whatever is pending as the application goes to the background, where Android may end
     /// the process without another word.
     /// </summary>
     private async void OnDeactivated(object? sender, ActivatedEventArgs e)
     {
         if (e.Kind == ActivationKind.Background && _host?.Services is { } services)
         {
-            if (services.GetService<IActiveListService>() is { } lists)
-            {
-                await FlushAsync(lists);
-            }
+            _reading?.Cancel();
+            services.GetRequiredService<ShellViewModel>().Pause();
 
-            if (services.GetService<IActiveCatalogService>() is { } catalogs)
+            if (services.GetService<Library>() is { } library)
             {
-                await FlushAsync(catalogs);
+                await library.FinishAsync();
             }
         }
     }
-
-    private static Task FlushAsync(IActiveListService lists) => lists.FlushAsync();
 }

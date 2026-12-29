@@ -112,7 +112,7 @@ public sealed class ListJsonSerializerTests
         Assert.Equal("À la main", list.Name);
         Assert.Equal("c-1", list.Categories[0].Id);
         Assert.Equal(["i-2", "i-3"], list.Categories[0].Items.Select(item => item.Id));
-        Assert.All(list.Categories[0].Items, item => Assert.False(item.Done));
+        Assert.All(list.Categories[0].Items, item => Assert.False(item.Done), throwIfEmpty: true);
     }
 
     [Fact]
@@ -171,10 +171,10 @@ public sealed class ListJsonSerializerTests
     public void Deserialize_RefusesTextThatIsNotJson()
     {
         ListValidationException exception = Assert.Throws<ListValidationException>(
-            () => Serializer.Deserialize("# Liste Judith"));
+            () => Serializer.Deserialize("{\n  \"name\": \"Trip\"\n  # Liste Judith"));
 
         Assert.Equal("bad-json", exception.Errors[0].Code);
-        Assert.StartsWith("Unreadable JSON file: ", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("Unreadable JSON file: There is a mistake on line 3.", exception.Message);
     }
 
     [Fact]

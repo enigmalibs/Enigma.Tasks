@@ -2,18 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Model;
+using Enigma.Tasks.Core.Operations;
+using Enigma.Tasks.Core.Security;
+using Enigma.Tasks.Core.Services;
+using Enigma.Tasks.Core.Settings;
+using Enigma.Tasks.Core.Storage;
+using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Resources;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
-using Enigma.Tasks.Core.Model;
-using Enigma.Tasks.Core.Operations;
-using Enigma.Tasks.Core.Security;
-using Enigma.Tasks.Core.Settings;
-using Enigma.Tasks.Core.Storage;
-using Enigma.Tasks.Core.Storage.Remote;
-using Enigma.Tasks.Core.UnitTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -234,6 +235,21 @@ public sealed class RemoteDatabasePageViewModelTests : IDisposable
         Assert.Null(Saved);
         Assert.False(Page.IsBusy);
         Assert.Equal(0, _navigation.Backs);
+    }
+
+    [Fact]
+    public async Task LeavingThePage_StopsATest_AndSaysNothing()
+    {
+        Fill();
+        _tester.Gate = new TaskCompletionSource().Task;
+
+        Task test = Page.TestCommand.ExecuteAsync(null);
+        Assert.True(Page.IsBusy);
+        Page.OnLeft();
+        await test;
+
+        Assert.False(Page.IsBusy);
+        Assert.Empty(_notifications.Shown);
     }
 
     [Fact]

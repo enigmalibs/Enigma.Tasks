@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ei="https://github.com/josueclement/Enigma.Icons"
         xmlns:vm="using:Enigma.Tasks.Desktop.ViewModels"
         xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
         xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
@@ -33,7 +34,31 @@
                           Orientation="Vertical"
                           PaneSize="96" />
 
-      <ContentControl Content="{Binding Navigation.CurrentPage}" />
+      <!-- For as long as the remote database gives no answer. Its texts are bound: the window is not built again when
+           the language changes. -->
+      <Border x:Name="OfflineStrip"
+              DockPanel.Dock="Top"
+              Classes="offline"
+              IsVisible="{Binding IsOffline, FallbackValue=False}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <ei:Icon Kind="CloudSlash"
+                   Size="{StaticResource IconSizeMedium}"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource EnigmaWarningBrush}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding OfflineText}"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite" />
+          <Button Grid.Column="2"
+                  Content="{Binding TryAgainLabel}"
+                  Command="{Binding RefreshCommand}"
+                  ToolTip.Tip="F5"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <ContentControl x:Name="PageHost" Content="{Binding Navigation.CurrentPage}" />
     </DockPanel>
 
     <!-- The three overlay hosts must be the last children of the root panel. -->

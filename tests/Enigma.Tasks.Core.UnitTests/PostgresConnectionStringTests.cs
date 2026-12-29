@@ -132,14 +132,13 @@ public sealed class PostgresConnectionStringTests
             PostgresConnectionString.Check(_valid with { Parameters = parameters }));
 
     [Theory]
-    [InlineData("NotAKeyword=1")]
-    [InlineData("Timeout=soon")]
-    [InlineData("nonsense")]
-    public void Check_ReportsParametersNpgsqlRefuses(string parameters)
-        => Assert.StartsWith(
-            "The connection string: ",
-            PostgresConnectionString.Check(_valid with { Parameters = parameters }),
-            StringComparison.Ordinal);
+    [InlineData("NotAKeyword=1", "\"notakeyword\" is not a known parameter, or its value is not valid.")]
+    [InlineData("Keepalive=30;Timeout=soon", "\"timeout\" is not a known parameter, or its value is not valid.")]
+    [InlineData("nonsense", "the other parameters are not understood. Write them like this: Name=value;Name=value")]
+    public void Check_NamesTheParameterNpgsqlRefuses(string parameters, string problem)
+        => Assert.Equal(
+            "The connection string: " + problem,
+            PostgresConnectionString.Check(_valid with { Parameters = parameters }));
 
     [Fact]
     public void TryParse_ReadsNeonsUri()

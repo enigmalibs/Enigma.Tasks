@@ -1,11 +1,12 @@
 using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Mobile.Views;
 
 namespace Enigma.Tasks.Mobile.Navigation;
@@ -23,21 +24,26 @@ namespace Enigma.Tasks.Mobile.Navigation;
 public sealed class ShellTabbedPage : TabbedPage
 {
     private readonly Func<bool> _closeOverlay;
+    private readonly BackgroundTasks _background;
     private readonly NavigationPage[] _stacks;
+    private TabControl? _tabs;
     private ShellTab _shownAtPress;
 
     /// <summary>
     /// Initialises a new instance.
     /// </summary>
     /// <param name="closeOverlay">Closes an open dialog and says whether there was one.</param>
+    /// <param name="background">Watches a transition, which is not waited for.</param>
     /// <param name="stacks">The stack of each <see cref="ShellTab"/>, in their order.</param>
-    public ShellTabbedPage(Func<bool> closeOverlay, params NavigationPage[] stacks)
+    public ShellTabbedPage(Func<bool> closeOverlay, BackgroundTasks background, params NavigationPage[] stacks)
     {
         ArgumentNullException.ThrowIfNull(closeOverlay);
+        ArgumentNullException.ThrowIfNull(background);
         ArgumentNullException.ThrowIfNull(stacks);
         ArgumentOutOfRangeException.ThrowIfNotEqual(stacks.Length, Enum.GetValues<ShellTab>().Length);
 
         _closeOverlay = closeOverlay;
+        _background = background;
         _stacks = stacks;
         TabPlacement = TabPlacement.Bottom;
         Pages = new AvaloniaList<Page>(stacks);
@@ -64,6 +70,11 @@ public sealed class ShellTabbedPage : TabbedPage
     }
 
     /// <summary>
+    /// Gets the bar at the bottom, once the templates are there.
+    /// </summary>
+    internal Border? TabStrip { get; private set; }
+
+    /// <summary>
     /// Gets a tab's navigation stack.
     /// </summary>
     /// <param name="tab">Which tab.</param>
@@ -76,10 +87,7 @@ public sealed class ShellTabbedPage : TabbedPage
     /// <param name="insets">Where the keyboard is.</param>
     public void MakeRoomFor(KeyboardInsets insets)
     {
-        double barHeight = this.GetVisualDescendants()
-            .OfType<Border>()
-            .FirstOrDefault(border => border.Name == "PART_TabStrip")?.Bounds.Height ?? 0;
-        Thickness margin = new(0, 0, 0, insets.PagesBelow(barHeight));
+        Thickness margin = new(0, 0, 0, insets.PagesBelow(TabStrip?.Bounds.Height ?? 0));
 
         foreach (NavigationPage stack in _stacks)
         {
@@ -92,6 +100,29 @@ public sealed class ShellTabbedPage : TabbedPage
     /// no theme, and draws nothing.
     /// </summary>
     protected override Type StyleKeyOverride => typeof(TabbedPage);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The bar is a part of the tab control's template, and the tab control one of this page's.
+    /// </remarks>
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnApplyTemplate(e);
+
+        if (_tabs is not null)
+        {
+            _tabs.TemplateApplied -= OnTabsTemplateApplied;
+        }
+
+        TabStrip = null;
+        _tabs = e.NameScope.Find<TabControl>("PART_TabControl");
+
+        if (_tabs is not null)
+        {
+            _tabs.TemplateApplied += OnTabsTemplateApplied;
+        }
+    }
 
     /// <inheritdoc />
     /// <remarks>
@@ -129,6 +160,9 @@ public sealed class ShellTabbedPage : TabbedPage
         return true;
     }
 
+    private void OnTabsTemplateApplied(object? sender, TemplateAppliedEventArgs e)
+        => TabStrip = e.NameScope.Find<Border>("PART_TabStrip");
+
     /// <summary>
     /// Remembers which tab was shown before the finger went down: by the time a tap is over, the tab it hit
     /// is the one that is shown.
@@ -140,7 +174,7 @@ public sealed class ShellTabbedPage : TabbedPage
         if (e.Source is Visual source &&
             source.FindAncestorOfType<TabItem>(includeSelf: true)?.Content == StackOf(_shownAtPress))
         {
-            _ = StackOf(_shownAtPress).PopToRootAsync();
+            _background.Watch(StackOf(_shownAtPress).PopToRootAsync());
         }
     }
 }

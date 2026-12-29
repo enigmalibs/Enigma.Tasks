@@ -18,26 +18,3 @@ public abstract record ListRemoval
     /// </summary>
     public abstract string Label { get; }
 }
-
-/// <summary>
-/// A category that was removed, with the items it held.
-/// </summary>
-/// <param name="Index">The position it was at.</param>
-/// <param name="Category">The category itself.</param>
-public sealed record CategoryRemoval(int Index, TaskCategory Category) : ListRemoval
-{
-    /// <inheritdoc />
-    public override string Label => Category.Name;
-}
-
-/// <summary>
-/// An item that was removed.
-/// </summary>
-/// <param name="CategoryId">The category it was in.</param>
-/// <param name="Index">The position it was at inside that category.</param>
-/// <param name="Item">The item itself.</param>
-public sealed record ItemRemoval(string CategoryId, int Index, TaskItem Item) : ListRemoval
-{
-    /// <inheritdoc />
-    public override string Label => Item.Text;
-}

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Tasks.Core.Diagnostics;
 using Enigma.Tasks.Core.Resources;
 using Enigma.Tasks.Core.Workspace;
 
@@ -48,7 +49,7 @@ public sealed class SettingsService : ISettingsService
     public event EventHandler<SettingsChangedEventArgs>? Changed;
 
     /// <inheritdoc />
-    public async Task<string?> LoadAsync(CancellationToken cancellationToken = default)
+    public string? Load()
     {
         if (!File.Exists(_location.SettingsPath))
         {
@@ -57,10 +58,7 @@ public sealed class SettingsService : ISettingsService
 
         try
         {
-            string json = await File.ReadAllTextAsync(_location.SettingsPath, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (JsonNode.Parse(json) is not JsonObject file)
+            if (JsonNode.Parse(File.ReadAllText(_location.SettingsPath)) is not JsonObject file)
             {
                 return CoreText.SettingsEmpty;
             }
@@ -69,9 +67,9 @@ public sealed class SettingsService : ISettingsService
 
             return null;
         }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is JsonException || exception.IsExpected)
         {
-            return CoreText.SettingsUnreadable(exception.Message);
+            return CoreText.SettingsUnreadable(exception.Explanation);
         }
     }
 
@@ -86,6 +84,7 @@ public sealed class SettingsService : ISettingsService
     /// </remarks>
     private AppSettings Read(JsonObject file)
     {
+        // Never null: the defaults are an object, and so is their JSON.
         JsonObject merged = JsonSerializer.SerializeToNode(_defaults, SettingsJsonContext.Default.AppSettings)!.AsObject();
 
         foreach ((string name, JsonNode? value) in file)
@@ -96,7 +95,7 @@ public sealed class SettingsService : ISettingsService
             }
         }
 
-        return merged.Deserialize(SettingsJsonContext.Default.AppSettings)!;
+        return merged.Deserialize(SettingsJsonContext.Default.AppSettings) ?? _defaults;
     }
 
     /// <inheritdoc />
@@ -106,30 +105,39 @@ public sealed class SettingsService : ISettingsService
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        AppSettings updated;
+        AppSettings? changed = null;
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            updated = change(Current);
+            AppSettings updated = change(Current);
 
             if (updated == Current)
             {
                 return;
             }
 
-            Current = updated;
+            Current = changed = updated;
 
             await AtomicFile
                 .WriteAsync(_location.SettingsPath, JsonSerializer.Serialize(updated, SettingsJsonContext.Default.AppSettings), cancellationToken)
                 .ConfigureAwait(false);
         }
+        catch (Exception exception) when (exception.IsExpected)
+        {
+            throw new SettingsNotSavedException(exception);
+        }
         finally
         {
             _gate.Release();
-        }
 
-        Changed?.Invoke(this, new SettingsChangedEventArgs(updated));
+            // Also when the file could not be written: the settings are what Current says, and whoever shows
+            // them has to follow.
+            if (changed is not null)
+            {
+                Changed?.Invoke(this, new SettingsChangedEventArgs(changed));
+            }
+        }
     }
 }

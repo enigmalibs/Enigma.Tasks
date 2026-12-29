@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Mobile.Navigation;
 using Enigma.Tasks.Mobile.Services;
 using Enigma.Tasks.Mobile.UnitTests.Infrastructure;
@@ -16,7 +17,6 @@ using Enigma.Tasks.Mobile.ViewModels;
 using Enigma.Tasks.Mobile.ViewModels.Pages;
 using Enigma.Tasks.Mobile.Views;
 using Enigma.Tasks.Mobile.Views.Pages;
-using Enigma.Tasks.Core.Settings;
 using Xunit;
 
 namespace Enigma.Tasks.Mobile.UnitTests;
@@ -43,7 +43,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
 
             NavigationPage root = shell.Stack;
             Assert.Equal(ShellTab.Lists, shell.Tabs.SelectedTab);
-            Assert.IsType<ListsPage>(root.Content);
+            Assert.IsType<ListsPageViewModel>(Assert.IsType<OverviewPage>(root.Content).DataContext);
             Assert.Equal(1, root.StackDepth);
             Assert.Same(app.Get<ShellViewModel>(), shell.DataContext);
 
@@ -137,7 +137,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             menu.ShowAt(add);
             window.UpdateLayout();
             MenuItem emptyList = Assert.IsType<MenuItem>(menu.Items[0]);
-            Assert.Same(app.Get<ListsPageViewModel>().NewListCommand, emptyList.Command);
+            Assert.Same(app.Get<ListsPageViewModel>().NewCommand, emptyList.Command);
             menu.Hide();
             Assert.Equal("New list", AutomationProperties.GetName(add));
 
@@ -145,7 +145,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             window.UpdateLayout();
 
             Assert.Equal(2, root.StackDepth);
-            ChecklistPage checklist = Assert.IsType<ChecklistPage>(root.NavigationStack[^1]);
+            ListPage checklist = Assert.IsType<ListPage>(root.NavigationStack[^1]);
             Assert.Equal("Liste Judith", checklist.Header);
 
             window.Close();
@@ -171,7 +171,7 @@ public sealed class ShellRenderTests(HeadlessAvaloniaFixture fixture)
             await app.Get<ListsPageViewModel>().Cards[0].OpenCommand.ExecuteAsync(null);
             window.UpdateLayout();
 
-            ChecklistPage page = Assert.IsType<ChecklistPage>(shell.Stack.NavigationStack[^1]);
+            ListPage page = Assert.IsType<ListPage>(shell.Stack.NavigationStack[^1]);
             ToggleButton toggle = shell.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "EditToggle");
 
             Assert.Contains(page.GetVisualDescendants().OfType<CheckBox>(), box => box.IsChecked == true);

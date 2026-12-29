@@ -1,17 +1,15 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Tasks.Core.Backup;
-using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Operations;
 using Enigma.Tasks.Core.Serialization;
+using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Workspace;
@@ -109,7 +107,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
         Assert.Equal(["Here", "One", "Three", "Two"], Names(app));
         Assert.Equal(["Holidays"], app.Get<IActiveCatalogService>().Entries.Select(entry => entry.List.Name));
         Assert.Equal(["3 lists and 1 catalog added."], Shown(app));
-        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed));
+        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed), throwIfEmpty: true);
     }
 
     [Fact]
@@ -151,7 +149,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
         string shown = Assert.Single(Shown(app));
         Assert.StartsWith("1 list and 0 catalogs added.", shown, System.StringComparison.Ordinal);
         Assert.Contains("list.json could not be imported: ", shown, System.StringComparison.Ordinal);
-        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed));
+        Assert.All(picker.ToOpen, file => Assert.True(file.IsDisposed), throwIfEmpty: true);
     }
 
     [Fact]
@@ -193,7 +191,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
             Button export = page.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Export everything"));
             Button import = page.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Import a backup"));
             ToggleSwitch toggle = Assert.Single(page.GetVisualDescendants().OfType<ToggleSwitch>());
-            Assert.All([export, import], button => Assert.True(button.IsEffectivelyVisible && button.Bounds.Height >= 48));
+            Assert.All([export, import], button => Assert.True(button.IsEffectivelyVisible && button.Bounds.Height >= 48), throwIfEmpty: true);
 
             // Reading the other database: no backup of it yet.
             SettingsPageViewModel settings = app.Get<SettingsPageViewModel>();
@@ -202,7 +200,7 @@ public sealed class BackupViewModelTests(HeadlessAvaloniaFixture fixture)
             toggle.IsChecked = true;
             Assert.Equal((false, false), (export.IsEffectivelyEnabled, import.IsEffectivelyEnabled));
             answer.SetResult();
-            await settings.LastSwitch;
+            await settings.Database.LastSwitch;
             Assert.Equal((true, true), (export.IsEffectivelyEnabled, import.IsEffectivelyEnabled));
 
             // A backup running: the database stays the same one.

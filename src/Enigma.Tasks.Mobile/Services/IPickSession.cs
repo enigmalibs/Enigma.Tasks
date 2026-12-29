@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Tasks.Core.Workspace;
 
@@ -37,27 +39,36 @@ public interface IPickSession
     /// <summary>
     /// Starts a session that builds a new list, and shows the catalog chooser.
     /// </summary>
+    /// <param name="cancellationToken">Cancels showing the chooser.</param>
     /// <returns>A task that completes once the chooser is shown.</returns>
-    Task StartNewListAsync();
+    Task StartNewListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts a session that adds items to a list, and shows the catalog chooser.
     /// </summary>
     /// <param name="list">The list the items go to.</param>
+    /// <param name="cancellationToken">Cancels showing the chooser.</param>
     /// <returns>A task that completes once the chooser is shown.</returns>
-    Task StartAddToListAsync(WorkspaceEntry list);
+    Task StartAddToListAsync(WorkspaceEntry list, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Chooses the catalog to pick from, and shows the picker.
     /// </summary>
     /// <param name="catalog">The chosen catalog.</param>
+    /// <param name="cancellationToken">Cancels showing the picker.</param>
     /// <returns>A task that completes once the picker is shown.</returns>
-    Task ChooseAsync(WorkspaceEntry catalog);
+    Task ChooseAsync(WorkspaceEntry catalog, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Ends the session once its items are in, on the Checklist page of the list they went to,
-    /// with the chooser and the picker gone.
+    /// Puts the picked items where the session was started for, a new list or the <see cref="Target"/>, and
+    /// ends on that list's Checklist page, with the chooser and the picker gone.
     /// </summary>
-    /// <returns>A task that completes once the Checklist page is shown.</returns>
-    Task FinishAsync();
+    /// <param name="pickedItemIds">The identifiers of the catalog items to take.</param>
+    /// <param name="name">A new list's name; blank falls back to the catalog's.</param>
+    /// <param name="cancellationToken">Cancels storing a new list.</param>
+    /// <returns>
+    /// A task that completes once the Checklist page is shown, or at once when the new list could not be
+    /// written: the picker then stays, with what was picked.
+    /// </returns>
+    Task ConfirmAsync(IReadOnlySet<string> pickedItemIds, string? name, CancellationToken cancellationToken = default);
 }

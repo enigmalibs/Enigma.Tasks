@@ -47,9 +47,9 @@ internal static partial class BilingualTexts
 
             foreach ((string name, Func<string> read, IReadOnlyList<string> given) in Read(texts, samples))
             {
-                Localizer.Current = AppLanguage.English;
+                new LanguageSwitcher().Use(AppLanguage.English);
                 string english = read();
-                Localizer.Current = AppLanguage.French;
+                new LanguageSwitcher().Use(AppLanguage.French);
                 string french = read();
 
                 if (string.IsNullOrWhiteSpace(english) || string.IsNullOrWhiteSpace(french))
@@ -75,7 +75,7 @@ internal static partial class BilingualTexts
         }
         finally
         {
-            Localizer.Current = before;
+            new LanguageSwitcher().Use(before);
         }
 
         return problems;

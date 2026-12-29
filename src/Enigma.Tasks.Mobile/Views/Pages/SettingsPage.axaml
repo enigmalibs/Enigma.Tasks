@@ -54,26 +54,26 @@
           <StackPanel Spacing="8">
             <ToggleSwitch MinHeight="48"
                           Content="{x:Static res:Strings.DatabaseToggle}"
-                          IsChecked="{Binding UseRemote, Mode=TwoWay}"
-                          IsEnabled="{Binding !IsSwitching}"
+                          IsChecked="{Binding Database.UseRemote, Mode=TwoWay}"
+                          IsEnabled="{Binding !Database.IsSwitching}"
                           OffContent="{x:Static res:Strings.DatabaseLocal}"
                           OnContent="{x:Static res:Strings.DatabaseRemote}"
                           AutomationProperties.Name="{x:Static res:Strings.DatabaseToggle}" />
             <TextBlock Classes="caption"
                        Text="{x:Static res:Strings.DatabaseLocalHint}"
                        TextWrapping="Wrap"
-                       IsVisible="{Binding !UseRemote}" />
-            <StackPanel Spacing="8" IsVisible="{Binding UseRemote}">
-              <TextBlock Text="{Binding RemoteSummary}" TextWrapping="Wrap" />
+                       IsVisible="{Binding !Database.UseRemote}" />
+            <StackPanel Spacing="8" IsVisible="{Binding Database.UseRemote}">
+              <TextBlock Text="{Binding Database.RemoteSummary}" TextWrapping="Wrap" />
               <TextBlock Classes="caption" Text="{x:Static res:Strings.RemoteHint}" TextWrapping="Wrap" />
               <Button Classes="outline"
                       HorizontalAlignment="Stretch"
-                      Command="{Binding RemoteDatabaseCommand}"
+                      Command="{Binding Database.RemoteDatabaseCommand}"
                       Content="{x:Static res:Strings.RemoteOpen}" />
             </StackPanel>
           </StackPanel>
         </Border>
-        <Border Classes="card" IsEnabled="{Binding !IsSwitching}">
+        <Border Classes="card" IsEnabled="{Binding !Database.IsSwitching}">
           <StackPanel Spacing="8">
             <TextBlock Classes="caption" Text="{x:Static res:Strings.BackupHint}" TextWrapping="Wrap" />
             <Button Classes="outline"

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
 using Enigma.Tasks.Core.Storage.Sql;
 using Enigma.Tasks.Core.UnitTests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Xunit;
 
@@ -40,7 +42,7 @@ public sealed class PostgresDatabaseTests : IDisposable
     /// </summary>
     public PostgresDatabaseTests()
     {
-        _remote = new RemoteDatabaseService(_workspace.Settings, new RecordingSecretStore(), new ScriptedConnectionTester());
+        _remote = new RemoteDatabaseService(_workspace.Settings, new RecordingSecretStore(), new ScriptedConnectionTester(), NullLogger<RemoteDatabaseService>.Instance);
         _database = new PostgresDatabase(_remote);
     }
 
@@ -48,6 +50,24 @@ public sealed class PostgresDatabaseTests : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _workspace.Dispose();
+
+    [Fact]
+    public async Task APerson_IsRememberedForTheirNameAndTheirServer()
+    {
+        Assert.Null(_database.UserScope);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Anna" }, "secret", Token);
+        object? anna = _database.UserScope;
+        Assert.NotNull(anna);
+        Assert.Equal(anna, _database.UserScope);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Bob" }, "secret", Token);
+        object? bob = _database.UserScope;
+        Assert.NotEqual(anna, bob);
+
+        await _remote.SaveAsync(_server with { ProfileName = "Bob", Host = "other.example.org" }, "secret", Token);
+        Assert.NotEqual(bob, _database.UserScope);
+    }
 
     [Fact]
     public async Task NothingSaved_IsSaid_BeforeAnyNameIsAskedFor()
@@ -117,6 +137,25 @@ public sealed class PostgresDatabaseTests : IDisposable
         AssertTranslated(
             "The server answered: permission denied for table lists",
             new PostgresException("permission denied for table lists", "ERROR", "ERROR", PostgresErrorCodes.InsufficientPrivilege));
+
+        // What may end by itself, what somebody has to do something about, and what is wrong with the list alone.
+        AssertIs<ServerUnavailableException>(new NpgsqlException("x", new SocketException((int)SocketError.TimedOut)));
+        AssertIs<ServerUnavailableException>(new NpgsqlException("x", new IOException("reset")));
+        AssertIs<ServerUnavailableException>(new TimeoutException("x"));
+        AssertIs<ServerUnavailableException>(Answer(PostgresErrorCodes.TooManyConnections));
+        AssertIs<ServerUnavailableException>(Answer(PostgresErrorCodes.CannotConnectNow));
+        AssertIs<ServerUnavailableException>(Answer(PostgresErrorCodes.AdminShutdown));
+        AssertIs<ServerUnavailableException>(Answer(PostgresErrorCodes.SerializationFailure));
+        AssertIs<ListRefusedException>(Answer(PostgresErrorCodes.CharacterNotInRepertoire));
+        AssertIs<ListRefusedException>(Answer(PostgresErrorCodes.UniqueViolation));
+        AssertIs<ListStorageException>(Answer(PostgresErrorCodes.InvalidPassword));
+        AssertIs<ListStorageException>(Answer(PostgresErrorCodes.InsufficientPrivilege));
+        AssertIs<ListStorageException>(new ArgumentException("parameters that contradict one another"));
+
+        static PostgresException Answer(string sqlState) => new("x", "ERROR", "ERROR", sqlState);
+
+        static void AssertIs<T>(Exception exception)
+            => Assert.Equal(typeof(T), PostgresDatabase.Translate(exception).GetType());
 
         static void AssertTranslated(string sentence, Exception exception)
         {
