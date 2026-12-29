@@ -1,3 +1,53 @@
+# Enigma.Tasks v3.4.0 Release Notes
+
+Lists in the remote database are there without a network too. Work on them as usual, in a shop for instance: what you
+did is sent later, and put together with what others did meanwhile.
+
+## New Features
+
+- **Working offline**, on the desktop and on the phone. A copy of the remote lists and catalogs is kept on the device.
+  When the server gives no answer, read, tick, change, create and delete as usual. All of it is sent once the server
+  answers again. Only sharing needs the server.
+- **A strip above your lists says that you are offline**, for as long as it lasts. *Try again*, in it, asks the server
+  at once. The application also asks by itself, every 30 seconds while it is open.
+- **The application opens on your lists at once**, and asks the remote database meanwhile. It used to wait for it.
+- **Changes that cross are put together**, where the later one used to be refused: you tick in the shop, somebody adds
+  milk at home, and both are there. A change wins over a deletion. Where both changed the same thing, the change that
+  arrives last wins.
+- **What fails is written to a log**, with its technical details: a small file on the desktop, the phone's own log on
+  Android. It never holds a password, a connection string, nor what your lists say, and is sent nowhere. The README says
+  where it is.
+
+## Bug Fixes
+
+- **The desktop application no longer hangs when it is closed right after a change.** The change is saved, and it
+  leaves.
+- **After an import or a paste, the desktop shows the list at once**, without waiting for the message to be closed.
+- **Nothing fails in silence any more.** A theme or a language that cannot be saved says so, and so does an unexpected
+  error, after which the application goes on.
+- **Errors are told in the application's own words**, in English or in French, instead of the system's.
+- **On the desktop, a refresh, a move or an undo no longer interrupts you**: the row you are on, and a name you are
+  typing, stay as they are.
+- **Leaving a page stops what it was still reading**, such as a refresh or a connection test.
+
+## Packaging
+
+- **The signed `.apk` has its own folder and lands in `artifacts/`**: `packaging/android/android-signed-apk.sh`, or
+  `android-signed-apk.bat` on Windows. It replaces `scripts/publish-android`, and keeps what `artifacts/` already holds.
+
+## Dependencies
+
+- None changed. Avalonia 12.2, Enigma.Avalonia.Desktop 1.3 and the .NET 11 packages are held back for a release of their
+  own.
+
+## Compatibility
+
+- Lists, databases and exported files are the same as in 3.3. The PostgreSQL tables do not change, and 3.3 and 3.4 can
+  use the same remote database.
+- The copy of the remote lists is a file of its own, `remote.db`, in clear like `tasks.db`, and left out of Android's
+  backups. *Remove*, under the connection, deletes it, except for what was never sent.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+
 # Enigma.Tasks v3.3.0 Release Notes
 
 On the phone, hold what you want to move, then drag it. Lists and catalogs have an order of your own. The desktop

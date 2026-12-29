@@ -1,6 +1,6 @@
 # FEATURE-1C78 — Release 3.4.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-1c78-release-3-4-0`
 **Run:** feature/2026-12-29-android-packaging
