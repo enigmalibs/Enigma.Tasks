@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.3** — on the phone, hold a list, a catalog, a category or an item, then drag it where you want it.
-> Lists and catalogs keep the order you give them. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.4** — the lists of the remote database are there without a network too, such as in a shop. What you
+> change is sent later, and put together with what others did meanwhile. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -323,10 +323,17 @@ adb install -r src/Enigma.Tasks.Android/bin/Release/net10.0-android/io.github.en
 ```
 
 That Release `.apk` is signed with this machine's debug key, which is fine for your own phone. Android
-only updates an application with a package signed by the same key, so a release is signed with yours:
-`scripts/publish-android.sh`, or `scripts\publish-android.bat` on Windows, builds it, and
-[docs/RELEASE-ANDROID.md](docs/RELEASE-ANDROID.md) has the rest. A Debug `.apk` installed by hand does
-not start: use `-t:Run`.
+only updates an application with a package signed by the same key, so a release is signed with yours. One command
+builds it, `artifacts/Enigma.Tasks-X.Y.Z.apk`:
+
+```bash
+packaging/android/android-signed-apk.sh          # --help lists the options
+```
+
+On Windows it is `packaging\android\android-signed-apk.bat`. Like the one that builds the MSI, it starts with
+`git clean -dxf`, but it stops when that would delete a new file of yours, and it keeps `artifacts/`. Without a key of
+your own, `--debug-key` signs with this machine's debug key. [docs/RELEASE-ANDROID.md](docs/RELEASE-ANDROID.md) has the
+rest. A Debug `.apk` installed by hand does not start: use `-t:Run`.
 
 ## The file format
 
@@ -398,7 +405,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 1172 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1176 tests
 ```
 
 ```
@@ -408,8 +415,7 @@ src/Enigma.Tasks.Mobile   the phone's whole interface, as a plain library that n
 src/Enigma.Tasks.Android  the Android application around it: activity, manifest, icon
 database/                 the script that creates the tables on a PostgreSQL server
 tests/                    xUnit v3 suites for the first three, with headless Avalonia render tests
-packaging/                the icon, the publish scripts, the Linux installer, and the script that builds the MSI
-scripts/                  the signed release build of the .apk
+packaging/                the icon, and a folder per platform: the Linux installer, the MSI, the signed .apk
 docs/                     the roadmap, the plans, a record per completed piece of work, the runbooks
 ```
 

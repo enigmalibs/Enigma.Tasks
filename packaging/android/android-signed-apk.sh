@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 #
-# Wipes the working tree back to what git tracks, then builds the release APK of Enigma tasks, signed
-# with the release key (or, with --debug-key, with the SDK's debug key):
+# Builds the release APK of Enigma tasks, signed with the release key (or, with --debug-key, with the
+# SDK's debug key), after wiping the working tree back to what git tracks. The result is one file:
 #
-#   src/Enigma.Tasks.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.mobiletasks-Signed.apk
+#   artifacts/Enigma.Tasks-X.Y.Z.apk             signed with the release key
+#   artifacts/Enigma.Tasks-X.Y.Z-debug-key.apk   with --debug-key
+#
+# X.Y.Z is the <Version> in Directory.Build.props.
 #
 # Why the clean: a signing that fails leaves an unsigned "-Signed.apk" behind, which the next build takes
 # as up to date, and `dotnet clean` does not remove the publish folder. `git clean -dxf` deletes every
 # ignored and untracked file (bin/, obj/, .vs/, TestResults/, ...), so the release is built from the
-# sources alone. Keystores (*.keystore, *.jks) are never deleted. Untracked files that are not ignored
-# may be work in progress: the script lists them and stops, unless --force is given.
+# sources alone. Keystores (*.keystore, *.jks) are never deleted, and artifacts/ is kept, but for the APK
+# about to be built. Untracked files that are not ignored may be work in progress: the script lists them
+# and stops, unless --force is given.
 #
 # Why the release key: Android only accepts an update signed with the key the installed app was signed
 # with, so every release is signed with the one release key (docs/RELEASE-ANDROID.md, step 1), never with the
@@ -22,7 +26,7 @@
 # app installed from one, so back it up.
 #
 # Usage:
-#   scripts/publish-android.sh [--force] [--debug-key]
+#   packaging/android/android-signed-apk.sh [--force] [--debug-key]
 #
 #   --force      also delete the untracked files that are not ignored
 #   --debug-key  sign with the SDK's debug key: no keystore, no password; never for a release
@@ -42,10 +46,11 @@ readonly DEFAULT_KEYSTORE="$HOME/keystores/enigma-tasks.keystore"
 readonly DEFAULT_KEY_ALIAS=enigma-tasks
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(dirname -- "$SCRIPT_DIR")"
+ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 readonly SCRIPT_DIR ROOT
 readonly PROJECT_DIR="$ROOT/src/Enigma.Tasks.Android"
 readonly PUBLISH_DIR="$PROJECT_DIR/bin/Release/net10.0-android/publish"
+readonly ARTIFACTS="$ROOT/artifacts"
 
 usage() {
     # The header comment is the help: print it without its leading "# ".
@@ -82,6 +87,14 @@ command -v dotnet >/dev/null 2>&1 || fail "dotnet is not on PATH."
 # git clean must wipe this repository from its root: not a parent repository, not a copy without .git.
 prefix="$(git -C "$ROOT" rev-parse --show-prefix 2>/dev/null)" || fail "$ROOT is not a git work tree."
 [[ -z "$prefix" ]] || fail "$ROOT is not the root of its git work tree."
+
+version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$ROOT/Directory.Build.props")"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Directory.Build.props has no <Version> of the form X.Y.Z."
+
+# The debug key's APK has a name of its own: it must neither pass for a release nor replace one.
+suffix=""
+[[ "$debug_key" != true ]] || suffix="-debug-key"
+apk="$ARTIFACTS/Enigma.Tasks-$version$suffix.apk"
 
 if [[ "$debug_key" != true ]]; then
     keystore="${ENIGMA_TASKS_KEYSTORE:-$DEFAULT_KEYSTORE}"
@@ -142,8 +155,7 @@ fi
 # anywhere else, the SDK pinned in global.json would be ignored.
 cd -- "$ROOT"
 
-version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$ROOT/Directory.Build.props")"
-echo "Enigma tasks ${version:-(unknown version)}: $what"
+echo "Enigma tasks $version: $what"
 echo
 
 # Build servers left running by earlier builds can hold files under bin/ and obj/, which git clean then
@@ -151,8 +163,10 @@ echo
 echo "==> Stopping the .NET build servers"
 dotnet build-server shutdown >/dev/null || echo "warning: could not stop the .NET build servers." >&2
 
-echo "==> Cleaning the working tree (git clean -dxf, keystores kept)"
-git -C "$ROOT" clean -dxf -e '*.keystore' -e '*.jks'
+echo "==> Cleaning the working tree (git clean -dxf, keystores and artifacts/ kept)"
+git -C "$ROOT" clean -dxf -e '*.keystore' -e '*.jks' -e '/artifacts/'
+# An earlier build of the same version goes, or it would pass for this one if this one fails.
+rm -f -- "$apk"
 
 echo "==> Publishing the $what"
 # ${signing[@]+...}: bash before 4.4 calls an empty array unbound under set -u.
@@ -165,7 +179,9 @@ shopt -s nullglob
 signed=("$PUBLISH_DIR"/*-Signed.apk)
 shopt -u nullglob
 [[ ${#signed[@]} -eq 1 ]] || fail "expected exactly one *-Signed.apk in $PUBLISH_DIR, found ${#signed[@]}."
-apk="${signed[0]}"
+
+mkdir -p -- "$ARTIFACTS"
+cp -- "${signed[0]}" "$apk"
 
 echo
 echo "    $apk ($(du -h -- "$apk" | cut -f1))"

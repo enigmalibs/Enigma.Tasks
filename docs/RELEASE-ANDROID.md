@@ -58,17 +58,17 @@ it as `major × 10000 + minor × 100 + patch` (3.0.0 is 30000), so there is no s
 ## 3. Build the signed `.apk`
 
 One command wipes the working tree back to what git tracks, asks for the keystore password (without
-echo) and builds the `.apk` signed with your key:
+echo) and builds the `.apk` signed with your key, `artifacts/Enigma.Tasks-X.Y.Z.apk`:
 
 ```bash
-scripts/publish-android.sh
+packaging/android/android-signed-apk.sh
 ```
 
-On Windows, from a cmd prompt, `publish-android.bat` runs its PowerShell twin, `publish-android.ps1`,
+On Windows, from a cmd prompt, `android-signed-apk.bat` runs its PowerShell twin, `android-signed-apk.ps1`,
 with no execution policy in the way, and passes its arguments on:
 
 ```bat
-scripts\publish-android.bat
+packaging\android\android-signed-apk.bat
 ```
 
 It takes the keystore from `~/keystores/enigma-tasks.keystore` and the alias `enigma-tasks` (step 1):
@@ -77,12 +77,14 @@ to skip the prompt. Without the keystore it stops before deleting anything — i
 the debug key.
 
 The wipe is `git clean -dxf`: every ignored and untracked file goes — `bin/`, `obj/`, `.vs/`,
-`TestResults/` — except keystores (`*.keystore`, `*.jks`). Untracked files that are not ignored may be
+`TestResults/` — except keystores (`*.keystore`, `*.jks`) and `artifacts/`, where the earlier packages
+stay and only one of the same version is replaced. Untracked files that are not ignored may be
 work in progress, so the script lists them and stops; `--force` (`-Force`) deletes them too. Close the
 IDE first.
 
 `--debug-key` (`-DebugKey`) signs with the SDK's debug key instead, with no keystore: a build for your
-own phone (the README's *On Android*), never a release.
+own phone (the README's *On Android*), never a release. Its name says so:
+`artifacts/Enigma.Tasks-X.Y.Z-debug-key.apk`.
 
 By hand, the same build is:
 
@@ -104,14 +106,14 @@ dotnet publish src/Enigma.Tasks.Android -c Release \
 unset ENIGMA_TASKS_KEY_PASS
 ```
 
-It takes a few minutes (the assemblies are compiled ahead of time for each phone architecture) and
-writes the release:
+Either way it takes a few minutes: the assemblies are compiled ahead of time for each phone architecture.
+By hand, the release is where the build leaves it, and the script copies it from there to `artifacts/`:
 
 ```
 src/Enigma.Tasks.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.mobiletasks-Signed.apk
 ```
 
-About 57 MB. The `io.github.enigmalibs.mobiletasks.apk` beside it is the unsigned intermediate —
+About 60 MB. The `io.github.enigmalibs.mobiletasks.apk` beside it is the unsigned intermediate —
 Android will not install it.
 
 | Property | What it does |
@@ -127,7 +129,7 @@ the SDK's debug key, which is fine for trying a build on your own phone and wron
 ## 4. Check it before it goes anywhere
 
 ```bash
-APK=src/Enigma.Tasks.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.mobiletasks-Signed.apk
+APK=artifacts/Enigma.Tasks-X.Y.Z.apk
 
 "$BT"apksigner verify --verbose --print-certs "$APK"
 "$BT"aapt2 dump badging "$APK" | grep -E "^package:|^application-label:|^uses-permission:"
@@ -179,8 +181,9 @@ Every later release signed with the same key updates in place, lists included.
 
 ## 6. Tag the release
 
-Step 3 of [RELEASE.md](RELEASE.md): one tag covers both applications. Keep the signed `.apk` with the
-release if you want to be able to reinstall exactly that version later.
+Step 3 of [RELEASE.md](RELEASE.md): one tag covers both applications. Keep the signed `.apk` if you want to
+be able to reinstall exactly that version later, and not only in `artifacts/`: git ignores that folder, and
+`packaging\windows\buildmsi.ps1` empties it.
 
 ## When it goes wrong
 
@@ -193,6 +196,6 @@ it again with `-v:n` added and look for `Failed to load signer` — the line aft
 | `Failed to read Keystore password for signer #1: environment variable null not specified` | `ENIGMA_TASKS_KEY_PASS` is not set in this shell. | Run the `read … && export …` line of step 3 in the same shell as `dotnet publish`. |
 | `…enigma-tasks.keystore entry "<alias>" does not contain a key` | The alias is wrong. | `keytool -list -keystore ~/keystores/enigma-tasks.keystore` lists the aliases. |
 | `apksigner verify` prints `DOES NOT VERIFY` / `Missing META-INF/MANIFEST.MF` | The `-Signed.apk` is what a failed signing left behind, reused by a later build. | Delete `bin` and `obj` (step 3's first line) and build again. |
-| `Signer #1 certificate DN: CN=Android Debug, O=Android, C=US` | Built without the signing properties. | Use step 3's `dotnet publish`, not a plain `dotnet build`. |
+| `Signer #1 certificate DN: CN=Android Debug, O=Android, C=US` | Built without the signing properties. | Use step 3's script without `--debug-key`, not a plain `dotnet build`. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key. | Export, uninstall, install, import — see step 5. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The installed app has a higher versionCode. | Release a higher `<Version>`, or uninstall first (after exporting). |

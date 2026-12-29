@@ -1,17 +1,18 @@
 <#
 .SYNOPSIS
     Wipes the working tree back to what git tracks, then builds the release APK of Enigma tasks, signed
-    with the release key (or, with -DebugKey, with the SDK's debug key).
+    with the release key (or, with -DebugKey, with the SDK's debug key), in artifacts\.
 
 .DESCRIPTION
-    Produces
-    src/Enigma.Tasks.Android/bin/Release/net10.0-android/publish/io.github.enigmalibs.mobiletasks-Signed.apk
+    Produces artifacts\Enigma.Tasks-X.Y.Z.apk, signed with the release key, or, with -DebugKey,
+    artifacts\Enigma.Tasks-X.Y.Z-debug-key.apk. X.Y.Z is the <Version> in Directory.Build.props.
 
     Why the clean: a signing that fails leaves an unsigned "-Signed.apk" behind, which the next build
     takes as up to date, and `dotnet clean` does not remove the publish folder. `git clean -dxf` deletes
     every ignored and untracked file (bin/, obj/, .vs/, TestResults/, ...), so the release is built from
-    the sources alone. Keystores (*.keystore, *.jks) are never deleted. Untracked files that are not
-    ignored may be work in progress: the script lists them and stops, unless -Force is given.
+    the sources alone. Keystores (*.keystore, *.jks) are never deleted, and artifacts\ is kept, but for
+    the APK about to be built. Untracked files that are not ignored may be work in progress: the script
+    lists them and stops, unless -Force is given.
 
     Why the release key: Android only accepts an update signed with the key the installed app was signed
     with, so every release is signed with the one release key (docs/RELEASE-ANDROID.md, step 1), never with the
@@ -23,7 +24,7 @@
     (%LOCALAPPDATA%\Xamarin\Mono for Android\debug.keystore): only a build signed with it can update an
     app installed from one, so back it up.
 
-    The PowerShell twin of scripts/publish-android.sh: same checks, same order, same APK. Runs on Windows
+    The PowerShell twin of android-signed-apk.sh: same checks, same order, same APK. Runs on Windows
     PowerShell 5.1 and PowerShell 7. Requires git, the .NET SDK pinned in global.json, the .NET android
     workload, an Android SDK and a JDK (docs/RELEASE-ANDROID.md, "What you need"). Close the IDEs that have the
     repository open first.
@@ -41,18 +42,18 @@
     phone, never for a release.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts\publish-android.ps1
+    powershell -ExecutionPolicy Bypass -File packaging\android\android-signed-apk.ps1
 
     Asks for the keystore password, wipes the tree and builds the signed APK.
 
 .EXAMPLE
     $env:ENIGMA_TASKS_KEYSTORE = 'D:\keys\enigma-tasks.keystore'
-    .\scripts\publish-android.ps1 -Force
+    .\packaging\android\android-signed-apk.ps1 -Force
 
     Uses another keystore, and deletes the untracked files too.
 
 .EXAMPLE
-    .\scripts\publish-android.ps1 -DebugKey
+    .\packaging\android\android-signed-apk.ps1 -DebugKey
 
     Wipes the tree and builds the APK signed with the SDK's debug key, for your own phone.
 #>
@@ -68,10 +69,11 @@ $ErrorActionPreference = 'Stop'
 $defaultKeystore = Join-Path $HOME 'keystores\enigma-tasks.keystore'
 $defaultKeyAlias = 'enigma-tasks'
 
-$root = Split-Path -Parent $PSScriptRoot
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).ProviderPath
 $projectDir = Join-Path $root 'src\Enigma.Tasks.Android'
 $project = Join-Path $projectDir 'Enigma.Tasks.Android.csproj'
 $publishDir = Join-Path $projectDir 'bin\Release\net10.0-android\publish'
+$artifacts = Join-Path $root 'artifacts'
 
 # Everything is checked before anything is deleted: a refusal leaves the tree as it was.
 
@@ -87,6 +89,17 @@ foreach ($tool in 'git', 'dotnet') {
 $prefix = & git -C $root rev-parse --show-prefix
 if ($LASTEXITCODE -ne 0) { throw "$root is not a git work tree." }
 if (-not [string]::IsNullOrEmpty($prefix)) { throw "$root is not the root of its git work tree." }
+
+$props = [xml](Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw)
+$versionNode = $props.SelectSingleNode('/Project/PropertyGroup/Version')
+if ($null -eq $versionNode -or $versionNode.InnerText -notmatch '^\d+\.\d+\.\d+$') {
+    throw 'Directory.Build.props has no <Version> of the form X.Y.Z.'
+}
+$version = $versionNode.InnerText
+
+# The debug key's APK has a name of its own: it must neither pass for a release nor replace one.
+$suffix = if ($DebugKey) { '-debug-key' } else { '' }
+$apk = Join-Path $artifacts "Enigma.Tasks-$version$suffix.apk"
 
 if (-not $DebugKey) {
     $keystore = if ([string]::IsNullOrEmpty($env:ENIGMA_TASKS_KEYSTORE)) { $defaultKeystore } else { $env:ENIGMA_TASKS_KEYSTORE }
@@ -144,9 +157,6 @@ try {
         $password = $null
     }
 
-    $props = [xml](Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw)
-    $versionNode = $props.SelectSingleNode('/Project/PropertyGroup/Version')
-    $version = if ($null -eq $versionNode) { '(unknown version)' } else { $versionNode.InnerText }
     $what = if ($DebugKey) { "APK signed with the SDK's debug key" } else { 'signed release APK' }
     Write-Host "Enigma tasks ${version}: $what"
     Write-Host ''
@@ -157,9 +167,11 @@ try {
     & dotnet build-server shutdown | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not stop the .NET build servers.' }
 
-    Write-Host '==> Cleaning the working tree (git clean -dxf, keystores kept)'
-    & git -C $root clean -dxf -e '*.keystore' -e '*.jks'
+    Write-Host '==> Cleaning the working tree (git clean -dxf, keystores and artifacts\ kept)'
+    & git -C $root clean -dxf -e '*.keystore' -e '*.jks' -e '/artifacts/'
     if ($LASTEXITCODE -ne 0) { throw 'git clean failed.' }
+    # An earlier build of the same version goes, or it would pass for this one if this one fails.
+    if (Test-Path -LiteralPath $apk) { Remove-Item -LiteralPath $apk -Force }
 
     # Without these properties the Android build signs with the SDK's debug key.
     $signing = @()
@@ -187,7 +199,9 @@ try {
     if ($signed.Count -ne 1) {
         throw "Expected exactly one *-Signed.apk in $publishDir, found $($signed.Count)."
     }
-    $apk = $signed[0].FullName
+
+    New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
+    Copy-Item -LiteralPath $signed[0].FullName -Destination $apk
 
     $size = '{0:N0} MB' -f ($signed[0].Length / 1MB)
     Write-Host ''

@@ -154,3 +154,5 @@ completion records live in `docs/done/`.
 | - PHASE04        | Start from the copy, reconnect           | DONE   | (in FEATURE-8F13.md)          |
 | - PHASE05        | Phone: show the offline mode             | DONE   | (in FEATURE-8F13.md)          |
 | - PHASE06        | Desktop: show the offline mode           | DONE   | (in FEATURE-8F13.md)          |
+| FEATURE-BF89     | Android packaging folder                 | DONE   | docs/plan/FEATURE-BF89.md     |
+| FEATURE-1C78     | Release 3.4.0                            | DONE   | docs/plan/FEATURE-1C78.md     |
