@@ -1,6 +1,6 @@
 # FEATURE-BF89 — Android packaging folder
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-bf89-android-packaging`
 **Run:** feature/2026-12-29-android-packaging

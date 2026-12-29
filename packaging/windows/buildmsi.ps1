@@ -92,7 +92,7 @@ if ($null -eq $versionNode -or $versionNode.InnerText.Trim() -notmatch '^\d+\.\d
 $version = $versionNode.InnerText.Trim()
 $name = "Enigma.Tasks.$version"
 
-# The same exceptions as scripts\publish-android.ps1: a lost signing key cannot be replaced.
+# Keystores are kept, as by packaging\android\android-signed-apk.ps1: a lost signing key cannot be replaced.
 Write-Step "Cleaning the repository: git clean -dxf, keystores kept"
 & git -C $root clean -dxf -e '*.keystore' -e '*.jks'
 if ($LASTEXITCODE -ne 0) {
