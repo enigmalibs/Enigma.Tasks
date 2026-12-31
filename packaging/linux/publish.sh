@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Publishes Lists (Enigma.Tasks) for Linux x64. Runs, from wherever it is started:
+# Publishes Enigma Tasks (Enigma.Tasks) for Linux x64. Runs, from wherever it is started:
 #
 #   dotnet publish src/Enigma.Tasks.Desktop -c Release -r linux-x64 -p:PublishReadyToRun=true
 #

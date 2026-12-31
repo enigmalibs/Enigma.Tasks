@@ -1,6 +1,6 @@
 # FEATURE-0F52 — Desktop: the name Enigma Tasks
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-0f52-enigma-tasks-name`
 **Run:** feature/2027-01-01-desktop-navigation

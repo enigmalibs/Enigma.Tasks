@@ -1,5 +1,5 @@
 @echo off
-rem Publishes Lists (Enigma.Tasks) for Windows x64. Runs, from wherever it is started:
+rem Publishes Enigma Tasks (Enigma.Tasks) for Windows x64. Runs, from wherever it is started:
 rem
 rem     dotnet publish .\src\Enigma.Tasks.Desktop\ -c Release -r win-x64 -p:PublishReadyToRun=true
 rem

@@ -54,7 +54,7 @@ public sealed class MainWindowViewModelTests
             Assert.True(shell.Started);
             Assert.Equal([ShellPage.Lists], shell.Visited);
             Assert.Empty(infoBar.Shown);
-            Assert.Equal("Lists", viewModel.WindowTitle);
+            Assert.Equal("Enigma Tasks", viewModel.WindowTitle);
         });
     }
 
@@ -74,7 +74,7 @@ public sealed class MainWindowViewModelTests
             await viewModel.InitializeAsync();
 
             Assert.Equal([ShellPage.Lists], shell.Visited);
-            Assert.Equal("Liste Judith — Lists", viewModel.WindowTitle);
+            Assert.Equal("Liste Judith — Enigma Tasks", viewModel.WindowTitle);
         });
     }
 

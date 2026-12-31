@@ -137,7 +137,6 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// </summary>
     public void ShowLanguage()
     {
-        OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(OfflineText));
         OnPropertyChanged(nameof(TryAgainLabel));
         _shell.ShowLanguage();

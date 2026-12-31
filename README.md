@@ -15,7 +15,7 @@ files you can drop on the window, and lists that are saved as you tick them.
 
 ## Installing the desktop application on Linux
 
-One command, and "Lists" is in your application launcher with its icon — KDE Plasma, GNOME, or
+One command, and "Enigma Tasks" is in your application launcher with its icon — KDE Plasma, GNOME, or
 anything else that reads the XDG directories:
 
 ```bash
@@ -45,7 +45,7 @@ packaging/linux/uninstall.sh        # removes all four; your lists are not touch
 ## Installing the desktop application on Windows
 
 An MSI installs it for all users, as **Enigma Tasks** in *Installed apps* and `%ProgramFiles%\Enigma Tasks`, with a
-"Lists" shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime. A newer MSI replaces the
+shortcut on the desktop and one in the program menu. It needs the .NET 10 runtime. A newer MSI replaces the
 version installed, and uninstalling leaves your lists in `%APPDATA%\Enigma.Tasks`.
 
 One command builds it, `artifacts\Enigma.Tasks.X.Y.Z.msi`, on Windows, with git, the .NET 10 SDK and the WiX CLI

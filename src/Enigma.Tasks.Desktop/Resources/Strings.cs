@@ -12,8 +12,8 @@ namespace Enigma.Tasks.Desktop.Resources;
 /// </remarks>
 public static class Strings
 {
-    /// <summary>The application's name.</summary>
-    public static string AppName => Text("Lists", "Listes");
+    /// <summary>The application's name, which its launcher entry, its installer and its shortcuts have too.</summary>
+    public const string AppName = "Enigma Tasks";
 
     /* ------------------------------------------------------------------ navigation */
 

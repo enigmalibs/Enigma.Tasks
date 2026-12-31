@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Publishes Lists (Enigma.Tasks) for Windows x64.
+    Publishes Enigma Tasks (Enigma.Tasks) for Windows x64.
 
 .DESCRIPTION
     Runs, from wherever it is started:
