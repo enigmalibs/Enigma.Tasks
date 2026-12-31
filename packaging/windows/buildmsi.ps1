@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds the Windows installer of Lists (Enigma.Tasks): artifacts\Enigma.Tasks.X.Y.Z.msi.
+    Builds the Windows installer of Enigma Tasks: artifacts\Enigma.Tasks.X.Y.Z.msi.
 
 .DESCRIPTION
     Runs, from wherever it is started, on the repository it sits in:
@@ -14,10 +14,9 @@
         3. Enigma.Msi        packages the publish folder into the MSI, uncompressed for speed
 
     X.Y.Z is the <Version> in Directory.Build.props. The MSI installs "Enigma Tasks" for all users in
-    %ProgramFiles%\Enigma Tasks, with a shortcut on the desktop and one in the program menu, both named
-    "Lists" as the application's window is. It upgrades a version installed from an earlier MSI: every MSI
-    carries the same upgrade code. The Enigma.Msi profile it was built from is kept beside it, as
-    Enigma.Tasks.X.Y.Z.msipkg.json.
+    %ProgramFiles%\Enigma Tasks, with a shortcut on the desktop and one in the program menu. It upgrades a
+    version installed from an earlier MSI: every MSI carries the same upgrade code. The Enigma.Msi profile
+    it was built from is kept beside it, as Enigma.Tasks.X.Y.Z.msipkg.json.
 
     git, the .NET 10 SDK and the WiX CLI (dotnet tool install --global wix) must be on the PATH. They
     are checked before anything is cleaned. Enigma.Msi's worker is in Enigma.Msi.Worker\, next to this
@@ -39,9 +38,8 @@ $ErrorActionPreference = 'Stop'
 # The product line's identity in Windows Installer, the same in every MSI of Enigma.Tasks: it is what
 # makes a new version replace the installed one instead of installing beside it. Never change it.
 $UpgradeCode = '0d438bd4-a95a-4227-b0fa-4b499fe2adc0'
+# The application's name: in Installed apps, for its folder and its shortcuts, and in its window's title.
 $ProductName = 'Enigma Tasks'
-# What the application calls itself: its window's title, and its name in the Linux launcher.
-$ShortcutName = 'Lists'
 # Josue Clement with its two e-acutes: this file is ASCII because Windows PowerShell 5.1 reads a script
 # without a byte-order mark in the ANSI code page.
 $Manufacturer = "Josu$([char]0x00E9) Cl$([char]0x00E9)ment"
@@ -143,13 +141,13 @@ $package = [ordered] @{
     shortcuts     = @(
         [ordered] @{
             shortcutPath = '%Desktop%'
-            shortcutName = $ShortcutName
+            shortcutName = $ProductName
             targetPath   = $shortcutTarget
             iconPath     = $icon
         },
         [ordered] @{
             shortcutPath = '%ProgramMenu%'
-            shortcutName = $ShortcutName
+            shortcutName = $ProductName
             targetPath   = $shortcutTarget
             iconPath     = $icon
         }

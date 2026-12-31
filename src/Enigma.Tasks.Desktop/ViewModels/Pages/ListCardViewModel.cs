@@ -8,7 +8,7 @@ using Enigma.Tasks.Desktop.Resources;
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
 /// <summary>
-/// One list on the library page: how far through it one is, and the catalog it can become.
+/// One list on the lists page: how far through it one is, and the catalog it can become.
 /// </summary>
 public sealed class ListCardViewModel : CardViewModel
 {

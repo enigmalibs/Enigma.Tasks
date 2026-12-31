@@ -82,18 +82,9 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CardViewModel">
               <Border Classes="card">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
 
-                  <!-- The one that is open is marked by a bar rather than by a fill: the cards are read
-                       as a column of names, and a filled plate among them reads as a selection
-                       the user has to undo. -->
-                  <Border Grid.Column="0"
-                          Width="3"
-                          CornerRadius="2"
-                          Background="{DynamicResource EnigmaAccentBrush}"
-                          IsVisible="{Binding IsOpen}" />
-
-                  <StackPanel Grid.Column="1" Spacing="6">
+                  <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock Text="{Binding Name}"
                                FontWeight="SemiBold"
                                FontSize="15"
@@ -130,7 +121,7 @@
                                  Background="{DynamicResource EnigmaBackgroundBrush}" />
                   </StackPanel>
 
-                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <Button Command="{Binding NewListCommand}"
                             Padding="12,5"
                             IsVisible="{Binding NewListCommand, Converter={x:Static ObjectConverters.IsNotNull}}">

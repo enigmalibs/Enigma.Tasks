@@ -3,14 +3,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
-using Enigma.Tasks.Desktop.Resources;
-using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
-using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Enigma.Tasks.Core.Model;
 using Enigma.Tasks.Core.Security;
 using Enigma.Tasks.Core.Settings;
 using Enigma.Tasks.Core.Storage;
 using Enigma.Tasks.Core.Storage.Remote;
+using Enigma.Tasks.Core.Workspace;
+using Enigma.Tasks.Desktop.Resources;
+using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
+using Enigma.Tasks.Desktop.ViewModels.Pages;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -479,8 +480,9 @@ public sealed class DatabaseViewModelTests
             await SaveAsync(context);
             context.Form.UseRemote = true;
             await context.Form.LastSwitch;
-            context.App.Operations.AddCategory(context.App.Lists.Current!.List, "Habits");
-            context.App.Lists.Touch();
+            WorkspaceEntry list = Assert.Single(context.App.Lists.Entries);
+            context.App.Operations.AddCategory(list.List, "Habits");
+            context.App.Lists.Touch(list);
             int reported = context.InfoBar.Shown.Count;
 
             // The confirmation is the last thing before the removal; from then on there is no connection.

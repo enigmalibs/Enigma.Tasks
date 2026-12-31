@@ -43,7 +43,7 @@ public sealed record AppSettings
     public string? LastListFile { get; init; }
 
     /// <summary>
-    /// Gets the identity of the list that was open when the application last closed.
+    /// Gets the identity of the list that was open when the application last closed, if one was.
     /// </summary>
     public string? LastListId { get; init; }
 

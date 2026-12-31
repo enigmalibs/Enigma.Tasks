@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.5
-Name=Lists
+Name=Enigma Tasks
 GenericName=Checklists
 Comment=Reusable checklists: packing lists, shopping lists, anything you tick off and reset
 Exec=@EXEC@

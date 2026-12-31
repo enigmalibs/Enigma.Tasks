@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Xunit;
@@ -31,8 +32,10 @@ public sealed class WindowsInstallerIdentityTests
     public void TheShortcuts_AreNamedLikeTheApplicationAndItsLinuxLauncherEntry()
     {
         string[] entry = File.ReadAllLines(Path.Combine(RepositoryRoot.Path, "packaging", "linux", "enigma-tasks.desktop.in"));
+        string[] script = File.ReadAllLines(Script("buildmsi.ps1"));
 
-        Assert.Contains($"$ShortcutName = '{Strings.AppName}'", File.ReadAllLines(Script("buildmsi.ps1")));
+        Assert.Contains($"$ProductName = '{Strings.AppName}'", script);
+        Assert.Equal(2, script.Count(line => line.Trim() == "shortcutName = $ProductName"));
         Assert.Contains($"Name={Strings.AppName}", entry);
     }
 

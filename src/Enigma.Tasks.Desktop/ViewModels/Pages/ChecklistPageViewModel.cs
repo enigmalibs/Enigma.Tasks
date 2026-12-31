@@ -111,6 +111,7 @@ public class ChecklistPageViewModel : PageViewModelBase
         AddCategoryCommand = new RelayCommand(AddCategory);
         RenameListCommand = new AsyncRelayCommand(RenameListAsync);
         UndoCommand = new RelayCommand(Undo, () => _editor.CanUndo);
+        BackCommand = new RelayCommand(() => _lists.Open(null));
 
         Drag = new ReorderDrag(_editor, Categories);
 
@@ -132,19 +133,9 @@ public class ChecklistPageViewModel : PageViewModelBase
     public ReorderDrag Drag { get; }
 
     /// <summary>
-    /// Gets a value indicating whether a list is open.
-    /// </summary>
-    public bool HasList => _lists.Current is not null;
-
-    /// <summary>
-    /// Gets a value indicating whether the page shows its "nothing open" state.
-    /// </summary>
-    public bool HasNoList => !HasList;
-
-    /// <summary>
     /// Gets a value indicating whether a list is open but holds no category yet.
     /// </summary>
-    public bool IsEmptyList => HasList && Categories.Count == 0;
+    public bool IsEmptyList => _lists.Current is not null && Categories.Count == 0;
 
     /// <summary>
     /// Gets a value indicating whether items can be ticked off: in a list, never in a catalog.
@@ -162,14 +153,14 @@ public class ChecklistPageViewModel : PageViewModelBase
     public virtual string EmptyTitle => Strings.EmptyListTitle;
 
     /// <summary>
-    /// Gets the command that leaves the page, where there is somewhere to go back to.
+    /// Gets the command that closes the list and goes back to all of them.
     /// </summary>
-    public virtual RelayCommand? BackCommand => null;
+    public RelayCommand BackCommand { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the page shows a back button.
+    /// Gets what the back button says.
     /// </summary>
-    public bool CanGoBack => BackCommand is not null;
+    public virtual string BackLabel => Strings.BackToLists;
 
     /// <summary>
     /// Gets or sets a value indicating whether the structural controls are shown.
@@ -202,9 +193,9 @@ public class ChecklistPageViewModel : PageViewModelBase
     public string EditLabel => IsEditing ? Strings.EditOff : Strings.EditOn;
 
     /// <summary>
-    /// Gets the open list's name, or the empty state's title.
+    /// Gets the open list's name; empty when none is, and the page not shown.
     /// </summary>
-    public string Title => _lists.Current?.List.Name ?? Strings.NoListTitle;
+    public string Title => _lists.Current?.List.Name ?? string.Empty;
 
     /// <summary>
     /// Gets the "80 / 94" the header shows.
@@ -502,8 +493,6 @@ public class ChecklistPageViewModel : PageViewModelBase
             category => new CategoryCardViewModel(category, this, folded.Contains(category.Id)),
             card => card.Sync());
 
-        OnPropertyChanged(nameof(HasList));
-        OnPropertyChanged(nameof(HasNoList));
         OnPropertyChanged(nameof(IsEmptyList));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Entry));

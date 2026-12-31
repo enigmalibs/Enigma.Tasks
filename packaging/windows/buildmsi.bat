@@ -1,5 +1,5 @@
 @echo off
-rem Builds the Windows installer of Lists (Enigma.Tasks), artifacts\Enigma.Tasks.X.Y.Z.msi, from a cmd
+rem Builds the Windows installer of Enigma Tasks, artifacts\Enigma.Tasks.X.Y.Z.msi, from a cmd
 rem prompt: it runs buildmsi.ps1, beside this script, with no PowerShell execution policy in the way.
 rem
 rem buildmsi.ps1 cleans the repository (git clean -dxf: every file git does not track is deleted),

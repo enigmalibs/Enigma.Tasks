@@ -160,3 +160,8 @@ completion records live in `docs/done/`.
 | - PHASE01        | Avalonia 12.2 and the Enigma controls    | DONE   | (in FEATURE-7AA2.md)          |
 | - PHASE02        | .NET 11 packages, Npgsql and xUnit       | DONE   | (in FEATURE-7AA2.md)          |
 | FEATURE-618A     | Release 3.5.0                            | DONE   | docs/plan/FEATURE-618A.md     |
+| FEATURE-107C     | Desktop: small rail, lists in place      | DONE   | docs/plan/FEATURE-107C.md     |
+| - PHASE01        | Lists open in place, like catalogs       | DONE   | (in FEATURE-107C.md)          |
+| - PHASE02        | Small navigation rail                    | DONE   | (in FEATURE-107C.md)          |
+| FEATURE-0F52     | Desktop: the name Enigma Tasks           | DONE   | docs/plan/FEATURE-0F52.md     |
+| FEATURE-F5E1     | Release 3.6.0                            | DONE   | docs/plan/FEATURE-F5E1.md     |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Installs Lists (Enigma.Tasks) for the current user, into the XDG directories:
+# Installs Enigma Tasks (Enigma.Tasks) for the current user, into the XDG directories:
 #
 #   $XDG_DATA_HOME/enigma-tasks                             the application
 #   $XDG_BIN_HOME/enigma-tasks                              a symlink to its launcher
@@ -39,7 +39,7 @@ usage() {
     cat <<'USAGE'
 Usage: install.sh [options]
 
-Installs Lists (Enigma.Tasks) for the current user. With no options it builds the
+Installs Enigma Tasks for the current user. With no options it builds the
 application from this repository, bundling the .NET runtime, and installs the result.
 
 Options:
@@ -135,7 +135,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf 'Installing Lists (Enigma.Tasks)\n\n'
+printf 'Installing Enigma Tasks\n\n'
 
 # ---------------------------------------------------------------- 1. get the application
 
@@ -250,7 +250,7 @@ command -v update-desktop-database > /dev/null 2>&1 && update-desktop-database -
 command -v gtk-update-icon-cache > /dev/null 2>&1 && gtk-update-icon-cache -q -t -f "${icon_root}" 2>/dev/null || true
 command -v kbuildsycoca6 > /dev/null 2>&1 && kbuildsycoca6 --noincremental > /dev/null 2>&1 || true
 
-printf '\nDone. "Lists" is in your application launcher.\n'
+printf '\nDone. "Enigma Tasks" is in your application launcher.\n'
 
 case ":${PATH}:" in
     *":${bin_home}:"*) printf 'Run it from a terminal with: %s\n' "${APP_ID}" ;;
