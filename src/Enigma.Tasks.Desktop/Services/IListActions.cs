@@ -9,7 +9,7 @@ namespace Enigma.Tasks.Desktop.Services;
 /// says what happened.
 /// </summary>
 /// <remarks>
-/// One place for these rather than a copy in every ViewModel: the library page, the window's
+/// One place for these rather than a copy in every ViewModel: the lists page, the window's
 /// file drop and the keyboard shortcuts all do the same things, and they all have to keep
 /// <see cref="IActiveListService"/> and the database in step.
 /// </remarks>

@@ -62,9 +62,6 @@ public abstract class CardViewModel : ViewModelBase
     /// <summary>Gets the ticked share, as a percentage for the progress bar.</summary>
     public double ProgressPercent => Progress.Ratio * 100d;
 
-    /// <summary>Gets a value indicating whether this is the one currently open.</summary>
-    public bool IsOpen => ReferenceEquals(_page.Current, Entry);
-
     /// <summary>
     /// Gets a value indicating whether it is one's own, rather than shared by somebody else.
     /// </summary>
@@ -122,8 +119,7 @@ public abstract class CardViewModel : ViewModelBase
 
     /// <summary>
     /// Raises the property changes for everything that can change without the card being
-    /// rebuilt: the name after a rename, the counts after an edit, the highlight after another
-    /// one is opened, who has it after it was shared.
+    /// rebuilt: the name after a rename, the counts after an edit, who has it after it was shared.
     /// </summary>
     public void Refresh()
     {
@@ -131,7 +127,6 @@ public abstract class CardViewModel : ViewModelBase
         OnPropertyChanged(nameof(Composition));
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(ProgressPercent));
-        OnPropertyChanged(nameof(IsOpen));
         OnPropertyChanged(nameof(IsOwner));
         OnPropertyChanged(nameof(CanStopSharing));
         OnPropertyChanged(nameof(SharingText));

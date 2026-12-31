@@ -40,7 +40,7 @@ public sealed class MainWindowViewModelTests
     public MainWindowViewModelTests(HeadlessAvaloniaFixture avalonia) => _avalonia = avalonia;
 
     [Fact]
-    public void InitializeAsync_WithNoList_OpensOnTheLibrary()
+    public void InitializeAsync_WithNoList_StartsOnTheLists()
     {
         _avalonia.RunAsync(async () =>
         {
@@ -52,19 +52,20 @@ public sealed class MainWindowViewModelTests
             await viewModel.InitializeAsync();
 
             Assert.True(shell.Started);
-            Assert.Equal(ShellPage.Lists, shell.Current);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
             Assert.Empty(infoBar.Shown);
             Assert.Equal("Lists", viewModel.WindowTitle);
         });
     }
 
     [Fact]
-    public void InitializeAsync_WithAList_OpensOnItAndPutsItInTheTitle()
+    public void InitializeAsync_OpensTheListOfLastTime_AndPutsItInTheTitle()
     {
         _avalonia.RunAsync(async () =>
         {
             using TempApp app = new();
-            await app.Store.CreateAsync("Liste Judith");
+            WorkspaceEntry judith = await app.Store.CreateAsync("Liste Judith");
+            await app.Settings.UpdateAsync(settings => settings with { LastListId = judith.Id });
 
             RecordingShellNavigation shell = new();
             RecordingInfoBarService infoBar = new();
@@ -72,7 +73,7 @@ public sealed class MainWindowViewModelTests
 
             await viewModel.InitializeAsync();
 
-            Assert.Equal(ShellPage.Checklist, shell.Current);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
             Assert.Equal("Liste Judith — Lists", viewModel.WindowTitle);
         });
     }
@@ -138,7 +139,8 @@ public sealed class MainWindowViewModelTests
 
             Assert.Equal(2, added);
             Assert.Equal(2, app.Lists.Entries.Count);
-            Assert.Equal(ShellPage.Checklist, shell.Current);
+            Assert.NotNull(app.Lists.Current);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
 
             // Two files, one sentence.
             InfoBar bar = Assert.Single(infoBar.Shown);
@@ -160,8 +162,8 @@ public sealed class MainWindowViewModelTests
 
             // Ctrl+N
             await viewModel.NewListCommand.ExecuteAsync(null);
-            Assert.Single(app.Lists.Entries);
-            Assert.Equal(ShellPage.Checklist, shell.Current);
+            Assert.Same(Assert.Single(app.Lists.Entries), app.Lists.Current);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
 
             // Ctrl+O
             picker.OpenPath = TestLists.JudithJsonPath;
@@ -383,6 +385,7 @@ public sealed class MainWindowViewModelTests
             ManualTime time = new();
             using TempApp app = new(time: time);
             await app.KeepServerListsAsync("Trip");
+            await app.Settings.UpdateAsync(settings => settings with { LastListId = "Trip" });
             await app.Server.InsertAsync("New", ListKind.List, new TaskList("New"));
             TaskCompletionSource answer = new();
             app.RemoteRepository.ReadGate = answer.Task;
@@ -392,7 +395,7 @@ public sealed class MainWindowViewModelTests
 
             Task opening = viewModel.InitializeAsync();
             await Eventually.IsTrueAsync(() => shell.Started, "the first page was shown");
-            Assert.Equal(ShellPage.Checklist, shell.Current);
+            Assert.Equal([ShellPage.Lists], shell.Visited);
             Assert.False(opening.IsCompleted);
             Assert.Equal("Trip", app.Lists.Current?.List.Name);
 
@@ -456,6 +459,9 @@ public sealed class MainWindowViewModelTests
         });
     }
 
+    /// <summary>
+    /// Starts the application on some lists, and opens the first one.
+    /// </summary>
     private static async Task<(MainWindowViewModel ViewModel, RecordingInfoBarService InfoBar)> StartWithAsync(
         TempApp app,
         params string[] names)
@@ -471,6 +477,7 @@ public sealed class MainWindowViewModelTests
             infoBar,
             app.BuildActions(new ScriptedFilePicker(), infoBar));
         await viewModel.InitializeAsync();
+        app.Lists.Open(app.Lists.Entries[0]);
 
         return (viewModel, infoBar);
     }

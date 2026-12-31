@@ -17,10 +17,7 @@ public static class Strings
 
     /* ------------------------------------------------------------------ navigation */
 
-    /// <summary>The rail entry for the open list.</summary>
-    public static string PageChecklist => Text("Checklist", "Liste");
-
-    /// <summary>The rail entry for the library.</summary>
+    /// <summary>The rail entry for the lists.</summary>
     public static string PageLists => Text("Lists", "Listes");
 
     /// <summary>The rail entry for the preferences.</summary>
@@ -28,10 +25,10 @@ public static class Strings
 
     /* ----------------------------------------------------------------------- lists */
 
-    /// <summary>Title of the library page.</summary>
+    /// <summary>Title of the lists page.</summary>
     public static string ListsTitle => Text("My lists", "Mes listes");
 
-    /// <summary>What the library page says when there is no list.</summary>
+    /// <summary>What the lists page says when there is no list.</summary>
     public static string ListsEmptyTitle => Text("No lists yet", "Aucune liste");
 
     /// <summary>What to do about it.</summary>
@@ -44,13 +41,8 @@ public static class Strings
 
     /* ------------------------------------------------------------------- checklist */
 
-    /// <summary>What the checklist page says when no list is open.</summary>
-    public static string NoListTitle => Text("No list open", "Aucune liste ouverte");
-
-    /// <summary>What to do about it.</summary>
-    public static string NoListHint => Text(
-        "Pick a list under \"Lists\", or create one.",
-        "Choisissez une liste dans « Listes », ou créez-en une.");
+    /// <summary>The button that leaves an open list.</summary>
+    public static string BackToLists => Text("Back to the lists", "Retour aux listes");
 
     /// <summary>Label of the command that ticks everything.</summary>
     public static string CheckAll => Text("Tick everything", "Tout cocher");

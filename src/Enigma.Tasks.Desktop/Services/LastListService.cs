@@ -7,7 +7,7 @@ using Enigma.Tasks.Core.Workspace;
 namespace Enigma.Tasks.Desktop.Services;
 
 /// <summary>
-/// The lists of an application that always shows one: the one that was open last time, or the first.
+/// The lists of an application that starts where it was left: on the list that was open, or on all of them.
 /// </summary>
 public sealed class LastListService : ActiveListService
 {
@@ -30,6 +30,16 @@ public sealed class LastListService : ActiveListService
     {
         _settings = settings;
         _background = background;
+
+        CurrentChanged += (_, _) =>
+        {
+            // Closed by whoever went back to all the lists: the next refresh must not open it again. Without a
+            // list, it is the application that empties itself before it reads another database.
+            if (Current is null && Entries.Count > 0)
+            {
+                Remember(null);
+            }
+        };
     }
 
     /// <inheritdoc />
@@ -37,19 +47,25 @@ public sealed class LastListService : ActiveListService
     {
         string? wanted = _settings.Current.LastListId;
 
-        // A list that has gone away since last time is not an error: fall back to the first one,
-        // which is what a user who opens the application expects to see anyway.
-        return Entries.FirstOrDefault(entry => string.Equals(entry.Id, wanted, StringComparison.Ordinal))
-            ?? Entries.FirstOrDefault();
+        // A list that has gone away since last time is not an error: all of them are shown.
+        return Entries.FirstOrDefault(entry => string.Equals(entry.Id, wanted, StringComparison.Ordinal));
     }
 
     /// <inheritdoc />
     protected override void OnOpened(WorkspaceEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-
-        // Not waited for: the list is open either way, and the settings service writes one change at a time,
-        // in order. One that could not be remembered is logged, and not worth interrupting anyone over.
-        _background.WatchQuietly(_settings.UpdateAsync(settings => settings with { LastListId = entry.Id }));
+        Remember(entry.Id);
     }
+
+    /// <summary>
+    /// Writes down which list is open, for the next start.
+    /// </summary>
+    /// <param name="id">The list's identity, or <see langword="null"/> when all of them are shown.</param>
+    /// <remarks>
+    /// Not waited for: the page has changed either way, and the settings service writes one change at a time, in
+    /// order. One that could not be remembered is logged, and not worth interrupting anyone over.
+    /// </remarks>
+    private void Remember(string? id)
+        => _background.WatchQuietly(_settings.UpdateAsync(settings => settings with { LastListId = id }));
 }

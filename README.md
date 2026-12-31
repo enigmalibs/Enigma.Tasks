@@ -232,10 +232,12 @@ Nothing is shared from the file on this computer: there is nobody else in it.
   around. The everyday view stays a clean checklist.
 - **Undo** the last deletion with `Ctrl+Z`. Deleting a category that still holds items asks
   first.
-- **Lists** (the second page) holds every list: create, open, rename, duplicate,
-  delete, import and export.
-- **Catalogs** (the third page) hold everything you might ever need, such as all you could pack for a
-  holiday, with nothing to tick. *Save as catalog*, in a list's ⋮ menu, makes one from a list.
+- **Lists** (the first page) holds every list: create, open, rename, duplicate,
+  delete, import and export. *Open* shows the list in the same place, and the arrow beside its name goes back to all of
+  them. The application starts where you left it: on the open list, or on all of them.
+- **Catalogs** (the second page) hold everything you might ever need, such as all you could pack for a
+  holiday, with nothing to tick. They open and close like a list. *Save as catalog*, in a list's ⋮ menu, makes one from
+  a list.
 - **New list from a catalog**: *New list…* on a catalog, or the books icon on the Lists page, then
   pick what you need this time. The list is a copy: editing the catalog later never changes it.
 - **Add from a catalog…** (the books icon on the open list) picks more items for it. What the list
@@ -405,7 +407,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 1180 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1182 tests
 ```
 
 ```

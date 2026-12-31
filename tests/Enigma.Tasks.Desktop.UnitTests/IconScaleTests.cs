@@ -66,8 +66,7 @@ public sealed class IconScaleTests
 
             Control view = page switch
             {
-                nameof(ChecklistPageView) => provider.GetRequiredService<ChecklistPageView>(),
-                nameof(OverviewPageView) => provider.GetRequiredService<OverviewPageView>(),
+                nameof(ListsPageView) => provider.GetRequiredService<ListsPageView>(),
                 nameof(CatalogsPageView) => provider.GetRequiredService<CatalogsPageView>(),
                 _ => provider.GetRequiredService<SettingsPageView>(),
             };
@@ -115,15 +114,12 @@ public sealed class IconScaleTests
     /// </remarks>
     public static TheoryData<string, double[]> Pages => new()
     {
-        // The empty-state glyph, then the back arrow, the six header commands and the edit toggle.
-        { nameof(ChecklistPageView), [20, 20, 20, 20, 20, 20, 20, 20, 48] },
+        // The cards: the "+" beside the New list label, the four toolbar commands, the empty-state glyph. Then the
+        // open list: the back arrow, the six header commands and the edit toggle.
+        { nameof(ListsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48] },
 
-        // The "+" beside the New list label, the four toolbar commands, the empty-state glyph.
-        { nameof(OverviewPageView), [16, 20, 20, 20, 20, 48] },
-
-        // The overview page, whose two commands that only lists have are hidden by a ViewModel that is not there;
-        // then the editor beneath, which is the checklist page.
-        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48, 48] },
+        // The same two, whose commands that only lists have are hidden by a ViewModel that is not there.
+        { nameof(CatalogsPageView), [16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 48] },
 
         // The two that sit beside a label, for the backup; the settings cards' own icons are geometry.
         { nameof(SettingsPageView), [16, 16] },

@@ -157,15 +157,10 @@ public sealed class MainWindowViewModel : ViewModelBase
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<WorkspaceProblem> problems = [];
-        ShellPage first = ShellPage.Lists;
 
         try
         {
             problems = await _library.LoadAsync(cancellationToken);
-
-            // Open on the list if there is one, and on the library when there is not: an empty
-            // checklist page would be a dead end on first run.
-            first = _library.Lists.Current is null ? ShellPage.Lists : ShellPage.Checklist;
         }
         catch (Exception exception) when (exception.IsExpected)
         {
@@ -175,7 +170,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         finally
         {
             // Whatever happened: a window without a page has no way out, not even to the settings.
-            _shell.Start(first);
+            _shell.Start(ShellPage.Lists);
         }
 
         if (problems.Count > 0)
@@ -205,7 +200,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         if (added > 0)
         {
-            _shell.GoTo(ShellPage.Checklist);
+            _shell.GoTo(ShellPage.Lists);
         }
 
         return added;
@@ -215,7 +210,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         if (await _actions.CreateAsync(Strings.NewListName, cancellationToken) is not null)
         {
-            _shell.GoTo(ShellPage.Checklist);
+            _shell.GoTo(ShellPage.Lists);
         }
     }
 
@@ -223,7 +218,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         if (await _actions.ImportFromFileAsync(cancellationToken) is not null)
         {
-            _shell.GoTo(ShellPage.Checklist);
+            _shell.GoTo(ShellPage.Lists);
         }
     }
 

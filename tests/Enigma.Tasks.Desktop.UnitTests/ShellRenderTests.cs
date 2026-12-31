@@ -135,7 +135,7 @@ public sealed class ShellRenderTests
                 Assert.NotNull(window.HostInfoBar);
 
                 // The page the rail selected was actually built and put on screen.
-                Assert.IsType<OverviewPageView>(navigation.CurrentPage);
+                Assert.IsType<ListsPageView>(navigation.CurrentPage);
             }
             finally
             {
@@ -160,7 +160,7 @@ public sealed class ShellRenderTests
             navigation.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
 
             shell.Start(ShellPage.Lists);
-            UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
+            UiPump.Until(() => navigation.CurrentPage is ListsPageView);
 
             for (int visit = 0; visit < 2; visit++)
             {
@@ -169,8 +169,8 @@ public sealed class ShellRenderTests
                 Assert.IsType<PickItemsPageView>(navigation.CurrentPage);
 
                 picking.Cancel();
-                UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
-                Assert.IsType<OverviewPageView>(navigation.CurrentPage);
+                UiPump.Until(() => navigation.CurrentPage is ListsPageView);
+                Assert.IsType<ListsPageView>(navigation.CurrentPage);
             }
 
             Assert.True(failure is null, failure);
@@ -196,7 +196,7 @@ public sealed class ShellRenderTests
             Assert.Equal("hunter2", form.Password);
 
             shell.GoTo(ShellPage.Lists);
-            UiPump.Until(() => navigation.CurrentPage is OverviewPageView);
+            UiPump.Until(() => navigation.CurrentPage is ListsPageView);
             Assert.Equal(("", ""), (form.ConnectionText, form.Password));
 
             shell.GoTo(ShellPage.Settings);

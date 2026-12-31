@@ -10,9 +10,9 @@ namespace Enigma.Tasks.Core.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every page observes this rather than holding its own copy: the Lists page changes which list is
-/// open, the Checklist page edits it, and the Lists page's progress follows the edits. One service
-/// means one truth, and one place where a change turns into a scheduled save.
+/// Every page observes this rather than holding its own copy: the cards change which list is open,
+/// the checklist edits it, and the cards' progress follows the edits. One service means one truth, and
+/// one place where a change turns into a scheduled save.
 /// </para>
 /// <para>
 /// It lives on the UI thread, and so do its events, but for the one that says otherwise.

@@ -79,8 +79,7 @@ public sealed class CompositionRootTests
             Assert.NotNull(provider.GetRequiredService<MainWindowViewModel>());
 
             // The pages, both halves.
-            Assert.NotNull(provider.GetRequiredService<ChecklistPageView>());
-            Assert.NotNull(provider.GetRequiredService<OverviewPageView>());
+            Assert.NotNull(provider.GetRequiredService<ListsPageView>());
             Assert.NotNull(provider.GetRequiredService<CatalogsPageView>());
             Assert.NotNull(provider.GetRequiredService<PickItemsPageView>());
             Assert.NotNull(provider.GetRequiredService<SettingsPageView>());
@@ -122,8 +121,8 @@ public sealed class CompositionRootTests
             using ServiceProvider provider = AppContainer.Build();
 
             Assert.NotSame(
-                provider.GetRequiredService<OverviewPageView>(),
-                provider.GetRequiredService<OverviewPageView>());
+                provider.GetRequiredService<ListsPageView>(),
+                provider.GetRequiredService<ListsPageView>());
             Assert.Same(
                 provider.GetRequiredService<ListsPageViewModel>(),
                 provider.GetRequiredService<ListsPageViewModel>());
@@ -139,7 +138,7 @@ public sealed class CompositionRootTests
 
             INavigationService navigation = provider.GetRequiredService<IShellNavigation>().Service;
 
-            Assert.Equal(["Checklist", "Lists", "Catalogs"], navigation.Items.Select(item => item.Header));
+            Assert.Equal(["Lists", "Catalogs"], navigation.Items.Select(item => item.Header));
             Assert.Equal(["Settings"], navigation.FooterItems.Select(item => item.Header));
             Assert.All(navigation.Items, item => Assert.NotNull(item.IconData), throwIfEmpty: true);
         });

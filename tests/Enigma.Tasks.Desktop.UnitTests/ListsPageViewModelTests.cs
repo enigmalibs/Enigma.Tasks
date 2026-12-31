@@ -20,7 +20,7 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// The library page: creating, opening, importing, exporting, copying, renaming and deleting a
+/// The lists page: creating, opening, importing, exporting, copying, renaming and deleting a
 /// list — with what is stored checked at every step.
 /// </summary>
 /// <remarks>
@@ -49,8 +49,7 @@ public sealed class ListsPageViewModelTests
             CardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("New list", card.Name);
             Assert.Equal("New list", (await context.App.StoredAsync(card.Entry.Id))?.Name);
-            Assert.True(card.IsOpen);
-            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            AssertShows(context, card);
             Assert.False(context.Page.IsEmpty);
         });
     }
@@ -140,7 +139,7 @@ public sealed class ListsPageViewModelTests
             // And the file that was imported has not been touched.
             Assert.Equal(TestLists.ReadJudithJson(), await File.ReadAllTextAsync(source));
 
-            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            AssertShows(context, card);
             Assert.Equal(InfoBarSeverity.Success, Assert.Single(context.InfoBar.Shown).Severity);
         });
     }
@@ -154,7 +153,6 @@ public sealed class ListsPageViewModelTests
         Run(async context =>
         {
             CardViewModel card = await ImportJudithAsync(context);
-            Assert.Equal([ShellPage.Checklist], context.Shell.Visited);
 
             context.Dialogs.Respond = dialog =>
             {
@@ -163,7 +161,6 @@ public sealed class ListsPageViewModelTests
                 return DialogResult.Primary;
             };
             await context.Page.PasteListCommand.ExecuteAsync(null);
-            Assert.Equal([ShellPage.Checklist, ShellPage.Checklist], context.Shell.Visited);
 
             await card.DuplicateCommand.ExecuteAsync(null);
             context.Picker.SavePath = Path.Combine(context.App.Root, "out.json");
@@ -246,7 +243,7 @@ public sealed class ListsPageViewModelTests
             CardViewModel card = Assert.Single(context.Page.Cards);
             Assert.Equal("Collée", card.Name);
             Assert.Equal("1 / 2", card.ProgressText);
-            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            AssertShows(context, card);
         });
     }
 
@@ -610,22 +607,82 @@ public sealed class ListsPageViewModelTests
 
     /* ------------------------------------------------------------------ opening */
 
+    /// <summary>
+    /// The list takes the place of the cards, as a catalog does on its own page.
+    /// </summary>
     [Fact]
-    public void Open_ShowsTheListAndMarksItsCard()
+    public void Open_ShowsTheListInThePage_AndBackShowsTheCardsUpToDate()
     {
         Run(async context =>
         {
-            context.Picker.OpenPath = TestLists.JudithJsonPath;
-            await context.Page.ImportFileCommand.ExecuteAsync(null);
+            CardViewModel judith = await ImportJudithAsync(context);
             await context.Page.NewCommand.ExecuteAsync(null);
+            Assert.Equal("Back to the lists", context.Page.Editor.BackLabel);
+            context.Page.Editor.BackCommand.Execute(null);
+            Assert.Equal((true, false), (context.Page.IsBrowsing, context.Page.IsOpen));
 
-            CardViewModel judith = context.Page.Cards.Single(card => card.Name == "Liste Judith");
+            List<string?> changed = [];
+            context.Page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
             judith.OpenCommand.Execute(null);
 
-            Assert.True(judith.IsOpen);
-            Assert.False(context.Page.Cards.Single(card => card.Name == "New list").IsOpen);
-            Assert.Same(judith.Entry, context.App.Lists.Current);
+            AssertShows(context, judith);
+            Assert.Superset(new HashSet<string?> { "IsOpen", "IsBrowsing" }, changed.ToHashSet());
+            Assert.Empty(context.Shell.Visited);
+
+            changed.Clear();
+            context.Page.Editor.UncheckAllCommand.Execute(null);
+            context.Page.Editor.BackCommand.Execute(null);
+
+            Assert.True(context.Page.IsBrowsing);
+            Assert.Superset(new HashSet<string?> { "IsOpen", "IsBrowsing" }, changed.ToHashSet());
+            Assert.Equal("0 / 94", judith.ProgressText);
+            Assert.Equal(2, context.Page.Cards.Count);
         });
+    }
+
+    /// <summary>
+    /// F5, the arrows, and the attempts while the server is down all read the lists again.
+    /// </summary>
+    [Fact]
+    public void Refresh_KeepsWhatThePageShows()
+    {
+        Run(async context =>
+        {
+            CardViewModel card = await ImportJudithAsync(context);
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+            AssertShows(context, card);
+
+            context.Page.Editor.BackCommand.Execute(null);
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+            Assert.True(context.Page.IsBrowsing);
+        });
+    }
+
+    [Fact]
+    public void Refresh_WhenTheOpenListIsGone_ShowsTheCards()
+    {
+        Run(async context =>
+        {
+            await context.Page.NewCommand.ExecuteAsync(null);
+            CardViewModel judith = await ImportJudithAsync(context);
+            AssertShows(context, judith);
+            await context.App.OpenElsewhere().DeleteAsync(judith.Entry.Id);
+
+            await context.Page.RefreshCommand.ExecuteAsync(null);
+
+            Assert.True(context.Page.IsBrowsing);
+            Assert.Equal("New list", Assert.Single(context.Page.Cards).Name);
+        });
+    }
+
+    /// <summary>
+    /// The page shows the list of a card, and not the cards.
+    /// </summary>
+    private static void AssertShows(PageContext context, CardViewModel card)
+    {
+        Assert.Same(card.Entry, context.App.Lists.Current);
+        Assert.Equal((true, false), (context.Page.IsOpen, context.Page.IsBrowsing));
+        Assert.Equal(card.Name, context.Page.Editor.Title);
     }
 
     private static async System.Threading.Tasks.Task<string?> StoredJsonAsync(PageContext context, CardViewModel card)
@@ -684,7 +741,7 @@ public sealed class ListsPageViewModelTests
         });
 
     /// <summary>
-    /// The library page over a temporary installation, with every dialog scripted.
+    /// The lists page over a temporary installation, with every dialog scripted.
     /// </summary>
     private sealed class PageContext : IDisposable
     {
@@ -696,11 +753,12 @@ public sealed class ListsPageViewModelTests
             Dialogs = new ScriptedContentDialogService();
             Shell = new RecordingShellNavigation();
 
+            ListTools tools = App.BuildTools(Picker, InfoBar);
             Page = new ListsPageViewModel(
-                App.BuildTools(Picker, InfoBar),
+                tools,
                 App.BuildListCatalogActions(Picker, InfoBar, Shell),
                 Dialogs,
-                Shell);
+                App.Create<ChecklistPageViewModel>(tools, Dialogs));
         }
 
         public TempApp App { get; }

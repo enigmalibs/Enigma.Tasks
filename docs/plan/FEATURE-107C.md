@@ -1,6 +1,6 @@
 # FEATURE-107C — Desktop: small rail, lists open in place
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-107c-phaseNN-<slug>`, one per phase
 **Run:** feature/2027-01-01-desktop-navigation
@@ -26,7 +26,7 @@ Enigma.TextEditor, with *Lists*, *Catalogs* and *Settings*.
 
 ## PHASE01 — Lists open in place, like catalogs
 
-**Status:** TODO
+**Status:** DONE
 
 1. `ListsPageView`: the cards, and the open list in their place. `IsOpen` and `IsBrowsing` move up from
    `CatalogsPageViewModel` to `OverviewPageViewModel`; `ListsPageViewModel` gets the open list's `Editor`.

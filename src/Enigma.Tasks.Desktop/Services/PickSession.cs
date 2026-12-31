@@ -52,7 +52,7 @@ public sealed class PickSession : IPickSession
     public void StartAddTo(WorkspaceEntry target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        Begin(ShellPage.Checklist, catalog: null, target);
+        Begin(ShellPage.Lists, catalog: null, target);
     }
 
     /// <inheritdoc />
@@ -85,7 +85,7 @@ public sealed class PickSession : IPickSession
             return;
         }
 
-        _shell.GoTo(ShellPage.Checklist);
+        _shell.GoTo(ShellPage.Lists);
     }
 
     private void Begin(ShellPage returnTo, WorkspaceEntry? catalog, WorkspaceEntry? target)

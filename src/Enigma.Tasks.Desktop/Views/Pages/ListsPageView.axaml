@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Enigma.Tasks.Desktop.Views.Pages"
+             xmlns:vm="using:Enigma.Tasks.Desktop.ViewModels.Pages"
+             x:Class="Enigma.Tasks.Desktop.Views.Pages.ListsPageView"
+             x:DataType="vm:ListsPageViewModel">
+
+  <Panel>
+    <pages:OverviewPageView IsVisible="{Binding IsBrowsing}" />
+
+    <!-- The open list takes the page over, as an open catalog does its own. -->
+    <Panel IsVisible="{Binding IsOpen}">
+      <pages:ChecklistPageView DataContext="{Binding Editor}" />
+    </Panel>
+  </Panel>
+</UserControl>

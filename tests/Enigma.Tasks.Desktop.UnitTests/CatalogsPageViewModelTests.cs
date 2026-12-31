@@ -145,7 +145,7 @@ public sealed class CatalogsPageViewModelTests
             context.App.Lists.Open(list);
             await context.Page.NewCommand.ExecuteAsync(null);
 
-            Assert.True(context.Page.Editor.CanGoBack);
+            Assert.Equal("Back to the catalogs", context.Page.Editor.BackLabel);
             context.Page.Editor.BackCommand.Execute(null);
 
             Assert.True(context.Page.IsBrowsing);

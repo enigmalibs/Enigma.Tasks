@@ -15,8 +15,8 @@ using Enigma.Tasks.Desktop.Services;
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
 /// <summary>
-/// Backs an overview page, the lists' or the catalogs': one card each, the empty state, and what the page and
-/// each card can do.
+/// Backs an overview page, the lists' or the catalogs': one card each, or the open one in their place, the empty
+/// state, and what the page and each card can do.
 /// </summary>
 public abstract class OverviewPageViewModel : PageViewModelBase
 {
@@ -72,8 +72,11 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     /// <summary>Gets a value indicating whether there is a card to show.</summary>
     public bool IsNotEmpty => !IsEmpty;
 
-    /// <summary>Gets the one currently open, which is the one the cards highlight.</summary>
-    public WorkspaceEntry? Current => _entries.Current;
+    /// <summary>Gets a value indicating whether one is open, which the page then shows instead of the cards.</summary>
+    public bool IsOpen => _entries.Current is not null;
+
+    /// <summary>Gets a value indicating whether the page shows the cards.</summary>
+    public bool IsBrowsing => !IsOpen;
 
     /// <summary>Gets the command that creates one and opens it.</summary>
     public AsyncRelayCommand NewCommand { get; }
@@ -114,14 +117,10 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Opens the one a card stands for, and shows it.
+    /// Opens the one a card stands for, which takes the place of the cards.
     /// </summary>
     /// <param name="card">The card that was clicked.</param>
-    internal void Open(CardViewModel card)
-    {
-        _entries.Open(card.Entry);
-        OnOpened();
-    }
+    internal void Open(CardViewModel card) => _entries.Open(card.Entry);
 
     /// <summary>
     /// Makes a copy.
@@ -277,13 +276,6 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Runs once a card was opened, for a page that shows the open one somewhere else.
-    /// </summary>
-    protected virtual void OnOpened()
-    {
-    }
-
-    /// <summary>
     /// Shows a card per entry, keeping those that are still there. A subclass calls it at the end of its
     /// constructor.
     /// </summary>
@@ -296,12 +288,13 @@ public abstract class OverviewPageViewModel : PageViewModelBase
     }
 
     /// <summary>
-    /// Runs when another one is opened, or none any more: the highlight moves, and the one that was open may
+    /// Runs when one is opened, or none any more: the page shows it or the cards, and the one that was open may
     /// hold something else than when its card was built.
     /// </summary>
-    protected virtual void RefreshCards()
+    private void RefreshCards()
     {
-        OnPropertyChanged(nameof(Current));
+        OnPropertyChanged(nameof(IsOpen));
+        OnPropertyChanged(nameof(IsBrowsing));
 
         foreach (CardViewModel card in Cards)
         {

@@ -165,6 +165,7 @@ public sealed class BackupViewModelTests
             using BackupContext context = new();
             await context.App.Store.CreateAsync("Here");
             await context.App.Lists.ReloadAsync();
+            context.App.Lists.Open(Assert.Single(context.App.Lists.Entries));
             await body(context);
         });
 
