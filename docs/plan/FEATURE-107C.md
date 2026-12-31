@@ -1,6 +1,6 @@
 # FEATURE-107C — Desktop: small rail, lists open in place
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-107c-phaseNN-<slug>`, one per phase
 **Run:** feature/2027-01-01-desktop-navigation
@@ -51,7 +51,7 @@ Acceptance criteria:
 
 ## PHASE02 — Small navigation rail
 
-**Status:** TODO
+**Status:** DONE
 
 1. `MainWindow`: the theme of `NavigationItem` from Enigma.TextEditor's window, an icon of 20 without its label, and
    `PaneSize="44"`. The name is the tooltip and what a screen reader says, and follows the language.

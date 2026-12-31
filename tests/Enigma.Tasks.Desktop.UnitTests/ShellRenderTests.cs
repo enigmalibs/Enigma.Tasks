@@ -1,11 +1,15 @@
 using System;
+using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Services;
@@ -136,6 +140,47 @@ public sealed class ShellRenderTests
 
                 // The page the rail selected was actually built and put on screen.
                 Assert.IsType<ListsPageView>(navigation.CurrentPage);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    /// <summary>
+    /// The rail of Enigma.TextEditor. The name an entry no longer shows is its tooltip, and what a screen reader says.
+    /// </summary>
+    [Fact]
+    public void TheRail_IsNarrow_WithIconsAndNoText()
+    {
+        _avalonia.Run(() =>
+        {
+            using ServiceProvider provider = AppContainer.Build();
+            MainWindow window = provider.GetRequiredService<MainWindow>();
+            window.DataContext = provider.GetRequiredService<MainWindowViewModel>();
+            window.Show();
+
+            try
+            {
+                window.UpdateLayout();
+                NavigationView rail = window.FindControl<NavigationView>("Rail")!;
+                Assert.Equal(44, rail.Bounds.Width);
+
+                NavigationItem[] items = [.. rail.GetVisualDescendants().OfType<NavigationItem>().OrderBy(Top)];
+                Assert.Equal(["Lists", "Catalogs", "Settings"], items.Select(item => item.Header));
+                Assert.True(Top(items[1]) < rail.Bounds.Height / 2, "The pages are at the top.");
+                Assert.True(Top(items[2]) > rail.Bounds.Height / 2, "The settings are at the bottom.");
+
+                Assert.All(items, item =>
+                {
+                    Assert.Empty(item.GetVisualDescendants().OfType<TextBlock>());
+                    Assert.Equal(20, Assert.Single(item.GetVisualDescendants().OfType<PathIcon>()).Bounds.Width);
+                    Assert.Equal(item.Header, ToolTip.GetTip(item));
+                    Assert.Equal(item.Header, AutomationProperties.GetName(item));
+                });
+
+                double Top(NavigationItem item) => item.TranslatePoint(default, rail)!.Value.Y;
             }
             finally
             {

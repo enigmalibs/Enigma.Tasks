@@ -57,7 +57,7 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
     public override string Title => Strings.ListsTitle;
 
     /// <inheritdoc />
-    public override PhosphorIcon Icon => PhosphorIcon.Cards;
+    public override PhosphorIcon Icon => PhosphorIcon.ListChecks;
 
     /// <inheritdoc />
     public override string EmptyTitle => Strings.ListsEmptyTitle;

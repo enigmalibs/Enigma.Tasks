@@ -41,8 +41,9 @@ the start nor at a refresh.
 - **Baseline of the run**, on the code of `740683f`: 0 warnings, 0 errors. 1180 tests (Core 589, Desktop 255, Mobile
   336), 1179 passed, 1 skipped (Windows only).
 - After: 0 warnings, 0 errors. 1182 tests (Core 589, Desktop 257, Mobile 336), 1181 passed, the same 1 skipped.
-- Two fix cycles, in the tests alone: nine expected the first list to open by itself, and one took the setting written on
-  the way back to the cards for its own. The desktop's suite then passed six times in a row.
+- Three fix cycles, in the tests alone, two of which stopped at a missing `using`: nine tests expected the first list to
+  open by itself, and one took the setting written on the way back to the cards for its own. The desktop's suite then
+  passed six times in a row.
 - New tests: back and forth between the cards and a list; a refresh on either; a list that is gone at a refresh; going
   back is remembered; another database opens no list, and the first one finds its own again. On the real window, in
   French: the rail stays on *Lists*, and the list is still open after a visit to the settings.
