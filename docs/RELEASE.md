@@ -132,7 +132,7 @@ Then it publishes (step 4) and packages the result with Enigma.Msi into `artifac
 | What | Where |
 |---|---|
 | the application, for all users | `%ProgramFiles%\Enigma Tasks` (32-bit package: `Program Files (x86)` on 64-bit Windows) |
-| the shortcuts, "Lists" | the desktop and the program menu |
+| the shortcuts, "Enigma Tasks" | the desktop and the program menu |
 | the entry in *Installed apps* | "Enigma Tasks", publisher "Josué Clément" |
 
 Installing it replaces an earlier version installed from an MSI, and uninstalling it leaves the lists in
@@ -144,7 +144,7 @@ macOS has no installer: publish as in step 4 and run the result.
 
 The desktop application; the `.apk` is checked in RELEASE-ANDROID.md, step 4.
 
-- [ ] "Lists" appears in the application launcher, with its icon, and starts when clicked.
+- [ ] "Enigma Tasks" appears in the application launcher, with its icon, and starts when clicked.
       A launcher starts a process from a bare environment, so this is not the same test as
       starting it from a terminal — check the launcher, not just the shell.
 - [ ] On Windows, after installing the MSI, *Installed apps* lists one **Enigma Tasks**, at `X.Y.Z`, and both

@@ -10,12 +10,12 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// What the desktop adds to the lists: one is always open, and it is the one that was open last time.
+/// What the desktop adds to the lists: the one that was open last time opens again, and no other does by itself.
 /// </summary>
 public sealed class LastListServiceTests
 {
     [Fact]
-    public async Task ReloadAsync_OpensTheFirstListWhenNothingWasOpenBefore()
+    public async Task ReloadAsync_OpensNothingWhenNothingWasOpenBefore()
     {
         using TempApp app = new();
         await app.Store.CreateAsync("Zanzibar", TestContext.Current.CancellationToken);
@@ -24,7 +24,7 @@ public sealed class LastListServiceTests
         await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["Avignon", "Zanzibar"], app.Lists.Entries.Select(entry => entry.List.Name));
-        Assert.Equal("Avignon", app.Lists.Current?.List.Name);
+        Assert.Null(app.Lists.Current);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class LastListServiceTests
     }
 
     [Fact]
-    public async Task ReloadAsync_FallsBackWhenTheRememberedListIsGone()
+    public async Task ReloadAsync_OpensNothingWhenTheRememberedListIsGone()
     {
         using TempApp app = new();
         await app.Store.CreateAsync("Avignon", TestContext.Current.CancellationToken);
@@ -54,11 +54,11 @@ public sealed class LastListServiceTests
 
         await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal("Avignon", app.Lists.Current?.List.Name);
+        Assert.Null(app.Lists.Current);
     }
 
     [Fact]
-    public async Task Open_RemembersTheChoice_AndForgettingItOpensAnother()
+    public async Task Open_RemembersTheChoice_AndForgettingItOpensNoOther()
     {
         using TempApp app = new();
         await app.Store.CreateAsync("Avignon", TestContext.Current.CancellationToken);
@@ -70,13 +70,32 @@ public sealed class LastListServiceTests
         Assert.Equal(zanzibar.Id, await RememberedAsync(app));
 
         app.Lists.Forget(zanzibar);
-        Assert.Equal("Avignon", app.Lists.Current?.List.Name);
-        Assert.Equal(app.Lists.Current?.Id, await RememberedAsync(app));
+        Assert.Null(app.Lists.Current);
+        Assert.Null(await RememberedAsync(app));
 
         // Back and forth, faster than the settings are written: the last one counts.
         app.Lists.Open(zanzibar);
         app.Lists.Open(app.Lists.Entries[0]);
         Assert.Equal(app.Lists.Entries[0].Id, await RememberedAsync(app));
+    }
+
+    /// <summary>
+    /// Whoever went back to all the lists stays there: at the next refresh, and at the next start.
+    /// </summary>
+    [Fact]
+    public async Task GoingBackToAllTheLists_IsRememberedToo()
+    {
+        using TempApp app = new();
+        WorkspaceEntry entry = await app.Store.CreateAsync("Avignon", TestContext.Current.CancellationToken);
+        await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
+        app.Lists.Open(app.Lists.Entries[0]);
+        Assert.Equal(entry.Id, await RememberedAsync(app));
+
+        app.Lists.Open(null);
+        Assert.Null(await RememberedAsync(app));
+
+        await app.Lists.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Null(app.Lists.Current);
     }
 
     /// <summary>
@@ -138,16 +157,20 @@ public sealed class LastListServiceTests
     }
 
     [Fact]
-    public async Task TheOtherDatabasesFirstList_IsOpened()
+    public async Task TheOtherDatabase_OpensNoList_AndTheFirstOneFindsItsOwnAgain()
     {
         using TempApp app = new();
         await app.Store.CreateAsync("Here", TestContext.Current.CancellationToken);
         await app.Server.InsertAsync("l-there", ListKind.List, new TaskList("There"), TestContext.Current.CancellationToken);
         await app.Lists.ReloadAsync(TestContext.Current.CancellationToken);
+        app.Lists.Open(app.Lists.Entries[0]);
 
         await app.Switcher.UseAsync(DatabaseKind.Remote, TestContext.Current.CancellationToken);
+        Assert.Equal("There", Assert.Single(app.Lists.Entries).List.Name);
+        Assert.Null(app.Lists.Current);
 
-        Assert.Equal("There", app.Lists.Current?.List.Name);
+        await app.Switcher.UseAsync(DatabaseKind.Local, TestContext.Current.CancellationToken);
+        Assert.Equal("Here", app.Lists.Current?.List.Name);
     }
 
     /// <summary>

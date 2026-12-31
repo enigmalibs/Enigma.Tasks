@@ -60,12 +60,6 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
     /// <summary>Gets the open catalog's editor.</summary>
     public CatalogEditorViewModel Editor { get; }
 
-    /// <summary>Gets a value indicating whether a catalog is open.</summary>
-    public bool IsOpen => Current is not null;
-
-    /// <summary>Gets a value indicating whether the page shows the cards.</summary>
-    public bool IsBrowsing => !IsOpen;
-
     /// <inheritdoc />
     protected override string RenameTitle => Strings.RenameCatalog;
 
@@ -82,13 +76,4 @@ public sealed class CatalogsPageViewModel : OverviewPageViewModel
     /// <inheritdoc />
     protected override Task OnNewAsync(CancellationToken cancellationToken)
         => _actions.CreateAsync(Strings.NewCatalogName, cancellationToken);
-
-    /// <inheritdoc />
-    protected override void RefreshCards()
-    {
-        base.RefreshCards();
-
-        OnPropertyChanged(nameof(IsOpen));
-        OnPropertyChanged(nameof(IsBrowsing));
-    }
 }

@@ -1,4 +1,3 @@
-using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Tasks.Core.Services;
 using Enigma.Tasks.Core.Settings;
@@ -25,7 +24,8 @@ public sealed class CatalogEditorViewModel : ChecklistPageViewModel
         IContentDialogService dialogs,
         BackgroundTasks background)
         : base(tools, settings, dialogs, background, canTick: false)
-        => BackCommand = new RelayCommand(() => tools.Entries.Open(null));
+    {
+    }
 
     /// <inheritdoc />
     public override string RenameLabel => Strings.RenameCatalog;
@@ -34,5 +34,5 @@ public sealed class CatalogEditorViewModel : ChecklistPageViewModel
     public override string EmptyTitle => Strings.EmptyCatalogTitle;
 
     /// <inheritdoc />
-    public override RelayCommand BackCommand { get; }
+    public override string BackLabel => Strings.BackToCatalogs;
 }

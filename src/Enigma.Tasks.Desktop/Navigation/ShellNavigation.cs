@@ -52,18 +52,10 @@ public sealed class ShellNavigation : IShellNavigation
 
         Add(
             navigation.Items,
-            ShellPage.Checklist,
-            () => Strings.PageChecklist,
-            PhosphorIcon.ListChecks,
-            typeof(ChecklistPageView),
-            typeof(ChecklistPageViewModel));
-
-        Add(
-            navigation.Items,
             ShellPage.Lists,
             () => Strings.PageLists,
-            PhosphorIcon.Cards,
-            typeof(OverviewPageView),
+            PhosphorIcon.ListChecks,
+            typeof(ListsPageView),
             typeof(ListsPageViewModel));
 
         Add(
@@ -87,7 +79,7 @@ public sealed class ShellNavigation : IShellNavigation
     public INavigationService Service { get; }
 
     /// <inheritdoc />
-    public ShellPage Current { get; private set; } = ShellPage.Checklist;
+    public ShellPage Current { get; private set; } = ShellPage.Lists;
 
     /// <inheritdoc />
     public void Start(ShellPage page) => GoTo(page);

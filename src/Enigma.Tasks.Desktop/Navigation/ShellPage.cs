@@ -5,10 +5,7 @@ namespace Enigma.Tasks.Desktop.Navigation;
 /// </summary>
 public enum ShellPage
 {
-    /// <summary>The open list, ticked off and edited.</summary>
-    Checklist,
-
-    /// <summary>Every list in the workspace, and everything that reads or writes a file.</summary>
+    /// <summary>Every list in the workspace, the open one, and everything that reads or writes a file.</summary>
     Lists,
 
     /// <summary>Every catalog, and the open one's editor.</summary>

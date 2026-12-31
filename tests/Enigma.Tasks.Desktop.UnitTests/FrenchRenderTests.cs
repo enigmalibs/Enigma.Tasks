@@ -67,6 +67,7 @@ public sealed class FrenchRenderTests : IDisposable
     public void EveryText_IsInBothLanguages()
         => Assert.Empty(BilingualTexts.Check(
             typeof(Strings),
+            nameof(Strings.AppName),
             nameof(Strings.Ok),
             nameof(Strings.English),
             nameof(Strings.French),
@@ -93,11 +94,9 @@ public sealed class FrenchRenderTests : IDisposable
     public void WithNothingInIt_EveryPage_IsInFrench_AndFits()
         => Run((services, window) =>
         {
-            Assert.Superset(new HashSet<string> { "Liste", "Listes", "Catalogues", "Paramètres", "Aucune liste" }, Check(window));
-            Assert.Equal("Listes", window.Title);
+            Assert.Superset(new HashSet<string> { "Listes", "Catalogues", "Paramètres", "Aucune liste" }, Check(window));
+            Assert.Equal("Enigma Tasks", window.Title);
 
-            Go(services, ShellPage.Checklist);
-            Assert.Contains("Aucune liste ouverte", Check(window));
             Go(services, ShellPage.Catalogs);
             Assert.Contains("Aucun catalogue", Check(window));
             Arrive(services, () => services.GetRequiredService<IPickSession>().StartNewList(ShellPage.Lists));
@@ -113,9 +112,14 @@ public sealed class FrenchRenderTests : IDisposable
 
                 Go(services, ShellPage.Lists);
                 Assert.Superset(new HashSet<string> { "Mes listes", "1 catégorie · 2 éléments", "Actions de la liste" }, Check(window));
-                Arrive(services, () => services.GetRequiredService<ListsPageViewModel>().Cards[0].OpenCommand.Execute(null));
-                Assert.Equal("Rome — Listes", window.Title);
-                Assert.Contains("Tout décocher", Check(window));
+                services.GetRequiredService<ListsPageViewModel>().Cards[0].OpenCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Rome — Enigma Tasks", window.Title);
+                Assert.Superset(new HashSet<string> { "Retour aux listes", "Tout décocher" }, Check(window));
+                Assert.Equal(typeof(ListsPageView), services.GetRequiredService<IShellNavigation>().Service.SelectedItem?.PageType);
+                Go(services, ShellPage.Settings);
+                Go(services, ShellPage.Lists);
+                Assert.Contains("Retour aux listes", Check(window));
                 checklist.ToggleEditCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Superset(new HashSet<string> { "Terminer les modifications", "Ajouter un élément…", "Supprimer l’élément" }, Check(window));
@@ -196,12 +200,12 @@ public sealed class FrenchRenderTests : IDisposable
                 string? failure = null;
                 shell.Service.NavigationFailed += (_, e) => failure = e.Phase + ": " + e.Exception;
                 Go(services, ShellPage.Settings);
-                Assert.Equal("Lists", window.Title);
-                Assert.Superset(new HashSet<string> { "Checklist", "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
+                Assert.Equal("Enigma Tasks", window.Title);
+                Assert.Superset(new HashSet<string> { "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
 
                 Choose(AppLanguage.French);
-                Assert.Equal("Listes", window.Title);
-                Assert.Superset(new HashSet<string> { "Liste", "Listes", "Catalogues", "Paramètres", "Langue" }, Check(window));
+                Assert.Equal("Enigma Tasks", window.Title);
+                Assert.Superset(new HashSet<string> { "Listes", "Catalogues", "Paramètres", "Langue" }, Check(window));
                 Assert.IsType<SettingsPageView>(shell.Service.CurrentPage);
                 Assert.Equal(typeof(SettingsPageView), shell.Service.SelectedItem?.PageType);
 
@@ -211,8 +215,8 @@ public sealed class FrenchRenderTests : IDisposable
                 Go(services, ShellPage.Settings);
 
                 Choose(AppLanguage.English);
-                Assert.Equal("Lists", window.Title);
-                Assert.Superset(new HashSet<string> { "Checklist", "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
+                Assert.Equal("Enigma Tasks", window.Title);
+                Assert.Superset(new HashSet<string> { "Lists", "Catalogs", "Settings", "Language" }, ShownTexts.In(window).ToHashSet());
                 Assert.True(failure is null, failure);
 
                 void Choose(AppLanguage language)

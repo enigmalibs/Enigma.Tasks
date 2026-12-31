@@ -5,14 +5,14 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Icons.Phosphor;
 using Enigma.Tasks.Core.Workspace;
-using Enigma.Tasks.Desktop.Navigation;
 using Enigma.Tasks.Desktop.Resources;
 using Enigma.Tasks.Desktop.Services;
 
 namespace Enigma.Tasks.Desktop.ViewModels.Pages;
 
 /// <summary>
-/// The library: every list there is, and everything that reads or writes a file.
+/// The lists: a card each, everything that reads or writes a file and, once one is opened, that list in the
+/// cards' place.
 /// </summary>
 /// <remarks>
 /// This page is the answer to the reason this application exists. In a browser, getting a list in
@@ -23,7 +23,6 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
 {
     private readonly IListActions _actions;
     private readonly IContentDialogService _dialogs;
-    private readonly IShellNavigation _shell;
     private readonly IListCatalogActions _catalogs;
 
     /// <summary>
@@ -32,21 +31,21 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
     /// <param name="tools">The lists, and what can be done to them.</param>
     /// <param name="catalogs">What links the lists with the catalogs.</param>
     /// <param name="dialogs">Asks the user to confirm, to name, or to paste.</param>
-    /// <param name="shell">Used to go to the list once one is open.</param>
+    /// <param name="editor">The open list.</param>
     public ListsPageViewModel(
         ListTools tools,
         IListCatalogActions catalogs,
         IContentDialogService dialogs,
-        IShellNavigation shell)
+        ChecklistPageViewModel editor)
         : base(tools, dialogs)
     {
         ArgumentNullException.ThrowIfNull(catalogs);
-        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(editor);
 
         _actions = tools.Actions;
         _catalogs = catalogs;
         _dialogs = dialogs;
-        _shell = shell;
+        Editor = editor;
 
         NewListFromCatalogCommand = new RelayCommand(_catalogs.NewListFromCatalog);
         PasteListCommand = new AsyncRelayCommand(OnPasteListAsync);
@@ -58,7 +57,7 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
     public override string Title => Strings.ListsTitle;
 
     /// <inheritdoc />
-    public override PhosphorIcon Icon => PhosphorIcon.Cards;
+    public override PhosphorIcon Icon => PhosphorIcon.ListChecks;
 
     /// <inheritdoc />
     public override string EmptyTitle => Strings.ListsEmptyTitle;
@@ -68,6 +67,9 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
 
     /// <inheritdoc />
     public override string NewLabel => Strings.NewList;
+
+    /// <summary>Gets the open list, ticked off and edited.</summary>
+    public ChecklistPageViewModel Editor { get; }
 
     /// <inheritdoc />
     public override RelayCommand NewListFromCatalogCommand { get; }
@@ -89,15 +91,8 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
         => new ListCardViewModel(entry, this, token => _catalogs.SaveAsCatalogAsync(entry, token));
 
     /// <inheritdoc />
-    protected override void OnOpened() => _shell.GoTo(ShellPage.Checklist);
-
-    /// <inheritdoc />
     protected override Task OnNewAsync(CancellationToken cancellationToken)
-        => ShowAsync(_actions.CreateAsync(Strings.NewListName, cancellationToken));
-
-    /// <inheritdoc />
-    protected override Task OnImportFileAsync(CancellationToken cancellationToken)
-        => ShowAsync(_actions.ImportFromFileAsync(cancellationToken));
+        => _actions.CreateAsync(Strings.NewListName, cancellationToken);
 
     /// <inheritdoc />
     protected override async Task OnRefreshAsync(CancellationToken cancellationToken)
@@ -121,19 +116,7 @@ public sealed class ListsPageViewModel : OverviewPageViewModel
 
         if (!string.IsNullOrWhiteSpace(text))
         {
-            await ShowAsync(_actions.ImportTextAsync(text, cancellationToken));
-        }
-    }
-
-    /// <summary>
-    /// Goes to the list an action has opened, if it made one.
-    /// </summary>
-    /// <param name="adding">The action.</param>
-    private async Task ShowAsync(Task<WorkspaceEntry?> adding)
-    {
-        if (await adding is not null)
-        {
-            OnOpened();
+            await _actions.ImportTextAsync(text, cancellationToken);
         }
     }
 }

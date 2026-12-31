@@ -19,7 +19,7 @@ using Xunit;
 namespace Enigma.Tasks.Desktop.UnitTests;
 
 /// <summary>
-/// What the library page's toolbar actually says and shows.
+/// What the lists page's toolbar actually says and shows.
 /// </summary>
 /// <remarks>
 /// A label and a glyph declared in XAML are invisible to every other kind of test here: the
@@ -45,7 +45,7 @@ public sealed class ListsPageViewTests
         {
             using ServiceProvider provider = AppContainer.Build();
 
-            OverviewPageView view = provider.GetRequiredService<OverviewPageView>();
+            ListsPageView view = provider.GetRequiredService<ListsPageView>();
             view.DataContext = provider.GetRequiredService<ListsPageViewModel>();
 
             Window window = new()
@@ -114,18 +114,19 @@ public sealed class ListsPageViewTests
     {
         RecordingInfoBarService infoBar = new();
         ScriptedFilePicker picker = new();
-        RecordingShellNavigation shell = new();
+        ScriptedContentDialogService dialogs = new();
+        ListTools tools = app.BuildTools(picker, infoBar);
         Window window = new()
         {
             Width = 640,
             Height = 480,
-            Content = new OverviewPageView
+            Content = new ListsPageView
             {
                 DataContext = new ListsPageViewModel(
-                    app.BuildTools(picker, infoBar),
-                    app.BuildListCatalogActions(picker, infoBar, shell),
-                    new ScriptedContentDialogService(),
-                    shell),
+                    tools,
+                    app.BuildListCatalogActions(picker, infoBar, new RecordingShellNavigation()),
+                    dialogs,
+                    app.Create<ChecklistPageViewModel>(tools, dialogs)),
             },
         };
 

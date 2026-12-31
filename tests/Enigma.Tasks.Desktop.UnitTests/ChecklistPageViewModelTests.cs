@@ -9,6 +9,7 @@ using Enigma.Tasks.Core.Workspace;
 using Enigma.Tasks.Desktop.Services;
 using Enigma.Tasks.Desktop.UnitTests.Infrastructure;
 using Enigma.Tasks.Desktop.ViewModels.Pages;
+using Enigma.Tasks.Tests.Shared;
 using Xunit;
 
 namespace Enigma.Tasks.Desktop.UnitTests;
@@ -48,7 +49,6 @@ public sealed class ChecklistPageViewModelTests
             Assert.Equal("Liste Judith", page.Title);
             Assert.Equal("80 / 94", page.ProgressText);
             Assert.False(page.IsComplete);
-            Assert.False(page.HasNoList);
             Assert.False(page.IsEmptyList);
 
             return Task.CompletedTask;
@@ -167,10 +167,9 @@ public sealed class ChecklistPageViewModelTests
             Assert.True(context.Card("Pharmacie").IsCollapsed);
             Assert.False(context.Card("Habits").IsCollapsed);
 
-            written = context.App.NextSettingsChangeAsync();
+            // Closing and opening the list wrote settings of its own: the next change may still be one of those.
             context.Card("Pharmacie").ToggleCollapsedCommand.Execute(null);
-            await written;
-            Assert.Empty(context.App.Settings.Current.CollapsedIn(id));
+            await Eventually.IsTrueAsync(() => context.App.Settings.Current.CollapsedIn(id).Count == 0, "the card was unfolded");
         });
     }
 
@@ -191,15 +190,14 @@ public sealed class ChecklistPageViewModelTests
     }
 
     [Fact]
-    public void WithNoListOpen_ThePageSaysSoAndChangesNothing()
+    public void WithNoListOpen_ThereIsNothingToShowOrToChange()
     {
         Run(context =>
         {
             ChecklistPageViewModel empty = context.BuildPageWithoutList();
 
-            Assert.True(empty.HasNoList);
             Assert.False(empty.IsEmptyList);
-            Assert.Equal("No list open", empty.Title);
+            Assert.Empty(empty.Title);
             Assert.Equal("0 / 0", empty.ProgressText);
             Assert.Equal(0, empty.SetAllDone(null, done: true));
             empty.Toggle(new TaskItem("i-1", "Fantôme"), true);

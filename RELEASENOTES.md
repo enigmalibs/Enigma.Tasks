@@ -1,3 +1,29 @@
+# Enigma.Tasks v3.6.0 Release Notes
+
+The desktop application is simpler to find one's way in: a list opens where the lists are, and the navigation takes less
+room. The phone application does the same as in 3.5.0, and has the same number.
+
+## New Features
+
+- **On the desktop, a list opens inside *Lists***, as a catalog does inside *Catalogs*. The arrow beside its name goes
+  back to all of them. The *Checklist* page is gone: the navigation has *Lists*, *Catalogs* and *Settings*.
+- **The navigation on the left is a small bar of icons**, as in Enigma.TextEditor. Point at an icon to read its name.
+- **The desktop application is called Enigma Tasks**, in the Linux launcher, in the Windows shortcuts and in its window's
+  title. It was "Lists".
+
+## Changes
+
+- **The desktop application starts where you left it**: on the list that was open, or on all your lists if you had gone
+  back to them. When the open list is deleted, or another database is chosen, all the lists are shown. It used to open
+  the first one.
+
+## Compatibility
+
+- Lists, databases, settings and exported files are the same as in 3.5, which can use the same remote database.
+- Installing over 3.5 replaces it. On Linux, run `packaging/linux/install.sh` again: the launcher then has the new name.
+  On Windows, the new MSI replaces the version installed, and its shortcuts.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+
 # Enigma.Tasks v3.5.0 Release Notes
 
 Everything the applications are built on is up to date, and the desktop's dialogs work from the keyboard. The phone

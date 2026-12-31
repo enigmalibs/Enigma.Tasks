@@ -67,7 +67,7 @@ public sealed class PickItemsPageViewModelTests
 
             WorkspaceEntry list = Assert.Single(context.App.Lists.Entries);
             Assert.Same(list, context.App.Lists.Current);
-            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            Assert.Equal([ShellPage.PickItems, ShellPage.Lists], context.Shell.Visited);
 
             TaskList stored = (await context.App.StoredAsync(list.Id))!;
             Assert.Equal("Rome", stored.Name);
@@ -174,7 +174,7 @@ public sealed class PickItemsPageViewModelTests
             Assert.Equal(3, context.Page.PickedCount);
             await context.Page.ConfirmCommand.ExecuteAsync(null);
 
-            Assert.Equal(ShellPage.Checklist, context.Shell.Current);
+            Assert.Equal([ShellPage.PickItems, ShellPage.Lists], context.Shell.Visited);
             Assert.Equal("3 items added to \"Rome\".", context.InfoBar.Last?.Message);
             Assert.Equal(["clothes", "Papers"], checklist.Categories.Select(card => card.Name));
 
