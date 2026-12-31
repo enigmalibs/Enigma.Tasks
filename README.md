@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.4** — the lists of the remote database are there without a network too, such as in a shop. What you
-> change is sent later, and put together with what others did meanwhile. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.5** — on the desktop, dialogs work from the keyboard: type a name as soon as you are asked for it.
+> Everything both applications are built on is up to date. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.
@@ -405,7 +405,7 @@ a `version` greater than 1, is refused.
 
 ```bash
 dotnet build Enigma.Tasks.slnx                 # must stay at zero warnings
-dotnet test --solution Enigma.Tasks.slnx       # 1176 tests
+dotnet test --solution Enigma.Tasks.slnx       # 1180 tests
 ```
 
 ```

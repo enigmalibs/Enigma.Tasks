@@ -8,10 +8,10 @@
        stay green on a machine without them. Build it explicitly — see README.md. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- Avalonia.Android 12.1.6 ships lib/net10.0-android36.0 only; the unversioned TFM resolves to
+    <!-- Avalonia.Android 12.2.2 ships lib/net10.0-android36.0 only; the unversioned TFM resolves to
          the workload's default API level, 36 for .NET 10. -->
     <TargetFramework>net10.0-android</TargetFramework>
-    <!-- Android 7.0 — Avalonia.Android 12.1.6 marks AvaloniaAndroidApplication<TApp> as
+    <!-- Android 7.0 — Avalonia.Android 12.2.2 marks AvaloniaAndroidApplication<TApp> as
          [SupportedOSPlatform("android24.0")], so 24 is the floor the package itself declares, and
          anything lower leaves CA1416 free to fail this TreatWarningsAsErrors build. -->
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
