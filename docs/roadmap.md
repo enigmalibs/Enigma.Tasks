@@ -156,3 +156,7 @@ completion records live in `docs/done/`.
 | - PHASE06        | Desktop: show the offline mode           | DONE   | (in FEATURE-8F13.md)          |
 | FEATURE-BF89     | Android packaging folder                 | DONE   | docs/plan/FEATURE-BF89.md     |
 | FEATURE-1C78     | Release 3.4.0                            | DONE   | docs/plan/FEATURE-1C78.md     |
+| FEATURE-7AA2     | Packages to their latest versions        | DONE   | docs/plan/FEATURE-7AA2.md     |
+| - PHASE01        | Avalonia 12.2 and the Enigma controls    | DONE   | (in FEATURE-7AA2.md)          |
+| - PHASE02        | .NET 11 packages, Npgsql and xUnit       | DONE   | (in FEATURE-7AA2.md)          |
+| FEATURE-618A     | Release 3.5.0                            | DONE   | docs/plan/FEATURE-618A.md     |

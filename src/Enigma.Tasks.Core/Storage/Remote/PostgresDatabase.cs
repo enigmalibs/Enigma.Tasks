@@ -147,7 +147,7 @@ public sealed class PostgresDatabase : IListDatabase
         }
         catch (ArgumentException exception)
         {
-            // Parameters that are each valid can still contradict one another, or the lack of a pool.
+            // Parameters that are each valid can still contradict one another.
             throw Translate(exception);
         }
     }

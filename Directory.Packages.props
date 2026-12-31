@@ -10,48 +10,51 @@
 
   <!-- Hosting, DI, logging and options, shared by the two applications. -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
   </ItemGroup>
 
   <!-- Storage: the local database (Microsoft.Data.Sqlite) and the connection to a remote PostgreSQL one
-       (Npgsql). Plain ADO.NET, no mapper: the Android build is trimmed. -->
+       (Npgsql). Plain ADO.NET, no mapper: the Android build is trimmed. SQLite is the native library itself, which
+       Microsoft.Data.Sqlite brings, but at the lowest version it accepts: 11.0.1 asks for 3.53.4, older than what
+       10.0.16 came with. -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="SQLite" Version="3.55.0" />
   </ItemGroup>
 
   <!-- Windows password protection (DPAPI), for the desktop. -->
   <ItemGroup>
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
   <!-- User interface (Avalonia) — a version-coupled ecosystem: Avalonia, its companions and the
-       Enigma control and icon libraries are bumped TOGETHER, never one package at a time. Enigma.Avalonia.Mobile
-       1.3.0 asks for Avalonia 12.1.4 or newer, Enigma.Avalonia.Desktop 1.0.0 for 12.1.1. -->
+       Enigma control and icon libraries are bumped TOGETHER, never one package at a time. Enigma.Avalonia.Desktop and
+       Enigma.Avalonia.Mobile are kept on the same version; 1.4.0 asks for Avalonia 12.1.4 or newer. -->
   <ItemGroup>
-    <PackageVersion Include="Avalonia" Version="12.1.6" />
-    <PackageVersion Include="Avalonia.Android" Version="12.1.6" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.1.6" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.6" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Android" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.0.0" />
-    <PackageVersion Include="Enigma.Avalonia.Mobile" Version="1.3.0" />
-    <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.0.0" />
+    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
+    <PackageVersion Include="Enigma.Avalonia.Mobile" Version="1.4.0" />
+    <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
   </ItemGroup>
 
   <!-- Tests (MTP-native: xunit.v3 only; Microsoft.Testing.Extensions.CodeCoverage for coverage).
        No Microsoft.NET.Test.Sdk, no coverlet.collector. Avalonia.Headless renders the real window
        off-screen and Avalonia.Skia turns those frames into pixels a render assertion can look at. -->
   <ItemGroup>
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="Avalonia.Headless" Version="12.1.6" />
-    <PackageVersion Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
   </ItemGroup>
 
 </Project>
