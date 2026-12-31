@@ -1,6 +1,6 @@
 # FEATURE-7AA2 — Packages to their latest versions
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-7aa2-phaseNN-<slug>`, one per phase
 **Run:** feature/2026-12-31-latest-packages
@@ -59,7 +59,7 @@ Acceptance criteria:
 
 ## PHASE02 — .NET 11 packages, Npgsql and xUnit
 
-**Status:** TODO
+**Status:** DONE
 
 1. The other eight packages above.
 2. `PostgresDatabaseTests`: parameters that are each valid and contradict one another, without `Multiplexing`.

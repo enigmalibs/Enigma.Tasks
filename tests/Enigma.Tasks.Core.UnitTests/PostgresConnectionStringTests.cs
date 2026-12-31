@@ -133,6 +133,7 @@ public sealed class PostgresConnectionStringTests
 
     [Theory]
     [InlineData("NotAKeyword=1", "\"notakeyword\" is not a known parameter, or its value is not valid.")]
+    [InlineData("Multiplexing=false", "\"multiplexing\" is not a known parameter, or its value is not valid.")]
     [InlineData("Keepalive=30;Timeout=soon", "\"timeout\" is not a known parameter, or its value is not valid.")]
     [InlineData("nonsense", "the other parameters are not understood. Write them like this: Name=value;Name=value")]
     public void Check_NamesTheParameterNpgsqlRefuses(string parameters, string problem)

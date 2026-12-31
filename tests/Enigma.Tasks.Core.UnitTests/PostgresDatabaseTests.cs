@@ -111,16 +111,19 @@ public sealed class PostgresDatabaseTests : IDisposable
     }
 
     [Fact]
-    public async Task ParametersThatContradictTheLackOfAPool_AreAStorageFailure()
+    public async Task ParametersThatContradictOneAnother_AreAStorageFailure()
     {
-        await _remote.SaveAsync(
-            _server with { ProfileName = "Anna", Parameters = "Multiplexing=true" },
+        // Each is valid, so that they are saved. Npgsql refuses them together, when a connection is made of them.
+        RemoteSaveResult saved = await _remote.SaveAsync(
+            _server with { ProfileName = "Anna", Parameters = "SSL Mode=Prefer;SSL Negotiation=Direct" },
             "hunter2",
             Token);
+        Assert.True(saved.Saved);
 
         ListStorageException refusal = await Assert.ThrowsAsync<ListStorageException>(
             () => _database.UseAsync((_, _) => Task.FromResult(true), Token));
 
+        Assert.NotEqual(NotSetUp, refusal.Message);
         Assert.DoesNotContain("hunter2", refusal.Message, StringComparison.Ordinal);
     }
 

@@ -16,6 +16,8 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="Npgsql" />
+    <!-- Not used by name: it decides which SQLite the applications ship. See Directory.Packages.props. -->
+    <PackageReference Include="SQLite" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Enigma.Tasks.Core.UnitTests" />
