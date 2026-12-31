@@ -7,8 +7,8 @@ They are the counterparts of the [Listes](../Lists) web app, and they read and w
 files**, byte for byte. A list exported by one opens in the others and comes back out unchanged. That compatibility is not a claim — it is a test, run against the
 web app's own export on every build.
 
-> **What's new in 3.5** — on the desktop, dialogs work from the keyboard: type a name as soon as you are asked for it.
-> Everything both applications are built on is up to date. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 3.6** — on the desktop, a list opens inside *Lists*, with an arrow back to all of them, and the
+> navigation is a small bar of icons. The application is called *Enigma Tasks*. See [RELEASENOTES.md](RELEASENOTES.md).
 
 What the desktop gives you that a browser cannot: the system's own open and save dialogs,
 files you can drop on the window, and lists that are saved as you tick them.

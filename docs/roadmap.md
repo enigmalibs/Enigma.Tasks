@@ -164,4 +164,4 @@ completion records live in `docs/done/`.
 | - PHASE01        | Lists open in place, like catalogs       | DONE   | (in FEATURE-107C.md)          |
 | - PHASE02        | Small navigation rail                    | DONE   | (in FEATURE-107C.md)          |
 | FEATURE-0F52     | Desktop: the name Enigma Tasks           | DONE   | docs/plan/FEATURE-0F52.md     |
-| FEATURE-F5E1     | Release 3.6.0                            | TODO   | docs/plan/FEATURE-F5E1.md     |
+| FEATURE-F5E1     | Release 3.6.0                            | DONE   | docs/plan/FEATURE-F5E1.md     |

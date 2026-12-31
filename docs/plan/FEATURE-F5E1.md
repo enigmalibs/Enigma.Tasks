@@ -1,6 +1,6 @@
 # FEATURE-F5E1 — Release 3.6.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-f5e1-release-3-6-0`
 **Run:** feature/2027-01-01-desktop-navigation
