@@ -87,6 +87,7 @@ public static class Dialogs
             dialog.PrimaryButtonText = confirmText ?? Strings.Ok;
             dialog.CloseButtonText = Strings.Cancel;
             dialog.DefaultButton = DefaultButton.Primary;
+            TypeInto(box, dialog);
         }, cancellationToken);
 
         return result == DialogResult.Primary ? box.Text : null;
@@ -138,9 +139,27 @@ public static class Dialogs
             dialog.PrimaryButtonText = confirmText;
             dialog.CloseButtonText = Strings.Cancel;
             dialog.DefaultButton = DefaultButton.Primary;
+            TypeInto(box, dialog);
         }, cancellationToken);
 
         return result == DialogResult.Primary ? box.Text : null;
+    }
+
+    /// <summary>
+    /// Puts the cursor in the box of a dialog as it opens, its text selected, so that the first keystroke replaces it.
+    /// </summary>
+    /// <param name="box">The box.</param>
+    /// <param name="dialog">The dialog it is in.</param>
+    private static void TypeInto(TextBox box, ContentDialog dialog)
+    {
+        // The dialog would focus the button that accepts, and what is typed would go nowhere.
+        dialog.FocusMainButton = false;
+
+        box.Loaded += (_, _) =>
+        {
+            box.Focus();
+            box.SelectAll();
+        };
     }
 
     private static async Task<DialogResult> ShowAsync(
@@ -153,14 +172,31 @@ public static class Dialogs
             return DialogResult.None;
         }
 
+        bool shown = false;
         Task hidden = Task.CompletedTask;
         DialogResult result;
 
-        // There is one dialog at a time, so the one that is hidden is this one: on its own thread, whichever thread
-        // cancels.
-        await using (cancellationToken.Register(() => hidden = service.HideAsync(), useSynchronizationContext: true))
+        // The service shows one dialog at a time, and hides the one on screen: that is another one until this one has
+        // had its turn. On its own thread, whichever thread cancels.
+        await using (cancellationToken.Register(
+            () => hidden = shown ? service.HideAsync() : Task.CompletedTask,
+            useSynchronizationContext: true))
         {
-            result = await service.ShowAsync(configure);
+            try
+            {
+                result = await service.ShowAsync(dialog =>
+                {
+                    // Whoever asked left before its turn came: thrown from here, it does not open.
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    configure(dialog);
+                    shown = true;
+                });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                result = DialogResult.None;
+            }
         }
 
         await hidden;

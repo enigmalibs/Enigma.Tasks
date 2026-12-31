@@ -1,6 +1,6 @@
 # FEATURE-7AA2 — Packages to their latest versions
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-7aa2-phaseNN-<slug>`, one per phase
 **Run:** feature/2026-12-31-latest-packages
@@ -43,7 +43,7 @@ Every NuGet package of the solution is at its latest stable version, `Enigma.Ava
 
 ## PHASE01 — Avalonia 12.2 and the Enigma controls
 
-**Status:** TODO
+**Status:** DONE
 
 1. The ten user-interface packages above, and the comments that name their versions (`Directory.Packages.props`,
    `Enigma.Tasks.Android.csproj`).
