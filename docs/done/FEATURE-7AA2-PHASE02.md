@@ -21,8 +21,8 @@ the solution has a newer stable version. The applications still target .NET 10. 
   parameters that are saved and that Npgsql refuses together, and checks both.
 - **`SQLite` is referenced directly**, which the plan did not foresee. `Microsoft.Data.Sqlite` 11.0.1 brings the native
   library in its lowest accepted version, 3.53.4, where 10.0.16 came with 3.54.0: the update would have shipped an older
-  SQLite. 3.55.0 is the latest, and 3.54.1 has a fix for 32-bit builds, which the `.apk` also holds. Rejected: leaving
-  3.53.4. The reference can go once `Microsoft.Data.Sqlite` asks for a newer one itself.
+  SQLite. 3.55.0 is the latest. Rejected: leaving 3.53.4. The reference can go once `Microsoft.Data.Sqlite` asks for a
+  newer one itself.
 - A second test pins what is said of `Multiplexing`: its name, and that it is not known.
 - Documentation sweep: the README's number of tests.
 

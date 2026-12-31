@@ -1,3 +1,40 @@
+# Enigma.Tasks v3.5.0 Release Notes
+
+Everything the applications are built on is up to date, and the desktop's dialogs work from the keyboard. The phone
+application does the same as in 3.4.0.
+
+## New Features
+
+- **On the desktop, a dialog that asks for a name is ready to type in.** The cursor is in the box, with the old name
+  selected: the first letter replaces it. It used to take a click first.
+- **A question opens on its *Cancel* button**, so that *Enter* deletes nothing by accident, and *Escape* closes any
+  dialog at once. The keyboard then goes back to where it was.
+- **Messages are easier to read in the dark theme** of the desktop: softer colours, and a lighter text.
+
+## Bug Fixes
+
+- **Two dialogs asked for at once are shown one after the other**, on the desktop. The second used to take the place of
+  the first, and one answer counted for both.
+
+## Dependencies
+
+- The Avalonia packages: 12.1.6 → **12.2.2**, as one set, with `Avalonia.Android`.
+- `Enigma.Avalonia.Desktop` 1.0.0 → **1.4.0**, `Enigma.Avalonia.Mobile` 1.3.0 → **1.4.0**, `Enigma.Icons.Avalonia`
+  1.0.0 → **1.1.1**. `Enigma.Core` and `BouncyCastle.Cryptography` no longer come along.
+- `Microsoft.Extensions.*` 10.0.15 → **11.0.1**, `Microsoft.Data.Sqlite` and
+  `System.Security.Cryptography.ProtectedData` 10.0.16 → **11.0.1**. The applications still run on .NET 10.
+- `Npgsql` 10.0.4 → **11.0.0**.
+- `SQLite`, the native library, is now chosen here: 3.54.0 → **3.55.0**.
+- Tests: `xunit.v3` 4.0.3 → **4.0.4**.
+
+## Compatibility
+
+- Lists, databases and exported files are the same as in 3.4. The PostgreSQL tables do not change, and 3.4 and 3.5 can
+  use the same remote database.
+- A remote connection that has `Multiplexing` or `Write Coalescing Buffer Threshold Bytes` among its parameters is
+  refused: Npgsql no longer knows them. Take them out under *Settings*. What was not sent yet is kept meanwhile.
+- Desktop: Linux, Windows and macOS. Android 7.0 (API 24) and later.
+
 # Enigma.Tasks v3.4.0 Release Notes
 
 Lists in the remote database are there without a network too. Work on them as usual, in a shop for instance: what you

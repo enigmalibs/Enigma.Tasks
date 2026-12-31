@@ -1,6 +1,6 @@
 # FEATURE-618A — Release 3.5.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-618a-release-3-5-0`
 **Run:** feature/2026-12-31-latest-packages
@@ -21,14 +21,15 @@
 1. `<Version>` 3.5.0; a 3.5.0 section on top of `RELEASENOTES.md`, with every `old → new`; the README's *What's new*.
 2. The Release build and suite; the desktop's Linux publish.
 3. The `.apk`, built by `packaging/android/android-signed-apk.sh` in a scratch clone, checked with `apksigner` and
-   `aapt2`, tried on the emulator over 3.4.0, and put in this repository's `artifacts/`, which git ignores.
+   `aapt2`, and put in this repository's `artifacts/`, which git ignores. Trying it over 3.4.0 is left to the user, who
+   asked for it during the build.
 4. The runbook, printed.
 
 ## Acceptance criteria
 
 - Zero warnings and a green suite in Release; the desktop assembly says `3.5.0.0`.
-- The `.apk` verifies, says 30500 / 3.5.0, has the certificate and the permissions of 3.4.0, updates 3.4.0 in place and
-  keeps its lists.
+- The `.apk` verifies, says 30500 / 3.5.0, and has the certificate and the permissions of 3.4.0.
+- By hand, by the user: it updates 3.4.0 in place and keeps its lists.
 
 ## Out of scope
 
